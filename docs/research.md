@@ -22,7 +22,7 @@ Checked on 2026-11-21 via the GitHub API and source reading. Only findings that 
 - **mediashift** produces WebP via ffmpeg and loses EXIF and ICC. **tossy** bundles `cwebp`. **Clop** (GPL, commits paused) shells out to pngquant/jpegoptim/gifsicle/cwebp; its comments document bugs from chaining those tools (lost HDR gain maps, first-frame-only GIF→WebP).
 - Decision: ImageIO for everything except WebP; WebP via `SDWebImage/libwebp-Xcode` 1.6.0 (BSD-3, includes mux) so ICC and XMP chunks survive. No GPL optimizers.
 
-## Speech-to-text (Phase 3, not implemented)
+## Speech-to-text
 
 | | WhisperKit (argmax-oss-swift) | FluidAudio | whisper.cpp |
 |---|---|---|---|
@@ -33,7 +33,7 @@ Checked on 2026-11-21 via the GitHub API and source reading. Only findings that 
 
 Apple `SpeechTranscriber` (macOS 26+) needs no shipped model; Russian support is unclear and must be checked at runtime with `SpeechTranscriber.supportedLocales`.
 
-Leaning: WhisperKit as the default engine behind a `TranscriptionEngine` protocol; Parakeet or SpeechTranscriber as optional faster engines. Not benchmarked yet.
+Decision: WhisperKit is the engine behind `TranscriptionEngine` (see architecture.md, Transcription). Measured on a 22-minute Russian-dubbed episode (M-series Mac, debug build, VAD chunking, 4 workers): `base` 45 s wall, `small` 116 s wall. Parakeet and SpeechTranscriber are not benchmarked.
 
 ## Launcher integration
 
