@@ -4,6 +4,7 @@ import SwiftUI
 @main
 struct NokrenApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
+    @AppStorage("showsMenuBarExtra") private var showsMenuBarExtra = true
     private var model: AppModel { delegate.model }
 
     var body: some Scene {
@@ -39,8 +40,9 @@ struct NokrenApp: App {
     }
 
     /// One instance, shared with the window: same AppModel, same queue, no second engine.
+    /// `isInserted` lets Settings toggle it live; SceneBuilder can't conditionally include scenes.
     private var menuBarExtra: some Scene {
-        MenuBarExtra("Nokren", systemImage: model.activeJobCount > 0 ? "arrow.down.circle.fill" : "arrow.down.circle") {
+        MenuBarExtra("Nokren", systemImage: model.activeJobCount > 0 ? "arrow.down.circle.fill" : "arrow.down.circle", isInserted: $showsMenuBarExtra) {
             MenuBarPanel()
                 .environment(model)
         }

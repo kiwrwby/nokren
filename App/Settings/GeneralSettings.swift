@@ -3,6 +3,8 @@ import SwiftUI
 
 struct GeneralSettings: View {
     @Environment(AppModel.self) private var model
+    @AppStorage("showsMenuBarExtra") private var showsMenuBarExtra = true
+    @AppStorage("notifiesOnBackground") private var notifiesOnBackground = true
 
     var body: some View {
         @Bindable var store = model.settings
@@ -45,6 +47,23 @@ struct GeneralSettings: View {
                         store.settings.imageOutputFolder = $0
                     }
                 }
+            }
+            Section {
+                Toggle("Show in menu bar", isOn: $showsMenuBarExtra)
+            } header: {
+                Text("Menu Bar")
+            } footer: {
+                Text("Current jobs, speed, quick add and recent results, one click away. Takes effect immediately; the Dock icon stays.")
+            }
+            Section {
+                Toggle("Notify about background jobs", isOn: $notifiesOnBackground)
+                    .onChange(of: notifiesOnBackground) { _, on in
+                        if on { Notifier.requestAuthorizationIfNeeded() }
+                    }
+            } header: {
+                Text("Notifications")
+            } footer: {
+                Text("Completion and failure alerts for jobs started from the menu bar or Finder. Delivered quietly unless you allow banners for Nokren in System Settings.")
             }
         }
         .formStyle(.grouped)
