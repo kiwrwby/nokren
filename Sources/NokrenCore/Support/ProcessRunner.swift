@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 
 public struct ProcessResult: Sendable {
@@ -31,17 +32,17 @@ public enum ProcessRunner {
         process.arguments = arguments
         if let environment { process.environment = environment }
         if let workingDirectory { process.currentDirectoryURL = workingDirectory }
-        let stdout = Pipe()
-        let stderr = Pipe()
-        process.standardOutput = stdout
-        process.standardError = stderr
-        process.standardInput = FileHandle.nullDevice
-
         let (exitCodes, exitContinuation) = AsyncStream<Int32>.makeStream()
         process.terminationHandler = { finished in
             exitContinuation.yield(finished.terminationStatus)
             exitContinuation.finish()
         }
+        process.standardInput = FileHandle.nullDevice
+
+        let stdout = Pipe()
+        let stderr = Pipe()
+        process.standardOutput = stdout
+        process.standardError = stderr
 
         try Task.checkCancellation()
         do {
@@ -52,13 +53,13 @@ public enum ProcessRunner {
         let handle = ProcessHandle(process)
 
         let tail = LineCollector(limit: 40)
-        let result: Int32 = try await withTaskCancellationHandler {
+        let result: Int32 = await withTaskCancellationHandler {
             async let out: Void = Self.readLines(stdout.fileHandleForReading, onStdout)
             async let err: Void = Self.readLines(stderr.fileHandleForReading) { line in
                 tail.append(line)
                 onStderr(line)
             }
-            _ = try await (out, err)
+            _ = await (out, err)
             var code: Int32 = -1
             for await status in exitCodes { code = status }
             return code
@@ -69,10 +70,49 @@ public enum ProcessRunner {
         return ProcessResult(exitCode: result, stderrTail: tail.lines)
     }
 
-    private static func readLines(_ handle: FileHandle, _ onLine: @Sendable (String) -> Void) async throws {
-        for try await line in handle.bytes.lines {
-            onLine(line)
+    /// `FileHandle.bytes` serializes blocking reads across handles: a silent pipe of one job stalls every other
+    /// job's output. `readabilityHandler` reads each pipe independently.
+    private static func readLines(_ handle: FileHandle, _ onLine: @escaping @Sendable (String) -> Void) async {
+        let buffer = LineBuffer(onLine)
+        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+            handle.readabilityHandler = { handle in
+                let data = handle.availableData
+                if data.isEmpty {
+                    handle.readabilityHandler = nil
+                    buffer.flush()
+                    done.resume()
+                } else {
+                    buffer.append(data)
+                }
+            }
         }
+    }
+}
+
+/// Splits a byte stream into lines. Calls arrive serially from one handle's readabilityHandler.
+private final class LineBuffer: @unchecked Sendable {
+    private var pending = Data()
+    private let onLine: @Sendable (String) -> Void
+
+    init(_ onLine: @escaping @Sendable (String) -> Void) { self.onLine = onLine }
+
+    func append(_ data: Data) {
+        pending.append(data)
+        while let newline = pending.firstIndex(of: 0x0A) {
+            emit(pending[pending.startIndex..<newline])
+            pending.removeSubrange(pending.startIndex...newline)
+        }
+    }
+
+    func flush() {
+        if !pending.isEmpty { emit(pending) }
+        pending.removeAll()
+    }
+
+    private func emit(_ bytes: Data) {
+        var line = String(decoding: bytes, as: UTF8.self)
+        if line.hasSuffix("\r") { line.removeLast() }
+        onLine(line)
     }
 }
 
@@ -82,13 +122,24 @@ private final class ProcessHandle: @unchecked Sendable {
 
     init(_ process: Process) { self.process = process }
 
-    /// SIGINT first so yt-dlp/ffmpeg can stop their children and close files; SIGKILL if it hangs.
+    /// SIGINT first so yt-dlp/ffmpeg can stop their children and close files. If that hangs, SIGKILL the whole
+    /// tree: yt-dlp_macos is a PyInstaller bootloader whose Python child (and its ffmpeg) would survive a kill of
+    /// the bootloader alone and keep our pipes open forever.
     func stop() {
         guard process.isRunning else { return }
         process.interrupt()
         let pid = process.processIdentifier
         DispatchQueue.global().asyncAfter(deadline: .now() + 5) { [process] in
-            if process.isRunning { kill(pid, SIGKILL) }
+            guard process.isRunning else { return }
+            for victim in [pid] + Self.descendants(of: pid) { kill(victim, SIGKILL) }
         }
+    }
+
+    static func descendants(of pid: pid_t) -> [pid_t] {
+        var buffer = [pid_t](repeating: 0, count: 256)
+        // Return value is documented inconsistently (count vs bytes); the zeroed buffer makes it irrelevant.
+        guard proc_listchildpids(pid, &buffer, Int32(buffer.count * MemoryLayout<pid_t>.size)) > 0 else { return [] }
+        let children = buffer.filter { $0 > 0 }
+        return children + children.flatMap(descendants(of:))
     }
 }

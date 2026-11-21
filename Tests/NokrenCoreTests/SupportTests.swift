@@ -48,6 +48,28 @@ struct ProcessRunnerTests {
         await #expect(throws: CancellationError.self) { try await task.value }
         #expect(ContinuousClock.now - started < .seconds(5))
     }
+
+    @Test func concurrentProcessDoesNotHoldAnotherJobsPipesOpen() async throws {
+        let started = ContinuousClock.now
+        let short = Task { try await ProcessRunner.run(URL(filePath: "/bin/sh"), arguments: ["-c", "sleep 0.5; echo done"]) }
+        try await Task.sleep(for: .milliseconds(100))
+        let long = Task { try await ProcessRunner.run(URL(filePath: "/bin/sleep"), arguments: ["4"]) }
+        _ = try await short.value
+        #expect(ContinuousClock.now - started < .seconds(2), "short job must not wait for the unrelated long one")
+        long.cancel()
+    }
+
+    @Test func processTreeIgnoringSIGINTIsKilledAfterGracePeriod() async throws {
+        // The grandchild inherits the ignored SIGINT and holds stdout open, like yt-dlp's Python child would.
+        let task = Task {
+            try await ProcessRunner.run(URL(filePath: "/bin/sh"), arguments: ["-c", "trap '' INT; /bin/sleep 60 & wait"])
+        }
+        try await Task.sleep(for: .milliseconds(300))
+        let started = ContinuousClock.now
+        task.cancel()
+        await #expect(throws: CancellationError.self) { try await task.value }
+        #expect(ContinuousClock.now - started < .seconds(8))
+    }
 }
 
 struct SettingsTests {
