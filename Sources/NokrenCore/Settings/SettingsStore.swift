@@ -6,11 +6,27 @@ public struct NokrenSettings: Codable, Sendable, Equatable {
     public var download = DownloadOptions()
     public var image = ImageConversionOptions()
     public var media = MediaConversionOptions()
+    public var transcription = TranscriptionOptions()
     /// nil = write next to the original file.
     public var imageOutputFolder: URL?
     public var mediaOutputFolder: URL?
+    public var transcriptionOutputFolder: URL?
 
     public init() {}
+
+    /// Every field falls back to its default, so adding a setting doesn't reset the saved ones.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let fallback = NokrenSettings()
+        downloadFolder = try container.decodeIfPresent(URL.self, forKey: .downloadFolder) ?? fallback.downloadFolder
+        download = try container.decodeIfPresent(DownloadOptions.self, forKey: .download) ?? fallback.download
+        image = try container.decodeIfPresent(ImageConversionOptions.self, forKey: .image) ?? fallback.image
+        media = try container.decodeIfPresent(MediaConversionOptions.self, forKey: .media) ?? fallback.media
+        transcription = try container.decodeIfPresent(TranscriptionOptions.self, forKey: .transcription) ?? fallback.transcription
+        imageOutputFolder = try container.decodeIfPresent(URL.self, forKey: .imageOutputFolder)
+        mediaOutputFolder = try container.decodeIfPresent(URL.self, forKey: .mediaOutputFolder)
+        transcriptionOutputFolder = try container.decodeIfPresent(URL.self, forKey: .transcriptionOutputFolder)
+    }
 
     public func imageDestination(for source: URL) -> URL {
         imageOutputFolder ?? source.deletingLastPathComponent()

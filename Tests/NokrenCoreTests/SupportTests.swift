@@ -83,6 +83,17 @@ struct SettingsTests {
         #expect(reloaded.settings.download.mode == .audio)
     }
 
+    @Test @MainActor func settingsSavedBeforeTranscriptionStillLoad() throws {
+        let defaults = try #require(UserDefaults(suiteName: "nokren-tests-\(UUID().uuidString)"))
+        var old = try JSONSerialization.jsonObject(with: JSONEncoder().encode(NokrenSettings())) as! [String: Any]
+        old.removeValue(forKey: "transcription")
+        old["downloadFolder"] = URL(filePath: "/tmp/nokren-old-downloads").absoluteString
+        defaults.set(try JSONSerialization.data(withJSONObject: old), forKey: SettingsStore.key)
+        let store = SettingsStore(defaults: defaults)
+        #expect(store.settings.downloadFolder.path == "/tmp/nokren-old-downloads")
+        #expect(store.settings.transcription == TranscriptionOptions())
+    }
+
     @Test @MainActor func historyPersistsFinishedJobs() async throws {
         let file = FileManager.default.temporaryDirectory.appending(path: "nokren-history-\(UUID().uuidString).json")
         defer { try? FileManager.default.removeItem(at: file) }

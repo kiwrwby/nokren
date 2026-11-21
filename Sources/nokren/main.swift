@@ -1,5 +1,6 @@
 import Foundation
 import NokrenCore
+import Synchronization
 
 // Output contract for launchers (Raycast, Vorssaint script links): result paths on stdout, one per line;
 // progress and errors on stderr; exit code 1 if any job failed.
@@ -13,6 +14,8 @@ usage:
   nokren audio    [--format m4a|mp3|flac|wav|opus] [--quality KBPS] [--reencode] [--to DIR] FILE...
   nokren video    [--format mp4|mkv|webm|mov] [--codec h264|hevc] [--quality high|balanced|compact]
                   [--max-height N] [--copy] [--to DIR] FILE...
+  nokren transcribe [--model base|small|large-v3-turbo|large-v3] [--language auto|en|ru]
+                  [--format txt,srt,vtt,json] [--download-model] [--to DIR] FILE...
   nokren tools    [install]
 """
 
@@ -200,6 +203,55 @@ case "video":
         JobSpec.convertMedia(MediaConversionRequest(source: $0, destinationDirectory: destination ?? $0.deletingLastPathComponent(), options: options))
     }
     let ok = await run(specs, concurrency: 2)
+    exit(ok ? 0 : 1)
+
+case "transcribe":
+    let args = Arguments(argv.dropFirst(2), valued: ["--model", "--language", "--format", "--to"])
+    var options = settings.transcription
+    if let model = args.values["--model"] {
+        let resolved = ["base": "openai_whisper-base", "small": "openai_whisper-small",
+                        "large-v3-turbo": "openai_whisper-large-v3-v20240930_turbo_632MB", "large-v3": "openai_whisper-large-v3"][model] ?? model
+        guard TranscriptionModel.catalog.contains(where: { $0.name == resolved }) else {
+            fail("unknown model \(model); choose one of \(TranscriptionModel.catalog.map(\.displayName).joined(separator: ", "))")
+        }
+        options.model = resolved
+    }
+    if let language = args.values["--language"] {
+        if language != "auto" {
+            let name = ["en": "english", "ru": "russian"][language] ?? language
+            guard let parsed = TranscriptionOptions.Language(rawValue: name) else { fail("unknown language \(language)") }
+            options.language = parsed
+        }
+    }
+    if let formats = args.values["--format"] {
+        let picked = formats.split(separator: ",").compactMap { TranscriptionExport(rawValue: String($0).trimmingCharacters(in: .whitespaces)) }
+        guard !picked.isEmpty else { fail("--format must be a comma list of txt,srt,vtt,json") }
+        options.exports = Set(picked)
+    }
+    if args.flags.contains("--download-model"), !TranscriptionModel.isDownloaded(options.model) {
+        let item = TranscriptionModel.catalog.first { $0.name == options.model }
+        log("Downloading the \(item?.displayName ?? options.model) model (~\(item?.megabytes ?? 0) MB)…")
+        let reported = Mutex(-1)
+        do {
+            _ = try await TranscriptionModel.download(options.model) { fraction in
+                let percent = Int(fraction * 100) / 5 * 5
+                let isNew = reported.withLock { last in
+                    defer { last = max(last, percent) }
+                    return percent > last
+                }
+                if isNew { log("  \(percent)%") }
+            }
+        } catch {
+            fail("error: \(error.localizedDescription)")
+        }
+    }
+    let destination = folder(args.values["--to"])
+    let files = args.positional.map { URL(filePath: ($0 as NSString).expandingTildeInPath) }
+    guard !files.isEmpty else { fail("no files given\n\(usage)") }
+    let specs = files.map {
+        JobSpec.transcribe(TranscriptionRequest(source: $0, destinationDirectory: destination ?? $0.deletingLastPathComponent(), options: options))
+    }
+    let ok = await run(specs, concurrency: 1)
     exit(ok ? 0 : 1)
 
 case "tools":

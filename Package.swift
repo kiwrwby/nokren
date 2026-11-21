@@ -11,11 +11,15 @@ let package = Package(
     dependencies: [
         // Local path dependency: see Vendored/libwebp/Package.swift for why it is vendored.
         .package(path: "Vendored/libwebp"),
+        .package(url: "https://github.com/argmaxinc/argmax-oss-swift", from: "1.1.1"),
     ],
     targets: [
         .target(
             name: "NokrenCore",
-            dependencies: [.product(name: "libwebp", package: "libwebp")]
+            dependencies: [
+                .product(name: "libwebp", package: "libwebp"),
+                .product(name: "WhisperKit", package: "argmax-oss-swift"),
+            ]
         ),
         .executableTarget(name: "nokren", dependencies: ["NokrenCore"]),
         .testTarget(name: "NokrenCoreTests", dependencies: ["NokrenCore"]),
