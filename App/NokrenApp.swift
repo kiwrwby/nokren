@@ -10,11 +10,12 @@ struct NokrenApp: App {
         Window("Nokren", id: "main") {
             MainView()
                 .environment(model)
-                .frame(minWidth: 820, minHeight: 480)
+                .frame(minWidth: 600, minHeight: 440)
                 .onChange(of: model.activeJobCount) { _, count in
                     NSApp.dockTile.badgeLabel = count > 0 ? "\(count)" : nil
                 }
         }
+        .windowResizability(.contentMinSize)
         .defaultSize(width: 1080, height: 680)
         .commands {
             CommandGroup(after: .newItem) {

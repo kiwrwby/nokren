@@ -1,28 +1,17 @@
 import SwiftUI
 
 /// Floating glass bar under the table: throughput, counts and tool readiness.
+/// ViewThatFits sheds the completed count, then the tool badges, instead of truncating.
 struct StatusBar: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
         let transfers = model.transfers
         let speed = model.totalSpeed
-        HStack(spacing: Theme.Space.large) {
-            Label("\(Formatting.bytes(Int64(speed)))/s", systemImage: "arrow.down")
-                .contentTransition(.numericText(value: speed))
-                .opacity(speed > 0 ? 1 : 0.45)
-            Text("\(model.activeJobCount) active")
-            Text("\(transfers.count { $0.status == .done }) completed")
-            Divider().frame(height: 14)
-            SettingsLink {
-                HStack(spacing: Theme.Space.medium) {
-                    ToolBadge(name: "yt-dlp", isReady: model.toolchain.ytdlp != nil)
-                    ToolBadge(name: "ffmpeg", isReady: model.toolchain.ffmpeg != nil)
-                    ToolBadge(name: model.toolchain.jsRuntime?.name ?? "JS", isReady: model.toolchain.jsRuntime != nil)
-                }
-            }
-            .buttonStyle(.plain)
-            .help("Tools — open Settings")
+        ViewThatFits(in: .horizontal) {
+            bar(speed: speed, completed: transfers.count { $0.status == .done }, tools: true)
+            bar(speed: speed, completed: nil, tools: true)
+            bar(speed: speed, completed: nil, tools: false)
         }
         .font(.callout)
         .monospacedDigit()
@@ -32,6 +21,32 @@ struct StatusBar: View {
         .glassEffect(in: .capsule)
         .padding(.bottom, Theme.Space.medium)
         .animation(.smooth(duration: 0.25), value: speed)
+    }
+
+    private func bar(speed: Double, completed: Int?, tools: Bool) -> some View {
+        HStack(spacing: Theme.Space.large) {
+            Label("\(Formatting.bytes(Int64(speed)))/s", systemImage: "arrow.down")
+                .contentTransition(.numericText(value: speed))
+                .opacity(speed > 0 ? 1 : 0.45)
+            Text("\(model.activeJobCount) active")
+            if let completed {
+                Text("\(completed) completed")
+            }
+            Divider().frame(height: 14)
+            SettingsLink {
+                if tools {
+                    HStack(spacing: Theme.Space.medium) {
+                        ToolBadge(name: "yt-dlp", isReady: model.toolchain.ytdlp != nil)
+                        ToolBadge(name: "ffmpeg", isReady: model.toolchain.ffmpeg != nil)
+                        ToolBadge(name: model.toolchain.jsRuntime?.name ?? "JS", isReady: model.toolchain.jsRuntime != nil)
+                    }
+                } else {
+                    Image(systemName: "wrench.and.screwdriver")
+                }
+            }
+            .buttonStyle(.plain)
+            .help("Tools — open Settings")
+        }
     }
 }
 
