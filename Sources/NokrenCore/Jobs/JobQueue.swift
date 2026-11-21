@@ -10,6 +10,8 @@ public final class JobQueue {
     public private(set) var jobs: [Job] = []
 
     @ObservationIgnored private var tasks: [Job.ID: Task<Void, Never>] = [:]
+    /// Cancelled tasks whose processes may still be shutting down; awaited by `shutdown()`.
+    @ObservationIgnored private var draining: [UUID: Task<Void, Never>] = [:]
     @ObservationIgnored private let runner: JobRunner
     @ObservationIgnored private let limits: [JobLane: Int]
     /// Called once per job when it reaches a terminal state (not for cancellation of queued jobs).
@@ -35,7 +37,15 @@ public final class JobQueue {
 
     public func cancel(_ job: Job) {
         guard !job.state.isFinished else { return }
-        tasks.removeValue(forKey: job.id)?.cancel()
+        if let task = tasks.removeValue(forKey: job.id) {
+            task.cancel()
+            let key = UUID()
+            draining[key] = task
+            Task { [weak self] in
+                await task.value
+                self?.draining[key] = nil
+            }
+        }
         job.state = .cancelled
         schedule()
     }
@@ -56,6 +66,12 @@ public final class JobQueue {
 
     public func removeFinished() {
         jobs.removeAll { $0.state.isFinished }
+    }
+
+    /// Cancels everything and waits until every child process has exited. Call before the app quits.
+    public func shutdown() async {
+        cancelAll()
+        for task in Array(draining.values) { await task.value }
     }
 
     public var hasActiveJobs: Bool { jobs.contains { !$0.state.isFinished } }
