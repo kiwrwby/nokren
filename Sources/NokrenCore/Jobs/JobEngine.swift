@@ -19,6 +19,8 @@ public struct JobEngine: Sendable {
             return try ImageConverter.convert(request, checkCancellation: { try Task.checkCancellation() })
         case .convertMedia(let request):
             return try await MediaConverter(toolchain: toolchain()).run(request, progress: progress)
+        case .transcribe(let request):
+            return try await Transcriber(toolchain: toolchain()).run(request, progress: progress)
         }
     }
 }
