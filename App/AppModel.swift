@@ -13,6 +13,10 @@ final class AppModel {
     private(set) var toolchain = Toolchain.discover()
     private(set) var toolInstall: ToolInstallState = .idle
     private(set) var ytdlpVersion: String?
+    /// Presents the main window from outside it (menu bar, Finder services). Set by MainView on appear.
+    @ObservationIgnored var openMainWindow: (() -> Void)?
+    /// Jobs started from the menu bar or Finder: the user isn't looking at the table, so tell them when it's done.
+    @ObservationIgnored private var backgroundJobs: Set<Job.ID> = []
 
     enum ToolInstallState: Equatable {
         case idle, installing
@@ -20,8 +24,9 @@ final class AppModel {
     }
 
     init() {
-        queue.onFinish = { [history] job in
+        queue.onFinish = { [history, weak self] job in
             history.record(job)
+            self?.finishBackground(job)
         }
         Task.detached(priority: .background) { Downloader.removeStaleStaging() }
         Task { await loadToolVersion() }
@@ -76,23 +81,73 @@ final class AppModel {
     // MARK: Actions
 
     func startDownloads(_ links: [URL]) {
-        let current = settings.settings
-        for link in links {
-            queue.enqueue(.download(DownloadRequest(url: link, destination: current.downloadFolder, options: current.download)))
-        }
+        for link in links { enqueueDownload(link) }
         intake = nil
     }
 
     func startConversions(_ images: [URL]) {
-        let current = settings.settings
-        for image in images {
-            queue.enqueue(.convertImage(ImageConversionRequest(
-                source: image,
-                destinationDirectory: current.imageDestination(for: image),
-                options: current.image
-            )))
-        }
+        for image in images { enqueueConversion(image) }
         intake = nil
+    }
+
+    @discardableResult
+    private func enqueueDownload(_ link: URL) -> Job {
+        let current = settings.settings
+        return queue.enqueue(.download(DownloadRequest(url: link, destination: current.downloadFolder, options: current.download)))
+    }
+
+    @discardableResult
+    private func enqueueConversion(_ image: URL) -> Job {
+        let current = settings.settings
+        return queue.enqueue(.convertImage(ImageConversionRequest(
+            source: image,
+            destinationDirectory: current.imageDestination(for: image),
+            options: current.image
+        )))
+    }
+
+    // MARK: Background intake (menu bar, Finder services)
+
+    /// Runs with the saved settings instead of the intake sheet, for surfaces with no room for options.
+    /// Returns false when the text contained no usable link.
+    @discardableResult
+    func startQuickDownloads(_ text: String) -> Bool {
+        let links = InputClassifier.links(in: text)
+        guard !links.isEmpty else { return false }
+        for link in links { markBackground(enqueueDownload(link)) }
+        return true
+    }
+
+    /// Runs with the saved image preset and reports completion through a notification.
+    /// Returns the number of images queued.
+    @discardableResult
+    func startQuickConversions(_ urls: [URL]) -> Int {
+        let images = urls.flatMap(expandFolder).filter { InputClassifier.kind(of: $0) == .image }
+        guard !images.isEmpty else { return 0 }
+        for image in images { markBackground(enqueueConversion(image)) }
+        return images.count
+    }
+
+    private func markBackground(_ job: Job) {
+        backgroundJobs.insert(job.id)
+        Notifier.requestAuthorizationIfNeeded()
+    }
+
+    private func finishBackground(_ job: Job) {
+        guard backgroundJobs.remove(job.id) != nil else { return }
+        switch job.state {
+        case .succeeded(let outcome):
+            if case .download = job.spec {
+                Notifier.notify(title: "Download finished", body: outcome.outputs.count > 1 ? "\(job.title) — \(outcome.outputs.count) files" : job.title)
+            } else {
+                Notifier.notify(title: "Conversion finished", body: outcome.outputs.first?.lastPathComponent ?? job.title)
+            }
+        case .failed(let failure):
+            let title: String = if case .download = job.spec { "Download failed" } else { "Conversion failed" }
+            Notifier.notify(title: title, body: failure.message)
+        default:
+            break
+        }
     }
 
     func refreshToolchain() {

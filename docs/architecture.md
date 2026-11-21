@@ -76,6 +76,28 @@ Layout follows a torrent client: `NavigationSplitView` with a filter sidebar (Al
 
 Adding works like "Add Torrent": a link (toolbar, ⌘L, ⌘V anywhere), files opened from Finder, or a drop anywhere on the window opens a sheet (`IntakeSheet`) with the options. Changes there are written straight to `SettingsStore`, so the last choice becomes the default.
 
+### Responsive layout
+
+The window minimum is 600×440 (`.windowResizability(.contentMinSize)` keeps it enforced); behavior at every width is derived from measured geometry, not fixed breakpoints:
+
+- Column tiers: the table measures the width it actually received and sheds low-priority columns instead of pushing them off-screen. < 500 pt: Name, Progress, Status. 500–640: + Size, Speed. ≥ 640: all eight. The user's per-column visibility choices (`TableColumnCustomization`) apply on top whenever a column is present.
+- Inspector: when the detail column is under 720 pt wide, the inspector stops competing for width — it is presented as a centered sheet instead of a trailing column. The narrow/wide decision is reconstructed from window, sidebar and split-visibility state, never measured through the inspector itself, so opening the inspector can't flip the decision back and forth.
+- Toolbar labels collapse to icons (`toolbarLabels(narrow:)`) below the same threshold; `.help` keeps the meanings discoverable.
+- The status bar is a `ViewThatFits`: the completed count drops first, then the tool badges collapse to a single wrench icon, instead of truncating.
+
+### Menu bar
+
+A `MenuBarExtra` (window style) shares the one `AppModel` with the app: active jobs with live progress, aggregate speed, quick link add (`InputClassifier` validates the URL), quick image conversion with the saved preset, recent results with Show in Finder and Retry, Stop for running jobs, and Open Nokren (`openWindow(id: "main")`, captured by `MainView`). The Dock icon and activation policy are untouched. `SceneBuilder` doesn't allow conditionally including scenes, so the extra is always present.
+
+### Finder integration (Services)
+
+Two `NSServices` entries in Info.plist (`NSSendFileTypes: public.image`) appear as Quick Actions when images are selected in Finder. Services are delivered to the running app process by pbs, so `ServiceProvider` shares `JobQueue`, settings and history with the window — there is no second conversion engine and no extension lifecycle:
+
+- "Convert with Nokren" converts immediately with the saved image preset, destination per settings (next to the originals by default). Originals are never modified; collisions get Finder-style "name 2" names from `OutputFile.place`.
+- "Convert with Nokren…" opens the main window with the add-images sheet preloaded, for changing format, size and destination first.
+
+Jobs started from the menu bar or a service are marked background; `Notifier` asks for notification authorization on first use and posts grouped completion/failure banners (`threadIdentifier`), because the user isn't looking at the table. Registration happens in `applicationDidFinishLaunching` via `NSApp.servicesProvider`; pbs discovers the entries after `pbs -update` (automatic at login).
+
 Rules:
 
 - Accent color: `Color.accentColor` / inherited tint only, never a hard-coded tint. macOS applies the user's accent from System Settings and uses the app's `AccentColor` asset (signal orange, with dark and high-contrast variants) only when the user picks Multicolor.

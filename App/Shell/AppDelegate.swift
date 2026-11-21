@@ -4,6 +4,12 @@ import AppKit
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let model = AppModel()
 
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        // Finder Quick Actions (Services) are delivered to the running app; pbs registers the
+        // NSServices entries from Info.plist.
+        NSApp.servicesProvider = ServiceProvider(model: model)
+    }
+
     /// Finder "Open With", drops on the Dock icon and `open -a`: all files arrive in one call.
     /// (SwiftUI's onOpenURL only delivers the first of several.)
     func application(_ application: NSApplication, open urls: [URL]) {

@@ -32,6 +32,17 @@ targets:
             CFBundleTypeRole: Viewer
             LSHandlerRank: Alternate
             LSItemContentTypes: [public.folder]
+        # Finder Quick Actions on image selections. Delivered to the running app (no second engine);
+        # see App/Shell/ServiceProvider.swift.
+        NSServices:
+          - NSMenuItem:
+              default: Convert with Nokren
+            NSMessage: convertImages
+            NSSendFileTypes: [public.image]
+          - NSMenuItem:
+              default: Convert with Nokren…
+            NSMessage: convertImagesWithOptions
+            NSSendFileTypes: [public.image]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.nokren.Nokren

@@ -30,9 +30,20 @@ struct NokrenApp: App {
             }
         }
 
+        menuBarExtra
+
         Settings {
             SettingsView()
                 .environment(model)
         }
+    }
+
+    /// One instance, shared with the window: same AppModel, same queue, no second engine.
+    private var menuBarExtra: some Scene {
+        MenuBarExtra("Nokren", systemImage: model.activeJobCount > 0 ? "arrow.down.circle.fill" : "arrow.down.circle") {
+            MenuBarPanel()
+                .environment(model)
+        }
+        .menuBarExtraStyle(.window)
     }
 }
