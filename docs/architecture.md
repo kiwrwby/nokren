@@ -49,7 +49,9 @@ Overall progress: `before_dl` prints `format_id`; the number of `+`-separated pa
 
 ## Images
 
-`ImageConverter` uses ImageIO for every format except WebP, which goes through libwebp + mux (`WebPEncoder`).
+`ImageConverter` uses ImageIO for every format except WebP, which goes through libwebp + mux (`WebPEncoder`). ImageIO cannot *write* WebP on this system (verified: `CGImageDestinationCopyTypeIdentifiers()` has no WebP entry on macOS 26), so libwebp stays.
+
+Performance (36 MP HEIC photo, M-series, profiling harness in `WebPProfileTests`, `NOKREN_PROFILE=1`): decode ~0.1 s, RGBA preparation ~0.1 s, encode ~1.7 s at q0.82 / ~6.5 s at q0.90, peak footprint ≈ one RGBA copy of the image (~140 MB). This requires libwebp compiled with `-O3` (see `Vendored/libwebp`); at SwiftPM's default Debug flags the same encode takes ~20× longer. Multithreaded encoding (`WEBP_USE_THREAD`) was measured on Homebrew cwebp as a no-op for lossy photo encode and is not enabled.
 
 - Resizing and orientation baking use `CGImageSourceCreateThumbnailAtIndex` with `CreateThumbnailWithTransform`. Without a resize, pixels are copied as-is and the EXIF orientation tag is kept, except for WebP, which always gets rotated pixels because viewers ignore its orientation.
 - Color: the source RGB color space is kept and embedded (Display P3 stays P3, including WebP via an ICCP chunk). Non-RGB sources are converted to sRGB for WebP.
