@@ -47,6 +47,36 @@ Mapping yt-dlp's reported paths to published files goes through relative subpath
 
 Overall progress: `before_dl` prints `format_id`; the number of `+`-separated parts is the number of streams, and `DownloadProgressTracker` folds stream and playlist position into one fraction.
 
+## Transcription
+
+`Transcriber` (`JobSpec.transcribe`, local lane) turns speech into text files on-device. The backend boundary is the `TranscriptionEngine` protocol; `WhisperKitEngine` (WhisperKit from `argmax-oss-swift`, Core ML) is the only implementation.
+
+- Input gate: ffmpeg/ffprobe are required. ffprobe must read the file and find an audio stream, otherwise the job fails with `MediaConversionError.unreadable` / `.noAudioStream` before the model loads. Video sources get their audio extracted by `MediaConverter` into a scratch folder under the temp directory (removed on every exit path); audio files go to WhisperKit directly. The source file is only read.
+- `WhisperKitStore` (actor) runs one transcription at a time and keeps one model loaded. Jobs queue on a slot; a queued job reports phase "Waiting" and a cancelled one leaves the queue immediately without ever holding the slot. Switching models unloads the previous one first; after 120 s without work the model is unloaded (`idleUnloadTask`, cancelled by the next acquire).
+- Decoding uses `chunkingStrategy: .vad` with 4 workers. Sequential long-form decoding silently dropped whole 30 s windows of speech (77 s in one 22-minute episode); VAD chunking keeps them. 4 workers instead of WhisperKit's macOS default 16: about 20% slower, about 130 MB less peak memory with `small`.
+- Progress is WhisperKit's own `Progress` (finished VAD chunks plus seek position inside running ones), read on each segment callback, capped at 0.95 and kept monotonic. It typically ends around 85% and then jumps to done, because the last chunks finish without a new segment callback.
+- Cancellation: the decode callback returns `false`, which stops WhisperKit's loop; `Task.checkCancellation()` runs again before and during export. Exports are all-or-nothing: if any format fails or the job is cancelled, already committed outputs of that job are removed.
+- Text cleanup: `skipSpecialTokens`, plus `WhisperKitStore.visibleText` strips any remaining `<|…|>` tokens and drops `[BLANK_AUDIO]` segments. No speech at all is `TranscriptionError.noSpeech`. Other bracketed markers such as `[музыка]` are kept.
+- Exports: TXT (paragraph per segment), SRT (sequential cue numbers), VTT (`&`, `<`, `>` escaped) and JSON (`language`, `model`, timed segments). Blank lines inside a segment are collapsed so they can't end a cue. Files are written with the temp-file + exclusive-rename flow (`OutputFile.commit`), so an existing name gets " 2".
+
+### Models
+
+`TranscriptionModel.catalog` is the only source of model names; `WhisperKitEngine` rejects any other name, so a value from saved settings or history can't become a path outside the model store. All are multilingual Core ML builds from `argmaxinc/whisperkit-coreml`:
+
+| Catalog name | UI | Hub size |
+|---|---|---|
+| `openai_whisper-base` | Base | 147 MB |
+| `openai_whisper-small` (default) | Small | 486 MB |
+| `openai_whisper-large-v3-v20240930_turbo_632MB` | Large v3 Turbo | 646 MB |
+| `openai_whisper-large-v3` | Large v3 | 3090 MB |
+
+`openai_whisper-large-v3_turbo` in that repo is large-v3 with a full 32-layer decoder (3.2 GB), not OpenAI's large-v3-turbo; the real turbo is the v20240930 build.
+
+- Storage: `~/Library/Application Support/Nokren/models/<catalog name>/`, containing the `.mlmodelc` folders, `config.json`, `generation_config.json`, and `tokenizer.json` + `tokenizer_config.json` from the matching `openai/whisper-*` repo. `isDownloaded` requires all of them.
+- Downloads happen only on an explicit Download action (sheet, or `nokren transcribe --download-model`). `TranscriptionModel.download` fetches into a system `.itemReplacementDirectory` staging folder on the same volume, then installs the finished folder with one rename (`replaceItemAt` if the target already exists, for example when the app and the CLI download the same model at once). An interrupted or cancelled download leaves no partial model. Progress is Hub byte progress in whole-percent steps.
+- The tokenizer is part of the download because WhisperKit otherwise fetches it from the Hub on every model load into `~/Documents/huggingface`. With the local tokenizer and `download: false`, loading a model makes no network requests.
+- ArgmaxCore's `ModelDownloader` glob (`name/*/*/*`) misses `config.json` at depth 1, so the download calls `HubApiWrapper.snapshot` with `name/*` (the Hub's fnmatch lets `*` cross `/`).
+
 ## Media conversion
 
 `MediaConverter` (`JobSpec.convertMedia`) extracts audio and converts video through the system-discovered ffmpeg/ffprobe. One operation flow, same as everything else: probe (`ffprobe -print_format json`) for duration, codecs and frame rate, then encode to a hidden temp file in the destination and publish with `OutputFile.commit`.
