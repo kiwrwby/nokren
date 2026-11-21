@@ -43,7 +43,7 @@ enum TransferFilter: String, CaseIterable, Identifiable {
         case .failed: transfer.status == .failed
         case .downloads: transfer.isDownload
         case .images: transfer.spec.isImageConversion
-        case .media: transfer.spec.isMediaConversion
+        case .media: transfer.spec.isMediaConversion || transfer.spec.isTranscription
         }
     }
 }

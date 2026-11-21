@@ -56,6 +56,21 @@ struct GeneralSettings: View {
                 }
             }
             Section {
+                LabeledContent("Save to") {
+                    FolderMenu(folder: store.settings.transcriptionOutputFolder, placeholder: "Next to Originals", allowsPlaceholder: true) {
+                        store.settings.transcriptionOutputFolder = $0
+                    }
+                }
+                let usage = TranscriptionModel.diskUsage()
+                if usage > 0 {
+                    LabeledContent("Transcription Models", value: "\(Formatting.bytes(usage)) on this Mac")
+                }
+            } header: {
+                Text("Transcription")
+            } footer: {
+                Text("Models download only when you ask for them in the Transcribe options.")
+            }
+            Section {
                 Toggle("Show in menu bar", isOn: $showsMenuBarExtra)
             } header: {
                 Text("Menu Bar")

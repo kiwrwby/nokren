@@ -23,6 +23,7 @@ struct TransferGlyph: View {
         case .download: "arrow.down.circle.fill"
         case .convertImage: "photo"
         case .convertMedia(let request): request.options.purpose == .extractAudio ? "waveform" : "film"
+        case .transcribe: "captions.bubble"
         }
     }
 }

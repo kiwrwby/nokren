@@ -112,6 +112,52 @@ final class AppModel {
         intake = nil
     }
 
+    // MARK: Transcription
+
+    struct ModelDownload {
+        let id = UUID()
+        var fraction: Double = 0
+        var task: Task<Void, Never>?
+    }
+
+    /// In-flight model downloads by model name; jobs with a missing model are blocked at the sheet instead.
+    private(set) var modelDownloads: [String: ModelDownload] = [:]
+
+    func downloadTranscriptionModel(_ name: String) {
+        guard modelDownloads[name] == nil else { return }
+        let download = ModelDownload()
+        modelDownloads[name] = download
+        modelDownloads[name]?.task = Task {
+            do {
+                _ = try await TranscriptionModel.download(name) { fraction in
+                    Task { @MainActor [weak self] in
+                        // A cancelled download's late callbacks must not move a newer download's bar.
+                        guard self?.modelDownloads[name]?.id == download.id else { return }
+                        // Hops to the main actor can arrive out of order.
+                        self?.modelDownloads[name]?.fraction = max(self?.modelDownloads[name]?.fraction ?? 0, fraction)
+                    }
+                }
+            } catch is CancellationError {
+            } catch {
+                Notifier.notify(title: "Model download failed", body: error.localizedDescription)
+            }
+            if modelDownloads[name]?.id == download.id { modelDownloads[name] = nil }
+        }
+    }
+
+    func cancelModelDownload(_ name: String) {
+        modelDownloads[name]?.task?.cancel()
+    }
+
+    func startTranscriptions(_ files: [URL]) {
+        let current = settings.settings
+        for file in files {
+            let destination = current.transcriptionOutputFolder ?? file.deletingLastPathComponent()
+            queue.enqueue(.transcribe(TranscriptionRequest(source: file, destinationDirectory: destination, options: current.transcription)))
+        }
+        intake = nil
+    }
+
     @discardableResult
     private func enqueueDownload(_ link: URL) -> Job {
         let current = settings.settings

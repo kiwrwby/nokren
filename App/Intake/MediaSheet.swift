@@ -3,7 +3,14 @@ import SwiftUI
 
 struct MediaSheet: View {
     @Environment(AppModel.self) private var model
+    @AppStorage("mediaSheetMode") private var mode = "audio"
     let files: [URL]
+
+    enum Mode: String, CaseIterable, Identifiable {
+        case audio, video, transcribe
+
+        var id: String { rawValue }
+    }
 
     var body: some View {
         @Bindable var store = model.settings
@@ -11,22 +18,23 @@ struct MediaSheet: View {
 
         VStack(spacing: 0) {
             SheetHeader(title: title, subtitle: subtitle) {
-                Image(systemName: options.purpose == .extractAudio ? "waveform" : "film")
+                Image(systemName: symbol)
                     .font(.system(size: 28))
                     .symbolRenderingMode(.hierarchical)
                     .foregroundStyle(.tint)
                     .frame(width: 44, height: 44)
             }
             Form {
-                Picker("Convert", selection: $store.settings.media.purpose) {
-                    Text("Extract Audio").tag(MediaConversionOptions.Purpose.extractAudio)
-                    Text("Convert Video").tag(MediaConversionOptions.Purpose.convertVideo)
+                Picker("Convert", selection: $mode) {
+                    Text("Extract Audio").tag(Mode.audio.rawValue)
+                    Text("Convert Video").tag(Mode.video.rawValue)
+                    Text("Transcribe").tag(Mode.transcribe.rawValue)
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
 
-                switch options.purpose {
-                case .extractAudio:
+                switch Mode(rawValue: mode) ?? .audio {
+                case .audio:
                     Section("Audio") {
                         Picker("Format", selection: $store.settings.media.audioFormat) {
                             ForEach(MediaConversionOptions.AudioFormat.allCases) { Text($0.fileExtension.uppercased()).tag($0) }
@@ -48,7 +56,7 @@ struct MediaSheet: View {
                         }
                         Toggle("Copy Without Re-encoding", isOn: $store.settings.media.copyAudioWhenPossible)
                     }
-                case .convertVideo:
+                case .video:
                     Section("Video") {
                         Picker("Container", selection: $store.settings.media.container) {
                             ForEach(MediaConversionOptions.VideoContainer.allCases) { Text($0.rawValue.uppercased()).tag($0) }
@@ -72,27 +80,95 @@ struct MediaSheet: View {
                         Toggle("Copy Video Without Re-encoding", isOn: $store.settings.media.copyVideoWhenPossible)
                             .disabled(options.maxHeight != nil)
                     }
-                }
-                Section {
-                    LabeledContent("Save To") {
-                        FolderMenu(folder: store.settings.mediaOutputFolder, placeholder: "Next to Originals", allowsPlaceholder: true) {
-                            store.settings.mediaOutputFolder = $0
+                case .transcribe:
+                    Section("Transcription") {
+                        Picker("Model", selection: $store.settings.transcription.model) {
+                            ForEach(TranscriptionModel.catalog) { item in
+                                Text("\(item.displayName) — ~\(item.megabytes) MB").tag(item.name)
+                            }
+                        }
+                        if let item = TranscriptionModel.catalog.first(where: { $0.name == store.settings.transcription.model }) {
+                            LabeledContent("Notes", value: item.note)
+                        }
+                        ModelDownloadRow(name: store.settings.transcription.model)
+                        Picker("Language", selection: $store.settings.transcription.language) {
+                            Text("Detect").tag(TranscriptionOptions.Language.auto)
+                            Text("English").tag(TranscriptionOptions.Language.english)
+                            Text("Russian").tag(TranscriptionOptions.Language.russian)
                         }
                     }
-                } header: {
-                    Text("Output")
-                } footer: {
-                    Text("Originals are never modified. Existing files are never overwritten.")
+                    Section {
+                        LabeledContent("Formats") {
+                            HStack(spacing: Theme.Space.medium) {
+                                ForEach(TranscriptionExport.allCases) { format in
+                                    Toggle(format.rawValue.uppercased(), isOn: exportBinding(format))
+                                        .toggleStyle(.checkbox)
+                                }
+                            }
+                        }
+                        LabeledContent("Save To") {
+                            FolderMenu(folder: store.settings.transcriptionOutputFolder, placeholder: "Next to Originals", allowsPlaceholder: true) {
+                                store.settings.transcriptionOutputFolder = $0
+                            }
+                        }
+                    } header: {
+                        Text("Output")
+                    } footer: {
+                        Text("Transcription runs on-device with WhisperKit. Model downloads are explicit and live in Application Support.")
+                    }
+                }
+                if Mode(rawValue: mode) != .transcribe {
+                    Section {
+                        LabeledContent("Save To") {
+                            FolderMenu(folder: store.settings.mediaOutputFolder, placeholder: "Next to Originals", allowsPlaceholder: true) {
+                                store.settings.mediaOutputFolder = $0
+                            }
+                        }
+                    } header: {
+                        Text("Output")
+                    } footer: {
+                        Text("Originals are never modified. Existing files are never overwritten.")
+                    }
                 }
             }
             .formStyle(.grouped)
             .scrollDisabled(true)
 
             SheetFooter(primaryTitle: primaryTitle,
-                        isPrimaryEnabled: model.toolchain.ffmpeg != nil,
+                        isPrimaryEnabled: primaryEnabled,
                         onCancel: model.dismissIntake, onPrimary: start)
         }
         .frame(width: 520)
+    }
+
+    private var symbol: String {
+        switch Mode(rawValue: mode) ?? .audio {
+        case .audio: "waveform"
+        case .video: "film"
+        case .transcribe: "captions.bubble"
+        }
+    }
+
+    private var primaryEnabled: Bool {
+        guard model.toolchain.ffmpeg != nil else { return false }
+        if Mode(rawValue: mode) == .transcribe {
+            return TranscriptionModel.isDownloaded(model.settings.settings.transcription.model)
+        }
+        return true
+    }
+
+    private func exportBinding(_ format: TranscriptionExport) -> Binding<Bool> {
+        @Bindable var store = model.settings
+        return Binding(
+            get: { store.settings.transcription.exports.contains(format) },
+            set: { on in
+                if on {
+                    store.settings.transcription.exports.insert(format)
+                } else if store.settings.transcription.exports.count > 1 {
+                    store.settings.transcription.exports.remove(format)
+                }
+            }
+        )
     }
 
     /// WebM only carries VP8/VP9/AV1, so the codec picker follows the container.
@@ -111,12 +187,60 @@ struct MediaSheet: View {
     }
 
     private var primaryTitle: String {
-        let verb = model.settings.settings.media.purpose == .extractAudio ? "Extract" : "Convert"
-        return files.count == 1 ? verb : "\(verb) \(files.count)"
+        switch Mode(rawValue: mode) ?? .audio {
+        case .audio: files.count == 1 ? "Extract" : "Extract \(files.count)"
+        case .video: files.count == 1 ? "Convert" : "Convert \(files.count)"
+        case .transcribe: files.count == 1 ? "Transcribe" : "Transcribe \(files.count)"
+        }
     }
 
     private func start() {
-        model.startMediaJobs(files)
+        switch Mode(rawValue: mode) ?? .audio {
+        case .audio:
+            model.settings.settings.media.purpose = .extractAudio
+            model.startMediaJobs(files)
+        case .video:
+            model.settings.settings.media.purpose = .convertVideo
+            model.startMediaJobs(files)
+        case .transcribe:
+            model.startTranscriptions(files)
+        }
+    }
+}
+
+/// Download state for one model: downloaded, in flight, or a Download button with the size in plain sight.
+struct ModelDownloadRow: View {
+    @Environment(AppModel.self) private var model
+    let name: String
+
+    var body: some View {
+        LabeledContent("Model Files") {
+            if TranscriptionModel.isDownloaded(name) {
+                Label("On this Mac", systemImage: "checkmark.circle.fill")
+                    .foregroundStyle(.green)
+                    .labelStyle(.titleAndIcon)
+            } else if let download = model.modelDownloads[name] {
+                HStack(spacing: Theme.Space.small) {
+                    ProgressView(value: download.fraction)
+                        .frame(width: 120)
+                        .accessibilityLabel("Downloading model")
+                    Text(download.fraction.formatted(.percent.precision(.fractionLength(0))))
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                    Button("Cancel") { model.cancelModelDownload(name) }
+                }
+            } else {
+                Button("Download \(sizeLabel)") {
+                    model.downloadTranscriptionModel(name)
+                }
+            }
+        }
+        .help("WhisperKit Core ML models are fetched from HuggingFace on request and stored in Application Support.")
+    }
+
+    private var sizeLabel: String {
+        TranscriptionModel.catalog.first { $0.name == name }
+            .map { "· ~\($0.megabytes) MB" } ?? ""
     }
 }
 
