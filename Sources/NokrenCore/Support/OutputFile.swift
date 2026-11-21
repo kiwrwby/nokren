@@ -19,8 +19,21 @@ public enum OutputFile {
         for attempt in 1...10_000 {
             let target = candidate(directory: directory, baseName: baseName, fileExtension: fileExtension, attempt: attempt)
             if renamex_np(temporary.path, target.path, UInt32(RENAME_EXCL)) == 0 { return target }
-            guard errno == EEXIST else {
-                throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO, userInfo: [NSFilePathErrorKey: target.path])
+            var failure = errno
+            if failure == ENOTSUP || failure == EINVAL {
+                // exFAT/FAT/some SMB volumes lack RENAME_EXCL: reserve the name with O_EXCL, then replace our placeholder.
+                let fd = open(target.path, O_CREAT | O_EXCL | O_WRONLY, 0o644)
+                if fd >= 0 {
+                    close(fd)
+                    if rename(temporary.path, target.path) == 0 { return target }
+                    failure = errno
+                    unlink(target.path)
+                } else {
+                    failure = errno
+                }
+            }
+            guard failure == EEXIST else {
+                throw POSIXError(POSIXErrorCode(rawValue: failure) ?? .EIO, userInfo: [NSFilePathErrorKey: target.path])
             }
         }
         throw CocoaError(.fileWriteFileExists)

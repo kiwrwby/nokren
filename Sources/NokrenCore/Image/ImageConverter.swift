@@ -22,7 +22,8 @@ public enum ImageConversionError: Error, LocalizedError {
 
 public enum ImageConverter {
     /// Synchronous and CPU-bound; the job engine calls it off the main actor.
-    public static func convert(_ request: ImageConversionRequest) throws -> JobOutcome {
+    /// `checkCancellation` runs right before the result is published, so a cancelled job leaves no file behind.
+    public static func convert(_ request: ImageConversionRequest, checkCancellation: () throws -> Void = {}) throws -> JobOutcome {
         let options = request.options
         let format = options.format
         guard format.isAvailable else { throw ImageConversionError.formatUnavailable(format) }
@@ -30,28 +31,38 @@ public enum ImageConverter {
         let name = request.source.lastPathComponent
         guard let source = CGImageSourceCreateWithURL(request.source as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary),
               CGImageSourceGetCount(source) > 0,
-              let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+              case let index = CGImageSourceGetPrimaryImageIndex(source),
+              let properties = CGImageSourceCopyPropertiesAtIndex(source, index, nil) as? [CFString: Any],
               let width = properties[kCGImagePropertyPixelWidth] as? Int,
               let height = properties[kCGImagePropertyPixelHeight] as? Int
         else { throw ImageConversionError.unreadable(name) }
 
         let orientation = (properties[kCGImagePropertyOrientation] as? NSNumber)?.uint32Value ?? 1
         let longEdge = max(width, height)
-        let targetEdge = min(options.maxPixelSize ?? longEdge, longEdge)
+        let requestedEdge = options.maxPixelSize.flatMap { $0 > 0 ? $0 : nil } ?? longEdge
+        let targetEdge = min(requestedEdge, longEdge)
         let resizing = targetEdge < longEdge
         // WebP viewers ignore orientation metadata, so rotate pixels; resizing goes through the thumbnail path which rotates anyway.
         let bakeOrientation = orientation != 1 && (resizing || format == .webp)
 
+        // Reject before decoding: a huge source would otherwise allocate gigabytes just to fail.
+        if format == .webp {
+            let scale = Double(targetEdge) / Double(longEdge)
+            if Double(max(width, height)) * scale > Double(WebPEncoder.maxDimension) {
+                throw ImageConversionError.tooLarge(.webp, WebPEncoder.maxDimension)
+            }
+        }
+
         var image: CGImage?
         if resizing || bakeOrientation {
-            image = CGImageSourceCreateThumbnailAtIndex(source, 0, [
+            image = CGImageSourceCreateThumbnailAtIndex(source, index, [
                 kCGImageSourceCreateThumbnailFromImageAlways: true,
                 kCGImageSourceCreateThumbnailWithTransform: true,
                 kCGImageSourceThumbnailMaxPixelSize: targetEdge,
                 kCGImageSourceShouldCacheImmediately: true,
             ] as CFDictionary)
         } else {
-            image = CGImageSourceCreateImageAtIndex(source, 0, nil)
+            image = CGImageSourceCreateImageAtIndex(source, index, nil)
         }
         guard var image else { throw ImageConversionError.unreadable(name) }
 
@@ -76,7 +87,7 @@ public enum ImageConverter {
         if format == .webp {
             var xmp: Data?
             if options.metadata == .keep {
-                xmp = xmpPacket(source, removingOrientation: true)
+                xmp = xmpPacket(source, index: index, removingOrientation: true)
                 if xmp == nil, properties[kCGImagePropertyExifDictionary] != nil {
                     notes.append("Some metadata couldn't be carried over to WebP.")
                 }
@@ -99,6 +110,7 @@ public enum ImageConverter {
             guard CGImageDestinationFinalize(destination) else { throw ImageConversionError.encodeFailed(format) }
         }
 
+        try checkCancellation()
         let baseName = request.source.deletingPathExtension().lastPathComponent
         let output: URL
         do {
@@ -144,7 +156,7 @@ public enum ImageConverter {
 
     /// JPEG has no alpha: composite onto white instead of letting transparent pixels turn black.
     static func flattened(_ image: CGImage) throws -> CGImage {
-        let space = image.colorSpace.flatMap { $0.model == .rgb ? $0 : nil } ?? CGColorSpace(name: CGColorSpace.sRGB)!
+        let space = image.colorSpace.flatMap { $0.model == .rgb && $0.copyICCData() != nil ? $0 : nil } ?? CGColorSpace(name: CGColorSpace.sRGB)!
         guard let context = CGContext(data: nil, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: 0,
                                       space: space, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
         else { throw ImageConversionError.encodeFailed(.jpeg) }
@@ -157,8 +169,8 @@ public enum ImageConverter {
         return result
     }
 
-    static func xmpPacket(_ source: CGImageSource, removingOrientation: Bool) -> Data? {
-        guard let metadata = CGImageSourceCopyMetadataAtIndex(source, 0, nil),
+    static func xmpPacket(_ source: CGImageSource, index: Int, removingOrientation: Bool) -> Data? {
+        guard let metadata = CGImageSourceCopyMetadataAtIndex(source, index, nil),
               let mutable = CGImageMetadataCreateMutableCopy(metadata) else { return nil }
         if removingOrientation {
             CGImageMetadataRemoveTagWithPath(mutable, nil, "tiff:Orientation" as CFString)
