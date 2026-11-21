@@ -1,14 +1,14 @@
 import Foundation
 
-/// What the user just handed over, waiting for them to pick an action.
-enum Intake: Equatable {
+/// What the user just handed over, waiting for them to confirm options in the add sheet.
+enum Intake: Equatable, Identifiable {
+    /// Empty when opened from "Add Link" without anything pasted yet.
     case links([URL])
     case images([URL])
     case unsupported([URL])
 
-    /// Stable identity per kind, so switching links → images animates as a replacement while adding more
-    /// links to an open card does not.
-    var kind: String {
+    /// One sheet per kind: adding more links to an open sheet updates it instead of replacing it.
+    var id: String {
         switch self {
         case .links: "links"
         case .images: "images"

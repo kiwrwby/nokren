@@ -11,3 +11,11 @@ extension ImageConversionOptions {
         !format.isAlwaysLossless && !(lossless && format.hasLosslessOption)
     }
 }
+
+extension ImageConversionOptions {
+    /// The built-in preset these options match exactly, if any; setting one applies it.
+    var preset: ImagePreset? {
+        get { ImagePreset.builtIn.first { $0.options == self } }
+        set { if let newValue { self = newValue.options } }
+    }
+}

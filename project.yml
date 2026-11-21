@@ -2,7 +2,7 @@ name: Nokren
 options:
   bundleIdPrefix: app.nokren
   deploymentTarget:
-    macOS: "14.0"
+    macOS: "26.0"
   createIntermediateGroups: true
 packages:
   NokrenKit:
@@ -45,3 +45,5 @@ targets:
         CODE_SIGN_STYLE: Manual
         DEVELOPMENT_TEAM: ""
         COMBINE_HIDPI_IMAGES: YES
+        # Used only when the user picks "Multicolor"; otherwise macOS applies their own accent color.
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor

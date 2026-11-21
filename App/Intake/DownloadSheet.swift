@@ -1,0 +1,91 @@
+import NokrenCore
+import SwiftUI
+
+struct DownloadSheet: View {
+    @Environment(AppModel.self) private var model
+    @State private var text: String
+
+    init(links: [URL]) {
+        _text = State(initialValue: links.map(\.absoluteString).joined(separator: "\n"))
+    }
+
+    private var links: [URL] { InputClassifier.links(in: text) }
+
+    var body: some View {
+        @Bindable var store = model.settings
+        let options = store.settings.download
+        let ready = model.toolchain.ytdlp != nil
+
+        VStack(spacing: 0) {
+            SheetHeader(title: "Add Downloads", subtitle: subtitle) {
+                Image(systemName: "arrow.down.circle.fill")
+                    .font(.system(size: 34))
+                    .symbolRenderingMode(.hierarchical)
+                    .foregroundStyle(.tint)
+                    .accessibilityHidden(true)
+            }
+            Form {
+                Section("Links") {
+                    TextField("Links", text: $text, prompt: Text("Paste one or more links"), axis: .vertical)
+                        .lineLimit(2...6)
+                        .labelsHidden()
+                }
+                Section("Format") {
+                    Picker("Download", selection: $store.settings.download.mode) {
+                        Text("Video").tag(DownloadOptions.Mode.video)
+                        Text("Audio Only").tag(DownloadOptions.Mode.audio)
+                    }
+                    .pickerStyle(.segmented)
+                    if options.mode == .video {
+                        Picker("Quality", selection: $store.settings.download.maxHeight) {
+                            Text("Best Available").tag(Int?.none)
+                            ForEach([2160, 1440, 1080, 720, 480], id: \.self) { Text("Up to \($0)p").tag(Int?.some($0)) }
+                        }
+                        Toggle("Prefer MP4 (H.264)", isOn: $store.settings.download.preferCompatible)
+                            .help("Picks streams that play everywhere. Nothing is re-encoded.")
+                    } else {
+                        Picker("Audio Format", selection: $store.settings.download.audioFormat) {
+                            Text("Original (No Re-encoding)").tag(DownloadOptions.AudioFormat.original)
+                            Divider()
+                            Text("M4A (AAC)").tag(DownloadOptions.AudioFormat.m4a)
+                            Text("MP3").tag(DownloadOptions.AudioFormat.mp3)
+                            Text("Opus").tag(DownloadOptions.AudioFormat.opus)
+                            Text("FLAC").tag(DownloadOptions.AudioFormat.flac)
+                        }
+                    }
+                }
+                Section("Options") {
+                    Toggle("Subtitles", isOn: $store.settings.download.subtitles)
+                    Toggle("Whole Playlist", isOn: $store.settings.download.allowPlaylist)
+                    LabeledContent("Save To") {
+                        FolderMenu(folder: store.settings.downloadFolder) { picked in
+                            if let picked { store.settings.downloadFolder = picked }
+                        }
+                    }
+                }
+                if !ready {
+                    Section { ToolMissingNotice() }
+                }
+            }
+            .formStyle(.grouped)
+            .scrollDisabled(true)
+
+            SheetFooter(primaryTitle: links.count > 1 ? "Download \(links.count)" : "Download",
+                        isPrimaryEnabled: ready && !links.isEmpty,
+                        onCancel: model.dismissIntake, onPrimary: start)
+        }
+        .frame(width: 500)
+    }
+
+    private var subtitle: String {
+        switch links.count {
+        case 0: "Paste a link from YouTube, Vimeo or most other video sites"
+        case 1: links[0].host() ?? links[0].absoluteString
+        default: "\(links.count) links"
+        }
+    }
+
+    private func start() {
+        model.startDownloads(links)
+    }
+}

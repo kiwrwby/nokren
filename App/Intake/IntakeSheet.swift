@@ -1,0 +1,16 @@
+import SwiftUI
+
+struct IntakeSheet: View {
+    let intake: Intake
+
+    var body: some View {
+        switch intake {
+        case .links(let links):
+            DownloadSheet(links: links)
+        case .images(let images):
+            ImageSheet(images: images)
+        case .unsupported(let files):
+            UnsupportedSheet(files: files)
+        }
+    }
+}

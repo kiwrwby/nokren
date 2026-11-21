@@ -70,13 +70,18 @@ Not sandboxed: Nokren runs external binaries and writes to arbitrary user-chosen
 
 ## UI
 
-Single window: a composer (paste a link, ⌘V, Choose…) above the queue; the whole window is a drop target and shows `DropOverlay` only while something is dragged over it. A detected input opens an intake card under the composer; options changed there are written straight to `SettingsStore`, so the last choice becomes the default.
+Requires macOS 26: the UI is built on system Liquid Glass components rather than fallbacks for older systems.
 
-Rules, enforced through `App/Design/Theme.swift`:
+Layout follows a torrent client: `NavigationSplitView` with a filter sidebar (All, Active, Completed, Stopped, Failed; Downloads, Images, with counts), a `Table` of transfers (Name, Size, Progress, Status, Speed, ETA, Saved, Added; sortable, multi-select, columns hideable and persisted via `TableColumnCustomization`), and an `.inspector` with the selected transfer's files, source, settings and log. `Transfer` flattens a live `Job` or a `HistoryEntry` into one row; actions (Stop, Retry, Show in Finder, Remove) work on the selection and never delete files.
 
-- `Theme.accent` (signal orange) appears only on the primary button, live progress, size savings and the wordmark. Native controls (segments, sliders, menus, option chips) are tinted neutral with `Theme.control` / `Theme.selected`.
-- Motion is critically damped (`Theme.motion`, `.smooth(duration: 0.32)`); no overshoot, no looping decoration. The only repeating animation is the indeterminate progress segment, and only while a job is in an indeterminate phase. With Reduce Motion every transition becomes a short cross-fade.
-- The intake card enters from the composer and leaves along the same path; leaving is faster (0.12 s) so it never lingers over the queue moving up under it.
-- State is never color-only: option chips show a checkmark, job badges have distinct symbols and VoiceOver labels.
-- Queue rows are single accessibility elements with named actions (Cancel, Retry, Open, Show in Finder).
+Adding works like "Add Torrent": a link (toolbar, ⌘L, ⌘V anywhere), files opened from Finder, or a drop anywhere on the window opens a sheet (`IntakeSheet`) with the options. Changes there are written straight to `SettingsStore`, so the last choice becomes the default.
+
+Rules:
+
+- Accent color: `Color.accentColor` / inherited tint only, never a hard-coded tint. macOS applies the user's accent from System Settings and uses the app's `AccentColor` asset (signal orange, with dark and high-contrast variants) only when the user picks Multicolor.
+- Liquid Glass comes from standard components (toolbar groups, sidebar, sheets, `.glass` / `.glassProminent` buttons). Custom glass is limited to the floating status bar and the drop overlay.
+- The status bar uses `safeAreaInset`, not `safeAreaBar`: the scroll edge effect draws broken bands over `NSTableView` on macOS 27.
+- Status is never color-only: symbol + word; color goes on the symbol so text stays legible on a selected row.
+- System font throughout; numbers use `.monospacedDigit()`.
+- Motion is critically damped (`Theme.motion`); Reduce Motion turns transitions into short cross-fades.
 - Files opened from Finder arrive through `AppDelegate.application(_:open:)`; SwiftUI's `onOpenURL` only delivers the first of several files.
