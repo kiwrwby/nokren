@@ -10,16 +10,17 @@ struct NokrenApp: App {
         Window("Nokren", id: "main") {
             MainView()
                 .environment(model)
-                .frame(minWidth: 600, minHeight: 540)
+                .frame(minWidth: 820, minHeight: 480)
                 .onChange(of: model.activeJobCount) { _, count in
                     NSApp.dockTile.badgeLabel = count > 0 ? "\(count)" : nil
                 }
         }
-        .defaultSize(width: 680, height: 760)
-        .windowToolbarStyle(.unified(showsTitle: false))
+        .defaultSize(width: 1080, height: 680)
         .commands {
             CommandGroup(after: .newItem) {
-                Button("Open…", action: model.chooseInputs)
+                Button("Add Link…", action: model.addLink)
+                    .keyboardShortcut("l")
+                Button("Open Images…", action: model.chooseInputs)
                     .keyboardShortcut("o")
             }
             CommandGroup(after: .pasteboard) {

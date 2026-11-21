@@ -4,13 +4,13 @@ import SwiftUI
 /// Quick Look thumbnail; decoding happens off the main thread inside QLThumbnailGenerator.
 struct Thumbnail: View {
     let url: URL
-    var size: CGFloat = Theme.Size.glyph
+    var size: CGFloat = 20
     @Environment(\.displayScale) private var displayScale
     @State private var image: NSImage?
 
     var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: Theme.Radius.chip).fill(Theme.fill)
+            RoundedRectangle(cornerRadius: Theme.Radius.thumbnail).fill(.quaternary)
             if let image {
                 Image(nsImage: image)
                     .resizable()
@@ -19,8 +19,7 @@ struct Thumbnail: View {
             }
         }
         .frame(width: size, height: size)
-        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.chip))
-        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.chip).strokeBorder(Theme.hairline))
+        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.thumbnail))
         .animation(.easeOut(duration: 0.2), value: image != nil)
         .task(id: url) { await load() }
         .accessibilityHidden(true)

@@ -6,22 +6,21 @@ struct DropOverlay: View {
 
     var body: some View {
         ZStack {
-            Rectangle().fill(.background.opacity(0.82))
-            RoundedRectangle(cornerRadius: Theme.Radius.card)
-                .strokeBorder(Theme.accent.opacity(0.9), lineWidth: 1.5)
-                .background(Theme.accent.opacity(0.05), in: RoundedRectangle(cornerRadius: Theme.Radius.card))
-                .padding(Theme.Space.medium)
+            Rectangle().fill(.black.opacity(0.1))
             VStack(spacing: Theme.Space.small) {
                 Image(systemName: "arrow.down.circle")
-                    .font(.system(size: 34, weight: .light))
-                    .foregroundStyle(Theme.accent)
+                    .font(.system(size: 44, weight: .light))
+                    .foregroundStyle(.tint)
                     .symbolEffect(.bounce, value: arrived)
-                Text("Drop to add")
-                    .font(.title3.weight(.semibold))
+                Text("Drop to Add")
+                    .font(.title2)
+                    .bold()
                 Text("Links, images or a folder of images")
-                    .font(.callout)
                     .foregroundStyle(.secondary)
             }
+            .padding(.horizontal, 48)
+            .padding(.vertical, 36)
+            .glassEffect(.regular.tint(Color.accentColor.opacity(0.15)), in: .rect(cornerRadius: Theme.Radius.panel))
         }
         .allowsHitTesting(false)
         .onAppear { arrived = true }

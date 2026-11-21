@@ -2,7 +2,7 @@
 
 Local-first macOS multitool: download video and audio with yt-dlp, convert and compress images. No accounts, no telemetry, nothing leaves the Mac except the downloads you ask for.
 
-Requires macOS 14+. Development: Xcode 27, Swift 6, [XcodeGen](https://github.com/yonaskolb/XcodeGen).
+Requires macOS 26+. Development: Xcode 27, Swift 6, [XcodeGen](https://github.com/yonaskolb/XcodeGen).
 
 ## Build
 

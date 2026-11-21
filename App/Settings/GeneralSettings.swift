@@ -9,7 +9,7 @@ struct GeneralSettings: View {
         Form {
             Section {
                 LabeledContent("Save to") {
-                    FolderPill(folder: store.settings.downloadFolder) { picked in
+                    FolderMenu(folder: store.settings.downloadFolder) { picked in
                         if let picked { store.settings.downloadFolder = picked }
                     }
                 }
@@ -41,7 +41,7 @@ struct GeneralSettings: View {
             }
             Section("Images") {
                 LabeledContent("Save to") {
-                    FolderPill(folder: store.settings.imageOutputFolder, placeholder: "Next to originals", allowsPlaceholder: true) {
+                    FolderMenu(folder: store.settings.imageOutputFolder, placeholder: "Next to Originals", allowsPlaceholder: true) {
                         store.settings.imageOutputFolder = $0
                     }
                 }

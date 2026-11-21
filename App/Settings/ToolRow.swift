@@ -7,9 +7,9 @@ struct ToolRow: View {
 
     var body: some View {
         LabeledContent {
-            VStack(alignment: .trailing, spacing: Theme.Space.hair) {
+            VStack(alignment: .trailing, spacing: 2) {
                 Label(path == nil ? "Not found" : (detail ?? "Ready"), systemImage: path == nil ? "exclamationmark.circle" : "checkmark.circle")
-                    .foregroundStyle(path == nil ? Theme.accent : .secondary)
+                    .foregroundStyle(path == nil ? Color.accentColor : .secondary)
                     .monospacedDigit()
                 if let path {
                     Text(path.path)

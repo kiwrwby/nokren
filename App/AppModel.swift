@@ -116,6 +116,60 @@ final class AppModel {
         intake = nil
     }
 
+    func addLink() {
+        if intake == nil { intake = .links([]) }
+    }
+
+    // MARK: Transfers
+
+    /// Live jobs first (newest on top), then history that isn't already shown as a live job.
+    var transfers: [Transfer] {
+        let live = queue.jobs.reversed().map(Transfer.init(job:))
+        let liveIDs = Set(live.map(\.id))
+        return live + history.entries.filter { !liveIDs.contains($0.id) }.map(Transfer.init(entry:))
+    }
+
+    func transfers(_ ids: Set<Transfer.ID>) -> [Transfer] {
+        transfers.filter { ids.contains($0.id) }
+    }
+
+    /// Sum of all running download speeds, for the status bar.
+    var totalSpeed: Double {
+        queue.jobs.reduce(0) { total, job in
+            if case .running(let progress) = job.state { total + (progress.bytesPerSecond ?? 0) } else { total }
+        }
+    }
+
+    func cancel(_ ids: Set<Transfer.ID>) {
+        queue.jobs.filter { ids.contains($0.id) }.forEach(queue.cancel)
+    }
+
+    /// Live jobs restart in place; finished ones from history are queued again as new jobs.
+    func retry(_ ids: Set<Transfer.ID>) {
+        for transfer in transfers(ids) where transfer.status == .failed || transfer.status == .cancelled {
+            if let job = queue.jobs.first(where: { $0.id == transfer.id }) {
+                queue.retry(job)
+            } else {
+                queue.enqueue(transfer.spec)
+            }
+        }
+    }
+
+    /// Removes rows from the list. Files on disk are never touched.
+    func remove(_ ids: Set<Transfer.ID>) {
+        queue.remove(ids)
+        history.remove(ids)
+    }
+
+    func revealOutputs(_ ids: Set<Transfer.ID>) {
+        let urls = transfers(ids).flatMap(\.outputs).filter { FileManager.default.fileExists(atPath: $0.path) }
+        if !urls.isEmpty { reveal(urls) }
+    }
+
+    func openOutputs(_ ids: Set<Transfer.ID>) {
+        open(transfers(ids).compactMap { $0.outputs.first }.filter { FileManager.default.fileExists(atPath: $0.path) })
+    }
+
     func open(_ urls: [URL]) {
         urls.forEach { NSWorkspace.shared.open($0) }
     }

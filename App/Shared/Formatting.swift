@@ -3,7 +3,7 @@ import NokrenCore
 
 enum Formatting {
     static func bytes(_ value: Int64) -> String {
-        value.formatted(.byteCount(style: .file))
+        value.formatted(.byteCount(style: .file, spellsOutZero: false))
     }
 
     static func percent(_ value: Double) -> String {
