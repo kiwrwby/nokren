@@ -1,0 +1,41 @@
+# Research notes
+
+Checked on 2026-11-21 via the GitHub API and source reading. Only findings that changed a Nokren decision are listed.
+
+## Layout: core package + CLI + app
+
+- **Dinky** (MIT) keeps its engine in a SwiftPM package (`DinkyCoreImage`) with the app and a `dinky` CLI on top. **mediashift** (MIT) splits the same way (`ConversionCore`/`ConversionKit` + CLI + app).
+- **Dogubako** (AGPL, not reusable) defines each tool once as a spec and generates CLI, HTTP and MCP surfaces from it.
+- Decision: `NokrenCore` package with `JobSpec` as the single operation description; app, `nokren` CLI and future App Intents/Raycast all enqueue `JobSpec`s into the same `JobEngine`.
+
+## yt-dlp
+
+- **Downer** (MIT) downloads `yt-dlp_macos` from the latest release, verifies it against `SHA2-256SUMS`, installs atomically into its own bin dir, runs yt-dlp in an empty working directory, and passes `--js-runtimes deno:<path>`. It parses the human `[download] 42.3%` output with regexes; its issues are dominated by outdated yt-dlp and missing JS runtime.
+- Nokren does the same install/verify flow (`YTDLPInstaller`), but parses a machine-readable `--progress-template` and `--print before_dl:/after_move:` lines (`YTDLP.parse`).
+- Since 2025.11 yt-dlp needs an external JS runtime for full YouTube support. `Toolchain.discover()` picks deno, then node, then bun.
+- `SHA2-256SUMS.sig` (GPG) exists; Nokren currently trusts HTTPS to github.com plus the SHA-256 file. Signature verification is in the backlog.
+- Found while testing: pointed at a folder that already contains `Title [id].webm`, an audio-only run treats that file as "already downloaded", extracts audio from it and deletes it. Nokren therefore never lets yt-dlp write into the user's folder (see architecture.md, "Downloads").
+
+## Images
+
+- ImageIO on macOS 27 encodes JPEG, PNG, HEIC, AVIF, TIFF, GIF; it decodes but does not encode WebP.
+- **mediashift** produces WebP via ffmpeg and loses EXIF and ICC. **tossy** bundles `cwebp`. **Clop** (GPL, commits paused) shells out to pngquant/jpegoptim/gifsicle/cwebp; its comments document bugs from chaining those tools (lost HDR gain maps, first-frame-only GIF→WebP).
+- Decision: ImageIO for everything except WebP; WebP via `SDWebImage/libwebp-Xcode` 1.6.0 (BSD-3, includes mux) so ICC and XMP chunks survive. No GPL optimizers.
+
+## Speech-to-text (Phase 3, not implemented)
+
+| | WhisperKit (argmax-oss-swift) | FluidAudio | whisper.cpp |
+|---|---|---|---|
+| License | MIT | Apache-2.0 | MIT |
+| SPM | yes | yes | no root package |
+| Models | Core ML, auto-download from Hugging Face | Parakeet TDT v3, auto-download | ggml files, manual |
+| Russian | yes | claimed for Parakeet v3, not verified | yes |
+
+Apple `SpeechTranscriber` (macOS 26+) needs no shipped model; Russian support is unclear and must be checked at runtime with `SpeechTranscriber.supportedLocales`.
+
+Leaning: WhisperKit as the default engine behind a `TranscriptionEngine` protocol; Parakeet or SpeechTranscriber as optional faster engines. Not benchmarked yet.
+
+## Launcher integration
+
+- **Vorssaint** (GPL) has no plugin API or URL scheme that we found. Its Command Bar "script links" run an executable with the query as `argv[1]` and show stdout. The `nokren` CLI already fits: result paths on stdout, progress on stderr.
+- Raycast: a script command or extension calling the same CLI. A `--json` output mode is in the backlog.
