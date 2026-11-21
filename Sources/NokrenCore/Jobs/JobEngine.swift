@@ -1,0 +1,22 @@
+import Foundation
+
+/// The one place where a `JobSpec` turns into work. GUI, CLI and future integrations all go through here.
+public struct JobEngine: Sendable {
+    public var toolchain: @Sendable () -> Toolchain
+
+    public init(toolchain: @escaping @Sendable () -> Toolchain = { Toolchain.discover() }) {
+        self.toolchain = toolchain
+    }
+
+    public func run(_ spec: JobSpec, progress: @escaping @Sendable (JobProgress) -> Void) async throws -> JobOutcome {
+        switch spec {
+        case .download(let request):
+            return try await Downloader(toolchain: toolchain()).run(request, progress: progress)
+        case .convertImage(let request):
+            try Task.checkCancellation()
+            progress(JobProgress(phase: "Converting"))
+            // ImageIO/libwebp encodes are not interruptible; cancellation takes effect between images.
+            return try ImageConverter.convert(request)
+        }
+    }
+}

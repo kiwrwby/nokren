@@ -1,0 +1,77 @@
+import Foundation
+import Testing
+@testable import NokrenCore
+
+struct InputClassifierTests {
+    @Test func extractsLinksFromMessyPaste() {
+        let text = """
+        look: <https://youtu.be/abc> and https://vimeo.com/1, again https://youtu.be/abc
+        ftp://nope.example file:///etc/hosts javascript:alert(1) http://localhost
+        """
+        #expect(InputClassifier.links(in: text).map(\.absoluteString) == ["https://youtu.be/abc", "https://vimeo.com/1"])
+    }
+
+    @Test func classifiesByType() {
+        #expect(InputClassifier.kind(of: URL(filePath: "/x/a.HEIC")) == .image)
+        #expect(InputClassifier.kind(of: URL(filePath: "/x/a.mov")) == .video)
+        #expect(InputClassifier.kind(of: URL(filePath: "/x/a.flac")) == .audio)
+        #expect(InputClassifier.kind(of: URL(filePath: "/x/a.zip")) == .other)
+    }
+}
+
+struct ProcessRunnerTests {
+    @Test func streamsStdoutAndCollectsStderr() async throws {
+        let lines = LineCollector()
+        let result = try await ProcessRunner.run(
+            URL(filePath: "/bin/sh"),
+            arguments: ["-c", "printf 'one\\ntwo\\n'; echo oops >&2; exit 3"],
+            onStdout: { lines.append($0) }
+        )
+        #expect(lines.lines == ["one", "two"])
+        #expect(result.exitCode == 3)
+        #expect(result.stderrTail == ["oops"])
+    }
+
+    @Test func argumentsAreNotInterpretedByAShell() async throws {
+        let lines = LineCollector()
+        _ = try await ProcessRunner.run(URL(filePath: "/bin/echo"), arguments: ["$(whoami); rm -rf /"], onStdout: { lines.append($0) })
+        #expect(lines.lines == ["$(whoami); rm -rf /"])
+    }
+
+    @Test func cancellationStopsTheProcessPromptly() async throws {
+        let started = ContinuousClock.now
+        let task = Task {
+            try await ProcessRunner.run(URL(filePath: "/bin/sleep"), arguments: ["30"])
+        }
+        try await Task.sleep(for: .milliseconds(200))
+        task.cancel()
+        await #expect(throws: CancellationError.self) { try await task.value }
+        #expect(ContinuousClock.now - started < .seconds(5))
+    }
+}
+
+struct SettingsTests {
+    @Test @MainActor func settingsSurviveReload() throws {
+        let defaults = try #require(UserDefaults(suiteName: "nokren-tests-\(UUID().uuidString)"))
+        let store = SettingsStore(defaults: defaults)
+        store.settings.image.format = .avif
+        store.settings.download.mode = .audio
+        let reloaded = SettingsStore(defaults: defaults)
+        #expect(reloaded.settings.image.format == .avif)
+        #expect(reloaded.settings.download.mode == .audio)
+    }
+
+    @Test @MainActor func historyPersistsFinishedJobs() async throws {
+        let file = FileManager.default.temporaryDirectory.appending(path: "nokren-history-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let history = HistoryStore(fileURL: file)
+        let queue = JobQueue(runner: { _, _ in JobOutcome(outputs: [URL(filePath: "/tmp/out.webp")], outputBytes: 10) })
+        queue.onFinish = history.record
+        let job = queue.enqueue(.convertImage(ImageConversionRequest(source: URL(filePath: "/tmp/in.png"), destinationDirectory: URL(filePath: "/tmp"), options: .init())))
+        await queue.waitUntilIdle()
+        #expect(job.state.isFinished)
+        let reloaded = HistoryStore(fileURL: file)
+        #expect(reloaded.entries.first?.outputs == [URL(filePath: "/tmp/out.webp")])
+        #expect(reloaded.entries.first?.kind == .image)
+    }
+}

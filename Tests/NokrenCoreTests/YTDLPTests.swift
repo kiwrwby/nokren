@@ -1,0 +1,115 @@
+import Foundation
+import Testing
+@testable import NokrenCore
+
+struct YTDLPTests {
+    let tools = Toolchain(ytdlp: URL(filePath: "/bin/yt-dlp"), ffmpeg: URL(filePath: "/opt/homebrew/bin/ffmpeg"), jsRuntime: nil)
+    let destination = URL(filePath: "/tmp/out", directoryHint: .isDirectory)
+
+    func request(_ url: String = "https://example.com/v", configure: (inout DownloadOptions) -> Void = { _ in }) -> DownloadRequest {
+        var options = DownloadOptions()
+        configure(&options)
+        return DownloadRequest(url: URL(string: url)!, destination: destination, options: options)
+    }
+
+    @Test func urlIsLastAndAfterDoubleDash() throws {
+        let args = try YTDLP.arguments(for: request("https://example.com/-rf"), toolchain: tools)
+        #expect(Array(args.suffix(2)) == ["--", "https://example.com/-rf"])
+        #expect(args.contains("--ignore-config"))
+        #expect(args.contains("/opt/homebrew/bin/ffmpeg"))
+    }
+
+    @Test func rejectsNonHTTPAndEscapingTemplates() {
+        #expect(throws: DownloadError.self) { try YTDLP.arguments(for: request("file:///etc/passwd"), toolchain: tools) }
+        for template in ["/abs/%(title)s.%(ext)s", "../%(title)s.%(ext)s", "a/../../b.%(ext)s", "~/x.%(ext)s"] {
+            #expect(throws: DownloadError.self) {
+                try YTDLP.arguments(for: request { $0.filenameTemplate = template }, toolchain: tools)
+            }
+        }
+        #expect(throws: Never.self) {
+            try YTDLP.arguments(for: request { $0.filenameTemplate = "%(uploader)s/%(title)s.%(ext)s" }, toolchain: tools)
+        }
+    }
+
+    @Test func audioOriginalDoesNotReencode() throws {
+        let args = try YTDLP.arguments(for: request { $0.mode = .audio }, toolchain: tools)
+        #expect(args.contains("--extract-audio"))
+        #expect(!args.contains("--audio-format"))
+        let mp3 = try YTDLP.arguments(for: request { $0.mode = .audio; $0.audioFormat = .mp3 }, toolchain: tools)
+        #expect(mp3.contains("--audio-format") && mp3.contains("mp3"))
+    }
+
+    @Test func videoSortCombinesHeightAndCompatibility() throws {
+        let args = try YTDLP.arguments(for: request { $0.maxHeight = 1080; $0.preferCompatible = true }, toolchain: tools)
+        let index = try #require(args.firstIndex(of: "--format-sort"))
+        #expect(args[index + 1] == "res:1080,vcodec:h264,acodec:aac")
+        #expect(args.contains("--merge-output-format"))
+        let plain = try YTDLP.arguments(for: request(), toolchain: tools)
+        #expect(!plain.contains("--format-sort"))
+    }
+
+    @Test func parsesRealOutputLines() {
+        #expect(YTDLP.parse("NOKREN_ITEM 397+251|NA|NA|Me at the zoo | part 1") == .item(title: "Me at the zoo | part 1", streams: 2, index: nil, count: nil))
+        #expect(YTDLP.parse("NOKREN_PROGRESS 1024|223779|NA|NA|NA|NA|NA|downloading") == .progress(done: 1024, total: 223779, speed: nil, eta: nil, finished: false))
+        #expect(YTDLP.parse("NOKREN_PROGRESS 10|NA|500.5|2.5|3|NA|NA|downloading") == .progress(done: 10, total: 500, speed: 2.5, eta: 3, finished: false))
+        // Fragmented (HLS) downloads: no byte total, use fragments.
+        #expect(YTDLP.parse("NOKREN_PROGRESS 999|NA|NA|NA|NA|3|10|downloading") == .progress(done: 3, total: 10, speed: nil, eta: nil, finished: false))
+        #expect(YTDLP.parse("NOKREN_FILE /tmp/a b.mp4") == .file(URL(filePath: "/tmp/a b.mp4")))
+        #expect(YTDLP.parse("[youtube] Extracting URL") == nil)
+        #expect(YTDLP.parse("NOKREN_PROGRESS garbage") == nil)
+    }
+
+    @Test func trackerFoldsStreamsAndPlaylistItems() throws {
+        var tracker = DownloadProgressTracker()
+        tracker.consume(.item(title: "A", streams: 2, index: 2, count: 4))
+        tracker.consume(.progress(done: 50, total: 100, speed: nil, eta: nil, finished: false))
+        // item 2 of 4, first of two streams half done: (1 + 0.25) / 4
+        #expect(abs(try #require(tracker.progress.fraction) - 0.3125) < 1e-9)
+        tracker.consume(.progress(done: 100, total: 100, speed: nil, eta: nil, finished: true))
+        tracker.consume(.progress(done: 100, total: 100, speed: nil, eta: nil, finished: true))
+        #expect(tracker.progress.fraction == 0.5)
+        #expect(tracker.progress.phase == "Processing")
+    }
+
+    @Test func humanErrorsPreferSpecificCauses() {
+        #expect(YTDLP.humanError(from: ["ERROR: [generic] x: Unable to download webpage: HTTP Error 404: Not Found"]) == "Nothing was found at this link (HTTP 404).")
+        #expect(YTDLP.humanError(from: ["ERROR: Unsupported URL: https://x.y"]) == "This site isn't supported by yt-dlp.")
+        // "page" contains "age"; must not be read as age restriction.
+        #expect(!YTDLP.humanError(from: ["ERROR: something odd on the page"]).contains("age-restricted"))
+        #expect(YTDLP.humanError(from: ["WARNING: a", "ERROR: brand new failure"]) == "brand new failure")
+        #expect(YTDLP.humanError(from: []) == "yt-dlp stopped with an unknown error.")
+    }
+
+    @Test func checksumLookupMatchesExactAssetName() {
+        let sums = """
+        1111  yt-dlp_macos.zip
+        ABCD  yt-dlp_macos
+        2222  yt-dlp_macos_legacy
+        """
+        #expect(YTDLPInstaller.expectedChecksum(in: sums, asset: "yt-dlp_macos") == "abcd")
+        #expect(YTDLPInstaller.expectedChecksum(in: sums, asset: "yt-dlp") == nil)
+    }
+}
+
+struct DownloadPublishTests {
+    @Test func movesFilesWithoutOverwritingAndKeepsSubfolders() throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: "nokren-publish-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let staging = root.appending(path: "staging")
+        let destination = root.appending(path: "dest")
+        try FileManager.default.createDirectory(at: staging.appending(path: "Channel"), withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: destination, withIntermediateDirectories: true)
+        try Data("existing".utf8).write(to: destination.appending(path: "clip.webm"))
+        try Data("new".utf8).write(to: staging.appending(path: "clip.webm"))
+        try Data("sub".utf8).write(to: staging.appending(path: "Channel/clip.en.vtt"))
+        try Data("partial".utf8).write(to: staging.appending(path: "other.webm.part"))
+
+        let moved = try Downloader.publish(staging: staging, into: destination)
+
+        #expect(try String(contentsOf: destination.appending(path: "clip.webm"), encoding: .utf8) == "existing")
+        #expect(try String(contentsOf: destination.appending(path: "clip 2.webm"), encoding: .utf8) == "new")
+        #expect(moved["clip.webm"]?.lastPathComponent == "clip 2.webm")
+        #expect(FileManager.default.fileExists(atPath: destination.appending(path: "Channel/clip.en.vtt").path))
+        #expect(!FileManager.default.fileExists(atPath: destination.appending(path: "other.webm.part").path))
+    }
+}

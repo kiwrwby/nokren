@@ -1,0 +1,41 @@
+import Foundation
+
+public struct DownloadOptions: Codable, Sendable, Hashable {
+    public enum Mode: String, Codable, Sendable, CaseIterable {
+        case video, audio
+    }
+
+    public enum AudioFormat: String, Codable, Sendable, CaseIterable {
+        /// Keep the source audio stream as-is (only remuxed), no quality loss.
+        case original, m4a, mp3, opus, flac
+    }
+
+    public var mode: Mode = .video
+    /// Upper bound for video height; nil = best available.
+    public var maxHeight: Int?
+    /// Prefer H.264/AAC in MP4 so the file plays everywhere (QuickTime, iOS, old TVs). Picks streams, never transcodes.
+    public var preferCompatible = false
+    public var audioFormat: AudioFormat = .original
+    public var subtitles = false
+    /// yt-dlp `--sub-langs` syntax, e.g. "en.*,ru.*".
+    public var subtitleLanguages = "en.*,ru.*"
+    public var allowPlaylist = true
+    /// yt-dlp output template, relative to the destination folder.
+    public var filenameTemplate = DownloadOptions.defaultTemplate
+
+    public static let defaultTemplate = "%(title)s [%(id)s].%(ext)s"
+
+    public init() {}
+}
+
+public struct DownloadRequest: Codable, Sendable, Hashable {
+    public var url: URL
+    public var destination: URL
+    public var options: DownloadOptions
+
+    public init(url: URL, destination: URL, options: DownloadOptions = DownloadOptions()) {
+        self.url = url
+        self.destination = destination
+        self.options = options
+    }
+}
