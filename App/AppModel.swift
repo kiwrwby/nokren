@@ -47,13 +47,23 @@ final class AppModel {
             return
         }
         guard !files.isEmpty else { return }
-        let images = files.flatMap(expandFolder).filter { InputClassifier.kind(of: $0) == .image }
-        if images.isEmpty {
-            intake = .unsupported(files)
-        } else if case .images(let existing) = intake {
-            intake = .images(existing + images.filter { !existing.contains($0) })
+        let expanded = files.flatMap(expandFolder)
+        let images = expanded.filter { InputClassifier.kind(of: $0) == .image }
+        let media = expanded.filter { kind in [.video, .audio].contains(InputClassifier.kind(of: kind)) }
+        if !images.isEmpty {
+            if case .images(let existing) = intake {
+                intake = .images(existing + images.filter { !existing.contains($0) })
+            } else {
+                intake = .images(images)
+            }
+        } else if !media.isEmpty {
+            if case .media(let existing) = intake {
+                intake = .media(existing + media.filter { !existing.contains($0) })
+            } else {
+                intake = .media(media)
+            }
         } else {
-            intake = .images(images)
+            intake = .unsupported(files)
         }
     }
 
@@ -87,6 +97,18 @@ final class AppModel {
 
     func startConversions(_ images: [URL]) {
         for image in images { enqueueConversion(image) }
+        intake = nil
+    }
+
+    func startMediaJobs(_ files: [URL]) {
+        let current = settings.settings
+        for file in files {
+            queue.enqueue(.convertMedia(MediaConversionRequest(
+                source: file,
+                destinationDirectory: current.mediaDestination(for: file),
+                options: current.media
+            )))
+        }
         intake = nil
     }
 

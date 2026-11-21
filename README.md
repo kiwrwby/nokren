@@ -21,6 +21,8 @@ nokren tools install            # fetch yt-dlp, verify SHA-256
 nokren download --max-height 1080 --compatible --to ~/Movies URL...
 nokren download --audio --audio-format mp3 URL
 nokren convert --format webp --quality 80 --max-size 2560 photos/*.heic
+nokren audio --format mp3 --quality 192 clips/*.mp4
+nokren video --format mkv --codec hevc --max-height 1080 movie.mov
 ```
 
 Result paths go to stdout, one per line; progress and errors go to stderr. Exit status 1 if any job failed.
