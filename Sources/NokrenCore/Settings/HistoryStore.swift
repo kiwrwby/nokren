@@ -53,6 +53,12 @@ public final class HistoryStore {
         save()
     }
 
+    public func remove(_ ids: Set<UUID>) {
+        let before = entries.count
+        entries.removeAll { ids.contains($0.id) }
+        if entries.count != before { save() }
+    }
+
     public func clear() {
         entries = []
         save()

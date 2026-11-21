@@ -63,6 +63,11 @@ public struct JobOutcome: Sendable, Equatable, Codable {
 public struct JobFailure: Sendable, Equatable, Codable {
     public var message: String
     public var log: [String]
+
+    public init(message: String, log: [String]) {
+        self.message = message
+        self.log = log
+    }
 }
 
 /// Errors that carry tool output worth showing in a "details" view.
