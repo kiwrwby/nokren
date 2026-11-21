@@ -64,6 +64,12 @@ public final class JobQueue {
         }
     }
 
+    /// Removes jobs from the list, cancelling any that are still active.
+    public func remove(_ ids: Set<Job.ID>) {
+        for job in jobs where ids.contains(job.id) { cancel(job) }
+        jobs.removeAll { ids.contains($0.id) }
+    }
+
     public func removeFinished() {
         jobs.removeAll { $0.state.isFinished }
     }

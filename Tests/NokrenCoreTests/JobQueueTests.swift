@@ -83,6 +83,18 @@ struct JobQueueTests {
         }
     }
 
+    @Test func removeCancelsActiveJobsAndDropsThem() async {
+        let runner = GatedRunner()
+        let queue = JobQueue(limits: [.local: 1], runner: runner.run)
+        let running = queue.enqueue(spec("r"))
+        let waiting = queue.enqueue(spec("w"))
+        await waitFor { runner.startedCount == 1 }
+        queue.remove([running.id, waiting.id])
+        #expect(queue.jobs.isEmpty)
+        #expect(running.state == .cancelled)
+        #expect(runner.startedCount == 1, "a removed queued job must never start")
+    }
+
     @Test func failureCarriesHumanMessageAndReportsOnFinish() async {
         let runner = GatedRunner()
         let queue = JobQueue(limits: [.local: 1], runner: runner.run)
