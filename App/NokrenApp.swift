@@ -1,5 +1,4 @@
 import AppKit
-import NokrenCore
 import SwiftUI
 
 @main
@@ -11,20 +10,20 @@ struct NokrenApp: App {
         Window("Nokren", id: "main") {
             MainView()
                 .environment(model)
-                .frame(minWidth: 560, minHeight: 520)
-                .onOpenURL { model.receive([$0]) }
+                .frame(minWidth: 600, minHeight: 540)
                 .onChange(of: model.activeJobCount) { _, count in
                     NSApp.dockTile.badgeLabel = count > 0 ? "\(count)" : nil
                 }
         }
-        .defaultSize(width: 680, height: 720)
+        .defaultSize(width: 680, height: 760)
+        .windowToolbarStyle(.unified(showsTitle: false))
         .commands {
             CommandGroup(after: .newItem) {
-                Button("Open…") { model.chooseFiles() }
+                Button("Open…", action: model.chooseInputs)
                     .keyboardShortcut("o")
             }
             CommandGroup(after: .pasteboard) {
-                Button("Clear Finished") { model.queue.removeFinished() }
+                Button("Clear Finished", action: model.queue.removeFinished)
                     .keyboardShortcut("k")
             }
         }
@@ -34,31 +33,4 @@ struct NokrenApp: App {
                 .environment(model)
         }
     }
-}
-
-@MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate {
-    let model = AppModel()
-
-    /// Running yt-dlp/ffmpeg would outlive the app; ask, then stop them and wait for the processes to exit.
-    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        let running = model.activeJobCount
-        guard running > 0 else { return .terminateNow }
-        let alert = NSAlert()
-        alert.messageText = running == 1 ? "A job is still running" : "\(running) jobs are still running"
-        alert.informativeText = "Quitting cancels them. Partially downloaded files are removed."
-        alert.addButton(withTitle: "Quit")
-        alert.addButton(withTitle: "Keep Running")
-        guard alert.runModal() == .alertFirstButtonReturn else { return .terminateCancel }
-        Task {
-            await model.queue.shutdown()
-            sender.reply(toApplicationShouldTerminate: true)
-        }
-        return .terminateLater
-    }
-}
-
-extension Color {
-    /// Signal orange: the only saturated color in the UI, reserved for primary actions and live progress.
-    static let nokrenAccent = Color(red: 0.93, green: 0.45, blue: 0.20)
 }

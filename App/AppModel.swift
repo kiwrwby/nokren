@@ -2,13 +2,6 @@ import AppKit
 import NokrenCore
 import Observation
 
-/// What the user just handed over, waiting for them to pick an action.
-enum Intake: Equatable {
-    case links([URL])
-    case images([URL])
-    case unsupported([URL])
-}
-
 @MainActor
 @Observable
 final class AppModel {
@@ -19,6 +12,7 @@ final class AppModel {
     var intake: Intake?
     private(set) var toolchain = Toolchain.discover()
     private(set) var toolInstall: ToolInstallState = .idle
+    private(set) var ytdlpVersion: String?
 
     enum ToolInstallState: Equatable {
         case idle, installing
@@ -30,6 +24,7 @@ final class AppModel {
             history.record(job)
         }
         Task.detached(priority: .background) { Downloader.removeStaleStaging() }
+        Task { await loadToolVersion() }
     }
 
     // MARK: Intake
@@ -104,6 +99,36 @@ final class AppModel {
         toolchain = Toolchain.discover()
     }
 
+    func loadToolVersion() async {
+        refreshToolchain()
+        guard let ytdlp = toolchain.ytdlp else {
+            ytdlpVersion = nil
+            return
+        }
+        ytdlpVersion = try? await YTDLPInstaller.installedVersion(of: ytdlp)
+    }
+
+    func chooseInputs() {
+        receive(Panels.chooseInputs())
+    }
+
+    func dismissIntake() {
+        intake = nil
+    }
+
+    func open(_ urls: [URL]) {
+        urls.forEach { NSWorkspace.shared.open($0) }
+    }
+
+    func reveal(_ urls: [URL]) {
+        NSWorkspace.shared.activateFileViewerSelecting(urls)
+    }
+
+    func copy(_ text: String) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
+    }
+
     func installYTDLP() {
         guard toolInstall != .installing else { return }
         toolInstall = .installing
@@ -114,7 +139,7 @@ final class AppModel {
             } catch {
                 toolInstall = .failed(error.localizedDescription)
             }
-            refreshToolchain()
+            await loadToolVersion()
         }
     }
 
