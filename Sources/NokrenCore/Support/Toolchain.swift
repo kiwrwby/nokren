@@ -62,17 +62,19 @@ public enum ToolInstallError: Error, LocalizedError {
 
 /// Installs or updates the official standalone yt-dlp build into the managed directory.
 public enum YTDLPInstaller {
-    static let releaseBase = URL(string: "https://github.com/yt-dlp/yt-dlp/releases/latest/download/")!
     static let assetName = "yt-dlp_macos"
 
     /// Returns the installed version string.
+    /// Returns the installed version string.
     @discardableResult
     public static func install(into directory: URL = Toolchain.managedDirectory, session: URLSession = .shared) async throws -> String {
-        let sums = try await fetch(releaseBase.appending(path: "SHA2-256SUMS"), session: session)
+        // Resolve "latest" once, so the checksum file and the binary come from the same release.
+        let base = try await pinnedReleaseBase(session: session)
+        let sums = try await fetch(base.appending(path: "SHA2-256SUMS"), session: session)
         guard let expected = expectedChecksum(in: String(decoding: sums, as: UTF8.self), asset: assetName) else {
             throw ToolInstallError.checksumMissing
         }
-        let binary = try await fetch(releaseBase.appending(path: assetName), session: session)
+        let binary = try await fetch(base.appending(path: assetName), session: session)
         let actual = SHA256.hash(data: binary).map { String(format: "%02x", $0) }.joined()
         guard actual == expected else { throw ToolInstallError.checksumMismatch }
 
@@ -89,6 +91,20 @@ public enum YTDLPInstaller {
             throw CocoaError(.fileWriteUnknown, userInfo: [NSFilePathErrorKey: target.path])
         }
         return version
+    }
+
+    /// `releases/latest` redirects to `releases/tag/<tag>`.
+    static func pinnedReleaseBase(session: URLSession) async throws -> URL {
+        var request = URLRequest(url: URL(string: "https://github.com/yt-dlp/yt-dlp/releases/latest")!)
+        request.httpMethod = "HEAD"
+        let (_, response) = try await session.data(for: request)
+        guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
+            throw ToolInstallError.badResponse((response as? HTTPURLResponse)?.statusCode ?? 0)
+        }
+        guard let final = http.url, final.pathComponents.count >= 2, final.pathComponents[final.pathComponents.count - 2] == "tag" else {
+            throw ToolInstallError.badResponse(http.statusCode)
+        }
+        return URL(string: "https://github.com/yt-dlp/yt-dlp/releases/download/")!.appending(path: final.lastPathComponent)
     }
 
     public static func installedVersion(of ytdlp: URL) async throws -> String {
@@ -112,7 +128,15 @@ public enum YTDLPInstaller {
 
     private static func runVersion(_ binary: URL) async throws -> String {
         let output = LineCollector()
-        let result = try await ProcessRunner.run(binary, arguments: ["--version"], onStdout: { output.append($0) })
+        let result = try await withThrowingTaskGroup(of: ProcessResult?.self) { group in
+            group.addTask { try await ProcessRunner.run(binary, arguments: ["--version"], onStdout: { output.append($0) }) }
+            // First launch of the onefile build unpacks itself; 60 s is generous, a hang is not.
+            group.addTask { try await Task.sleep(for: .seconds(60)); return nil }
+            let first = try await group.next() ?? nil
+            group.cancelAll()
+            guard let first else { throw ToolInstallError.verificationFailed("timed out") }
+            return first
+        }
         let version = output.lines.first?.trimmingCharacters(in: .whitespaces) ?? ""
         guard result.exitCode == 0, !version.isEmpty else {
             throw ToolInstallError.verificationFailed(result.stderrTail.joined(separator: "\n"))

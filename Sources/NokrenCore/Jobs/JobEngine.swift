@@ -15,8 +15,8 @@ public struct JobEngine: Sendable {
         case .convertImage(let request):
             try Task.checkCancellation()
             progress(JobProgress(phase: "Converting"))
-            // ImageIO/libwebp encodes are not interruptible; cancellation takes effect between images.
-            return try ImageConverter.convert(request)
+            // ImageIO/libwebp encodes are not interruptible; cancellation is honoured before the file is published.
+            return try ImageConverter.convert(request, checkCancellation: { try Task.checkCancellation() })
         }
     }
 }

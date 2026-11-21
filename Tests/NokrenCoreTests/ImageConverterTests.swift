@@ -120,6 +120,16 @@ struct ImageConverterTests {
         #expect(try Data(contentsOf: source) == original)
     }
 
+    @Test func cancelledConversionPublishesNothing() throws {
+        let source = try write(makeImage(), as: .png, name: "cancel.png")
+        let out = folder.appending(path: "cancelled")
+        #expect(throws: CancellationError.self) {
+            try ImageConverter.convert(ImageConversionRequest(source: source, destinationDirectory: out, options: .init(format: .webp)),
+                                       checkCancellation: { throw CancellationError() })
+        }
+        #expect(try FileManager.default.contentsOfDirectory(atPath: out.path).isEmpty)
+    }
+
     @Test func unreadableInputFailsClearly() throws {
         let bogus = folder.appending(path: "fake.png")
         try Data("not an image".utf8).write(to: bogus)

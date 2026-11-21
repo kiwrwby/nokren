@@ -14,9 +14,10 @@ enum WebPEncoder {
             throw ImageConversionError.tooLarge(.webp, maxDimension)
         }
 
-        // Keep the source RGB space (Display P3 stays P3) and tag it; other models are converted to sRGB.
+        // Keep the source RGB space (Display P3 stays P3) and tag it. Other models, and RGB spaces without an ICC
+        // representation (extended/linear), are converted to sRGB so the file is never untagged non-sRGB.
         let sRGB = CGColorSpace(name: CGColorSpace.sRGB)!
-        let space = image.colorSpace.flatMap { $0.model == .rgb ? $0 : nil } ?? sRGB
+        let space = image.colorSpace.flatMap { $0.model == .rgb && $0.copyICCData() != nil ? $0 : nil } ?? sRGB
         let icc = space.name == CGColorSpace.sRGB ? nil : space.copyICCData() as Data?
 
         let stride = width * 4
@@ -37,7 +38,7 @@ enum WebPEncoder {
         let size = pixels.withUnsafeBufferPointer { buffer in
             lossless
                 ? WebPEncodeLosslessRGBA(buffer.baseAddress, Int32(width), Int32(height), Int32(stride), &output)
-                : WebPEncodeRGBA(buffer.baseAddress, Int32(width), Int32(height), Int32(stride), Float(quality * 100), &output)
+                : WebPEncodeRGBA(buffer.baseAddress, Int32(width), Int32(height), Int32(stride), Float(min(1, max(0, quality)) * 100), &output)
         }
         guard size > 0, let output else { throw ImageConversionError.encodeFailed(.webp) }
         defer { WebPFree(output) }
