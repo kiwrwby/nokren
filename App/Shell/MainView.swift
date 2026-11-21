@@ -61,6 +61,7 @@ struct MainView: View {
         .sensoryFeedback(.alignment, trigger: drops)
         .onPasteCommand(of: [.fileURL, .url, .plainText]) { _ in model.pasteFromClipboard() }
         .onDeleteCommand { model.remove(selection) }
+        .onAppear { model.openMainWindow = { openWindow(id: "main") } }
     }
 
     /// The inspector is a trailing column while there is room for it and a sheet when there isn't.
