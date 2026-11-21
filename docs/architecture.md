@@ -67,3 +67,16 @@ Overall progress: `before_dl` prints `format_id`; the number of `+`-separated pa
 ## Distribution
 
 Not sandboxed: Nokren runs external binaries and writes to arbitrary user-chosen folders. Target is Developer ID + notarization with the hardened runtime. Not done yet: signing identity, notarization, bundled LGPL ffmpeg.
+
+## UI
+
+Single window: a composer (paste a link, ⌘V, Choose…) above the queue; the whole window is a drop target and shows `DropOverlay` only while something is dragged over it. A detected input opens an intake card under the composer; options changed there are written straight to `SettingsStore`, so the last choice becomes the default.
+
+Rules, enforced through `App/Design/Theme.swift`:
+
+- `Theme.accent` (signal orange) appears only on the primary button, live progress, size savings and the wordmark. Native controls (segments, sliders, menus, option chips) are tinted neutral with `Theme.control` / `Theme.selected`.
+- Motion is critically damped (`Theme.motion`, `.smooth(duration: 0.32)`); no overshoot, no looping decoration. The only repeating animation is the indeterminate progress segment, and only while a job is in an indeterminate phase. With Reduce Motion every transition becomes a short cross-fade.
+- The intake card enters from the composer and leaves along the same path; leaving is faster (0.12 s) so it never lingers over the queue moving up under it.
+- State is never color-only: option chips show a checkmark, job badges have distinct symbols and VoiceOver labels.
+- Queue rows are single accessibility elements with named actions (Cancel, Retry, Open, Show in Finder).
+- Files opened from Finder arrive through `AppDelegate.application(_:open:)`; SwiftUI's `onOpenURL` only delivers the first of several files.
