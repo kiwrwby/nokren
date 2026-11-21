@@ -5,6 +5,8 @@ import Foundation
 public struct Toolchain: Sendable, Equatable {
     public var ytdlp: URL?
     public var ffmpeg: URL?
+    /// Sits next to ffmpeg in every normal install; probing streams and durations.
+    public var ffprobe: URL?
     /// JavaScript runtime yt-dlp needs for full YouTube support. Deno is yt-dlp's default; node/bun also work.
     public var jsRuntime: JSRuntime?
 
@@ -31,7 +33,7 @@ public struct Toolchain: Sendable, Equatable {
         }
 
         let js = ["deno", "node", "bun"].lazy.compactMap { name in find(name).map { JSRuntime(name: name, url: $0) } }.first
-        return Toolchain(ytdlp: find("yt-dlp"), ffmpeg: find("ffmpeg"), jsRuntime: js)
+        return Toolchain(ytdlp: find("yt-dlp"), ffmpeg: find("ffmpeg"), ffprobe: find("ffprobe"), jsRuntime: js)
     }
 
     /// PATH for child processes: GUI apps start with a minimal PATH that lacks Homebrew.

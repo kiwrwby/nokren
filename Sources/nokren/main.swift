@@ -10,6 +10,9 @@ usage:
                   [--compatible] [--subs] [--no-playlist] [--to DIR] URL...
   nokren convert  [--format jpeg|png|webp|avif|heic|tiff|gif] [--quality 0-100] [--lossless]
                   [--max-size PX] [--keep-metadata] [--to DIR] FILE...
+  nokren audio    [--format m4a|mp3|flac|wav|opus] [--quality KBPS] [--reencode] [--to DIR] FILE...
+  nokren video    [--format mp4|mkv|webm|mov] [--codec h264|hevc] [--quality high|balanced|compact]
+                  [--max-height N] [--copy] [--to DIR] FILE...
   nokren tools    [install]
 """
 
@@ -144,6 +147,59 @@ case "convert":
         JobSpec.convertImage(ImageConversionRequest(source: $0, destinationDirectory: destination ?? $0.deletingLastPathComponent(), options: options))
     }
     let ok = await run(specs, concurrency: max(2, ProcessInfo.processInfo.activeProcessorCount / 2))
+    exit(ok ? 0 : 1)
+
+case "audio":
+    let args = Arguments(argv.dropFirst(2), valued: ["--format", "--quality", "--to"])
+    var options = settings.media
+    options.purpose = .extractAudio
+    if let format = args.values["--format"] {
+        let normalized = format == "m4a" ? "aac" : format
+        guard let parsed = MediaConversionOptions.AudioFormat(rawValue: normalized) else { fail("unknown audio format \(format)") }
+        options.audioFormat = parsed
+    }
+    if let quality = args.values["--quality"] {
+        guard let parsed = Int(quality), (48...320).contains(parsed) else { fail("--quality must be 48-320 kbps") }
+        options.audioQuality = .kilobitsPerSecond(parsed)
+    }
+    options.copyAudioWhenPossible = !args.flags.contains("--reencode")
+    let destination = folder(args.values["--to"])
+    let files = args.positional.map { URL(filePath: ($0 as NSString).expandingTildeInPath) }
+    guard !files.isEmpty else { fail("no files given\n\(usage)") }
+    let specs = files.map {
+        JobSpec.convertMedia(MediaConversionRequest(source: $0, destinationDirectory: destination ?? $0.deletingLastPathComponent(), options: options))
+    }
+    let ok = await run(specs, concurrency: 3)
+    exit(ok ? 0 : 1)
+
+case "video":
+    let args = Arguments(argv.dropFirst(2), valued: ["--format", "--codec", "--quality", "--max-height", "--to"])
+    var options = settings.media
+    options.purpose = .convertVideo
+    if let format = args.values["--format"] {
+        guard let parsed = MediaConversionOptions.VideoContainer(rawValue: format) else { fail("unknown container \(format)") }
+        options.container = parsed
+    }
+    if let codec = args.values["--codec"] {
+        guard let parsed = MediaConversionOptions.VideoCodec(rawValue: codec) else { fail("unknown codec \(codec)") }
+        options.codec = parsed
+    }
+    if let quality = args.values["--quality"] {
+        guard let parsed = MediaConversionOptions.VideoQuality(rawValue: quality) else { fail("unknown quality \(quality)") }
+        options.videoQuality = parsed
+    }
+    if let height = args.values["--max-height"] {
+        guard let parsed = Int(height), parsed > 0 else { fail("--max-height must be a positive number") }
+        options.maxHeight = parsed
+    }
+    options.copyVideoWhenPossible = args.flags.contains("--copy")
+    let destination = folder(args.values["--to"])
+    let files = args.positional.map { URL(filePath: ($0 as NSString).expandingTildeInPath) }
+    guard !files.isEmpty else { fail("no files given\n\(usage)") }
+    let specs = files.map {
+        JobSpec.convertMedia(MediaConversionRequest(source: $0, destinationDirectory: destination ?? $0.deletingLastPathComponent(), options: options))
+    }
+    let ok = await run(specs, concurrency: 2)
     exit(ok ? 0 : 1)
 
 case "tools":

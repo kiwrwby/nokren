@@ -5,13 +5,19 @@ public struct NokrenSettings: Codable, Sendable, Equatable {
     public var downloadFolder: URL = .downloadsDirectory
     public var download = DownloadOptions()
     public var image = ImageConversionOptions()
+    public var media = MediaConversionOptions()
     /// nil = write next to the original file.
     public var imageOutputFolder: URL?
+    public var mediaOutputFolder: URL?
 
     public init() {}
 
     public func imageDestination(for source: URL) -> URL {
         imageOutputFolder ?? source.deletingLastPathComponent()
+    }
+
+    public func mediaDestination(for source: URL) -> URL {
+        mediaOutputFolder ?? source.deletingLastPathComponent()
     }
 }
 

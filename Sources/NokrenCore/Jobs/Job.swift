@@ -5,11 +5,12 @@ import Observation
 public enum JobSpec: Codable, Sendable, Hashable {
     case download(DownloadRequest)
     case convertImage(ImageConversionRequest)
+    case convertMedia(MediaConversionRequest)
 
     public var lane: JobLane {
         switch self {
         case .download: .network
-        case .convertImage: .local
+        case .convertImage, .convertMedia: .local
         }
     }
 
@@ -17,7 +18,16 @@ public enum JobSpec: Codable, Sendable, Hashable {
         switch self {
         case .download(let request): request.url.host() ?? request.url.absoluteString
         case .convertImage(let request): request.source.lastPathComponent
+        case .convertMedia(let request): request.source.lastPathComponent
         }
+    }
+
+    public var isImageConversion: Bool {
+        if case .convertImage = self { true } else { false }
+    }
+
+    public var isMediaConversion: Bool {
+        if case .convertMedia = self { true } else { false }
     }
 }
 
@@ -38,10 +48,18 @@ public struct JobProgress: Sendable, Equatable {
     public var itemIndex: Int?
     public var itemCount: Int?
 
-    public init(fraction: Double? = nil, phase: String? = nil, title: String? = nil) {
+    public init(fraction: Double? = nil, phase: String? = nil, title: String? = nil,
+                bytesDone: Int64? = nil, bytesTotal: Int64? = nil, bytesPerSecond: Double? = nil,
+                secondsRemaining: Int? = nil, itemIndex: Int? = nil, itemCount: Int? = nil) {
         self.fraction = fraction
         self.phase = phase
         self.title = title
+        self.bytesDone = bytesDone
+        self.bytesTotal = bytesTotal
+        self.bytesPerSecond = bytesPerSecond
+        self.secondsRemaining = secondsRemaining
+        self.itemIndex = itemIndex
+        self.itemCount = itemCount
     }
 }
 
