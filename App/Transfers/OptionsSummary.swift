@@ -39,6 +39,11 @@ struct OptionsSummary: View {
                 LabeledContent("Quality", value: options.videoQuality.rawValue.capitalized)
                 LabeledContent("Size", value: options.maxHeight.map { "≤ \($0)p" } ?? "Original")
             }
+        case .transcribe(let request):
+            let options = request.options
+            LabeledContent("Model", value: options.model)
+            LabeledContent("Language", value: options.language == .auto ? "Detected" : options.language.rawValue.capitalized)
+            LabeledContent("Formats", value: options.exports.sorted { $0.rawValue < $1.rawValue }.map { $0.rawValue.uppercased() }.joined(separator: ", "))
         }
     }
 }

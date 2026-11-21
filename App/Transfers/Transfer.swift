@@ -33,6 +33,7 @@ struct Transfer: Identifiable {
         case .download(let request): request.url.absoluteString
         case .convertImage(let request): request.source.path
         case .convertMedia(let request): request.source.path
+        case .transcribe(let request): request.source.path
         }
     }
 
