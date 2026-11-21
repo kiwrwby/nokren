@@ -19,7 +19,7 @@
 - Two lanes, `network` and `local`, with separate concurrency limits (3 downloads, half the cores for images), so a slow download never blocks a conversion.
 - Each start increments `Job.attempt`. Progress and results carry the attempt; anything from an older attempt (cancelled, then retried) is dropped.
 - Progress flows through an `AsyncStream` with a newest-only buffer, so the UI sees ordered, coalesced updates.
-- Cancel marks the job cancelled immediately and cancels its task; `ProcessRunner` then sends SIGINT and, after 5 s, SIGKILL.
+- Cancel marks the job cancelled immediately and frees its slot; the task moves to `draining` until its processes have exited. `shutdown()` (called from `applicationShouldTerminate` after a confirmation) cancels everything and awaits the drained tasks, so no yt-dlp outlives the app.
 
 Queue state is runtime-only. `HistoryStore` persists finished jobs (≤ 300) to `~/Library/Application Support/Nokren/history.json`; `SettingsStore` persists `NokrenSettings` as JSON in `UserDefaults` (`settings.v1`).
 
@@ -27,7 +27,11 @@ Queue state is runtime-only. `HistoryStore` persists finished jobs (≤ 300) to 
 
 `Toolchain.discover()` runs before every download and resolves `yt-dlp`, `ffmpeg` and a JS runtime from `~/Library/Application Support/Nokren/bin`, then Homebrew paths, then `PATH`. It is never persisted. The managed directory comes first so updates installed by Nokren win over a stale Homebrew copy.
 
-`ProcessRunner` always takes an argument array (no shell), closes stdin, and streams stdout/stderr line by line. yt-dlp is called with `--ignore-config`, from an empty working directory, and with `--` before the URL.
+`ProcessRunner` always takes an argument array (no shell), closes stdin, and streams stdout/stderr line by line through `readabilityHandler`. `FileHandle.bytes` is not used: it serializes blocking reads across handles, so one quiet process stalled the output of every other job.
+
+Cancellation sends SIGINT to the child; after 5 s it SIGKILLs the child and all its descendants (`proc_listchildpids`). The tree kill matters because `yt-dlp_macos` is a PyInstaller bootloader with a Python child (and that child's ffmpeg): killing only the bootloader orphans them and keeps our pipes open.
+
+yt-dlp is called with `--ignore-config --no-plugin-dirs`, with its staging folder as working directory, and with `--` before the URL.
 
 ## Downloads
 
@@ -35,7 +39,11 @@ yt-dlp never writes into the user's folder. It downloads into `~/Library/Caches/
 
 Reason: given the real destination, yt-dlp treats a same-named existing file as "already downloaded", post-processes it and deletes it (observed: an audio-only run destroyed an existing video).
 
-The staging folder is keyed by the request, so a retry after a failure resumes `.part` files. It is removed on success, on cancel, and on failure when empty.
+The staging folder is named by a hash of the request, so a retry after a failure resumes `.part` files. Exclusive use is held with `flock` on `<name>.lock` (`StagingLease`); a second run of the same request, in this process or in the CLI, gets a private `<name>-<random>` folder instead of sharing files. The folder is removed on success, on cancel, and on failure when empty; folders untouched for 7 days are swept at app launch.
+
+A playlist where some items fail makes yt-dlp exit non-zero. If any item finished, the finished files are published and the job succeeds with a "Some items failed" note; otherwise it fails.
+
+Mapping yt-dlp's reported paths to published files goes through relative subpaths (`subpathsOfDirectory`) and a prefix match against the spellings of the staging root (`/var` vs `/private/var`, on-disk case).
 
 Overall progress: `before_dl` prints `format_id`; the number of `+`-separated parts is the number of streams, and `DownloadProgressTracker` folds stream and playlist position into one fraction.
 
@@ -51,7 +59,8 @@ Overall progress: `before_dl` prints `format_id`; the number of `+`-separated pa
 
 ## File safety
 
-- Results are written to a hidden temp file (`.nokren-<uuid>.<ext>`) in the destination folder and published with `renamex_np(..., RENAME_EXCL)`. Existing files are never replaced; collisions get Finder-style names (`photo 2.jpg`). Originals are never modified.
+- Results are written to a hidden temp file (`.nokren-<uuid>.<ext>`) in the destination folder and published with `renamex_np(..., RENAME_EXCL)`. On volumes without `RENAME_EXCL` (exFAT, FAT, some SMB) the name is reserved with `open(O_CREAT|O_EXCL)` and the temp file is renamed over that placeholder. Existing files are never replaced; collisions get Finder-style names (`photo 2.jpg`). Originals are never modified.
+- Image jobs check for cancellation right before publishing, so a cancelled conversion leaves no file. WebP sources whose output would exceed 16383 px are rejected before decoding.
 - Moving across volumes (staging on the system disk, destination on an external drive) copies to a temp file in the destination first, then renames exclusively.
 - Download filename templates may not be absolute, start with `~`, or contain `..`.
 

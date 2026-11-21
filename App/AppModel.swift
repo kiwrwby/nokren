@@ -29,6 +29,7 @@ final class AppModel {
         queue.onFinish = { [history] job in
             history.record(job)
         }
+        Task.detached(priority: .background) { Downloader.removeStaleStaging() }
     }
 
     // MARK: Intake

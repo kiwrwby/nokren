@@ -4,7 +4,8 @@ import SwiftUI
 
 @main
 struct NokrenApp: App {
-    @State private var model = AppModel()
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
+    private var model: AppModel { delegate.model }
 
     var body: some Scene {
         Window("Nokren", id: "main") {
@@ -32,6 +33,28 @@ struct NokrenApp: App {
             SettingsView()
                 .environment(model)
         }
+    }
+}
+
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    let model = AppModel()
+
+    /// Running yt-dlp/ffmpeg would outlive the app; ask, then stop them and wait for the processes to exit.
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        let running = model.activeJobCount
+        guard running > 0 else { return .terminateNow }
+        let alert = NSAlert()
+        alert.messageText = running == 1 ? "A job is still running" : "\(running) jobs are still running"
+        alert.informativeText = "Quitting cancels them. Partially downloaded files are removed."
+        alert.addButton(withTitle: "Quit")
+        alert.addButton(withTitle: "Keep Running")
+        guard alert.runModal() == .alertFirstButtonReturn else { return .terminateCancel }
+        Task {
+            await model.queue.shutdown()
+            sender.reply(toApplicationShouldTerminate: true)
+        }
+        return .terminateLater
     }
 }
 

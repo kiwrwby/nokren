@@ -1,7 +1,7 @@
 import CryptoKit
 import Foundation
 
-public enum DownloadError: Error, LocalizedError, DiagnosticError {
+public enum DownloadError: Error, LocalizedError, DiagnosticError, Equatable {
     case ytdlpMissing
     case invalidURL
     case invalidTemplate
@@ -40,8 +40,8 @@ public enum YTDLP {
         else { throw DownloadError.invalidTemplate }
 
         var args = [
-            // User config files could change output format or paths and break parsing.
-            "--ignore-config",
+            // User config files and plugins could change output format or paths and break parsing.
+            "--ignore-config", "--no-plugin-dirs",
             "--newline", "--progress", "--color", "never",
             "--progress-delta", "0.25",
             "--progress-template",
@@ -219,8 +219,11 @@ public struct Downloader: Sendable {
             throw DownloadError.destinationUnavailable(request.destination.path)
         }
 
-        // Stable per request so a retry after a failure resumes the .part files.
-        let staging = stagingRoot.appending(path: Self.stagingName(for: request), directoryHint: .isDirectory)
+        // Stable per request so a retry after a failure resumes the .part files. If the same request is already
+        // running (queued twice, or retried while the cancelled run is still shutting down), use a private folder.
+        let lease = try StagingLease.acquire(Self.stagingName(for: request), in: stagingRoot)
+        let staging = stagingRoot.appending(path: lease.name, directoryHint: .isDirectory)
+        defer { withExtendedLifetime(lease) {} }
         try FileManager.default.createDirectory(at: staging, withIntermediateDirectories: true)
         var stagedRequest = request
         stagedRequest.destination = staging
@@ -234,7 +237,7 @@ public struct Downloader: Sendable {
                 ytdlp,
                 arguments: arguments,
                 environment: toolchain.childEnvironment,
-                // Empty cwd: yt-dlp would otherwise read a stray yt-dlp.conf from the working directory.
+                // Our own folder as cwd: never pick up a stray yt-dlp.conf from wherever Nokren was launched.
                 workingDirectory: staging,
                 onStdout: { line in
                     guard let event = YTDLP.parse(line), let snapshot = tracker.consume(event) else { return }
@@ -245,7 +248,8 @@ public struct Downloader: Sendable {
             if error is CancellationError { try? FileManager.default.removeItem(at: staging) }
             throw error
         }
-        guard result.exitCode == 0 else {
+        // A playlist where some items fail still exits non-zero; finished items are real results, deliver them.
+        guard result.exitCode == 0 || !tracker.files.isEmpty else {
             // Keep partial files so a retry resumes; drop the folder if there is nothing to resume.
             if (try? FileManager.default.contentsOfDirectory(atPath: staging.path))?.isEmpty == true {
                 try? FileManager.default.removeItem(at: staging)
@@ -254,14 +258,27 @@ public struct Downloader: Sendable {
         }
 
         let moved = try Self.publish(staging: staging, into: request.destination)
+        // Map before deleting staging: realpath only resolves paths that still exist.
+        let outputs = tracker.files.compactMap { Self.relativePath(of: $0, in: staging).flatMap { moved[$0] } }
         try? FileManager.default.removeItem(at: staging)
-        let outputs = tracker.files.compactMap { moved[Self.relativePath(of: $0, in: staging)] }
-        let notes = result.stderrTail
+        var notes = result.stderrTail
             .filter { $0.hasPrefix("WARNING:") }
             .suffix(3)
             .map { String($0.dropFirst("WARNING:".count)).trimmingCharacters(in: .whitespaces) }
+        if result.exitCode != 0 {
+            notes.insert("Some items failed: \(YTDLP.humanError(from: result.stderrTail))", at: 0)
+        }
         let bytes = outputs.compactMap(OutputFile.size(of:)).reduce(0, +)
         return JobOutcome(outputs: outputs, outputBytes: outputs.isEmpty ? nil : bytes, notes: notes)
+    }
+
+    /// Leftovers of downloads that failed and were never retried. Run at launch, before any download starts.
+    public static func removeStaleStaging(olderThan age: TimeInterval = 7 * 24 * 3600, in root: URL = Downloader.defaultStagingRoot) {
+        let folders = (try? FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
+        for folder in folders {
+            let modified = (try? folder.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
+            if Date().timeIntervalSince(modified) > age { try? FileManager.default.removeItem(at: folder) }
+        }
     }
 
     static func stagingName(for request: DownloadRequest) -> String {
@@ -272,24 +289,63 @@ public struct Downloader: Sendable {
     /// Moves every finished file from staging into `destination`, keeping template subfolders.
     /// Returns path relative to staging → final URL.
     static func publish(staging: URL, into destination: URL) throws -> [String: URL] {
-        // Compare by components, not path strings: the enumerator reports the on-disk case of parent folders.
-        let rootDepth = staging.standardizedFileURL.pathComponents.count
         var moved: [String: URL] = [:]
-        guard let walker = FileManager.default.enumerator(at: staging, includingPropertiesForKeys: [.isRegularFileKey]) else { return moved }
-        for case let file as URL in walker {
+        // Relative subpaths sidestep /var vs /private/var and on-disk case differences of the root.
+        for relative in try FileManager.default.subpathsOfDirectory(atPath: staging.path) {
+            let file = staging.appending(path: relative)
             guard (try? file.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true,
                   !["part", "ytdl"].contains(file.pathExtension) else { continue }
-            let relative = file.standardizedFileURL.pathComponents.dropFirst(rootDepth)
-            let subfolders = relative.dropLast()
+            let subfolders = relative.split(separator: "/").dropLast().map(String.init)
             let directory = subfolders.reduce(destination) { $0.appending(path: $1, directoryHint: .isDirectory) }
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-            moved[relative.joined(separator: "/")] = try OutputFile.place(file, directory: directory)
+            moved[relative] = try OutputFile.place(file, directory: directory)
         }
         return moved
     }
 
-    static func relativePath(of file: URL, in staging: URL) -> String {
-        file.standardizedFileURL.pathComponents.dropFirst(staging.standardizedFileURL.pathComponents.count).joined(separator: "/")
+    /// Path of a file yt-dlp reported, relative to staging. yt-dlp echoes the `--paths` we gave it, but accept the
+    /// symlink-resolved spellings too.
+    static func relativePath(of file: URL, in staging: URL) -> String? {
+        var roots = [staging.path, staging.resolvingSymlinksInPath().path, "/private" + staging.path]
+        if let resolved = realpath(staging.path, nil) {
+            roots.append(String(cString: resolved))
+            free(resolved)
+        }
+        let path = file.path
+        for root in roots {
+            let prefix = root.hasSuffix("/") ? root : root + "/"
+            if path.lowercased().hasPrefix(prefix.lowercased()) { return String(path.dropFirst(prefix.count)) }
+        }
+        return nil
+    }
+}
+
+/// Exclusive use of a staging folder, held via flock on "<name>.lock" next to it. flock conflicts between
+/// separate opens, so it guards against both a second job in this process and the CLI running alongside the app.
+final class StagingLease: @unchecked Sendable {
+    let name: String
+    private let descriptor: Int32
+
+    private init(name: String, descriptor: Int32) {
+        self.name = name
+        self.descriptor = descriptor
+    }
+
+    /// Takes `preferred` if nobody holds it, otherwise a fresh private name (no resume, but no shared files).
+    static func acquire(_ preferred: String, in root: URL) throws -> StagingLease {
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        for name in [preferred, "\(preferred)-\(UUID().uuidString.prefix(8))"] {
+            let fd = open(root.appending(path: "\(name).lock").path, O_CREAT | O_RDWR | O_CLOEXEC, 0o644)
+            guard fd >= 0 else { break }
+            if flock(fd, LOCK_EX | LOCK_NB) == 0 { return StagingLease(name: name, descriptor: fd) }
+            close(fd)
+        }
+        throw DownloadError.destinationUnavailable(root.path)
+    }
+
+    deinit {
+        flock(descriptor, LOCK_UN)
+        close(descriptor)
     }
 }
 

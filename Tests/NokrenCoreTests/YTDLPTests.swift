@@ -113,3 +113,55 @@ struct DownloadPublishTests {
         #expect(!FileManager.default.fileExists(atPath: destination.appending(path: "other.webm.part").path))
     }
 }
+
+/// A fake yt-dlp (shell script) lets us test Downloader's process handling without the network.
+struct FakeYTDLPTests {
+    func makeTool(_ script: String, in root: URL) throws -> Toolchain {
+        let tool = root.appending(path: "yt-dlp")
+        try ("#!/bin/sh\n" + script).write(to: tool, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: tool.path)
+        return Toolchain(ytdlp: tool, ffmpeg: nil, jsRuntime: nil)
+    }
+
+    @Test func partialPlaylistFailureStillDeliversFinishedItems() async throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: "nokren-fake-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        // cwd is the staging folder; one item finishes, the next one is private.
+        let tools = try makeTool("""
+        echo "NOKREN_ITEM 18|1|2|First"
+        echo video > "$PWD/First.mp4"
+        echo "NOKREN_FILE $PWD/First.mp4"
+        echo "ERROR: [youtube] xyz: Private video. Sign in if you've been granted access" >&2
+        exit 1
+        """, in: root)
+        let request = DownloadRequest(url: URL(string: "https://example.com/playlist")!, destination: root.appending(path: "dest"))
+        let outcome = try await Downloader(toolchain: tools, stagingRoot: root.appending(path: "staging")).run(request) { _ in }
+        #expect(outcome.outputs.map(\.lastPathComponent) == ["First.mp4"])
+        #expect(outcome.notes.first == "Some items failed: This video is private.")
+        // Only the (empty) lock file may remain; the staging folder itself is gone.
+        #expect(try FileManager.default.contentsOfDirectory(atPath: root.appending(path: "staging").path).allSatisfy { $0.hasSuffix(".lock") })
+    }
+
+    @Test func totalFailureThrowsHumanError() async throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: "nokren-fake-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let tools = try makeTool("echo 'ERROR: Unsupported URL: https://example.com/x' >&2; exit 1", in: root)
+        let request = DownloadRequest(url: URL(string: "https://example.com/x")!, destination: root.appending(path: "dest"))
+        await #expect(throws: DownloadError.failed(message: "This site isn't supported by yt-dlp.", log: ["ERROR: Unsupported URL: https://example.com/x"])) {
+            try await Downloader(toolchain: tools, stagingRoot: root.appending(path: "staging")).run(request) { _ in }
+        }
+    }
+
+    @Test func sameRequestRunningTwiceGetsSeparateStaging() throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: "nokren-lease-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        var first: StagingLease? = try StagingLease.acquire("abc", in: root)
+        let second = try StagingLease.acquire("abc", in: root)
+        #expect(first?.name == "abc")
+        #expect(second.name != "abc")
+        first = nil
+        #expect(try StagingLease.acquire("abc", in: root).name == "abc", "released when the holder goes away")
+    }
+}
