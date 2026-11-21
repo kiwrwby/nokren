@@ -24,6 +24,21 @@ struct OptionsSummary: View {
             }
             LabeledContent("Size", value: options.maxPixelSize.map { "≤ \($0) px" } ?? "Original")
             LabeledContent("Metadata", value: options.stripsMetadata ? "Stripped" : "Kept")
+        case .convertMedia(let request):
+            let options = request.options
+            switch options.purpose {
+            case .extractAudio:
+                LabeledContent("Audio", value: options.audioFormat.fileExtension.uppercased())
+                if case .kilobitsPerSecond(let kbps) = options.audioQuality, !options.audioFormat.isLossless {
+                    LabeledContent("Quality", value: "\(kbps) kb/s")
+                }
+                LabeledContent("Mode", value: options.copyAudioWhenPossible ? "Copy or Re-encode" : "Re-encode")
+            case .convertVideo:
+                LabeledContent("Container", value: options.container.rawValue.uppercased())
+                LabeledContent("Codec", value: options.codec.displayName)
+                LabeledContent("Quality", value: options.videoQuality.rawValue.capitalized)
+                LabeledContent("Size", value: options.maxHeight.map { "≤ \($0)p" } ?? "Original")
+            }
         }
     }
 }

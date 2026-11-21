@@ -1,7 +1,7 @@
 import Foundation
 
 enum TransferFilter: String, CaseIterable, Identifiable {
-    case all, active, completed, stopped, failed, downloads, images
+    case all, active, completed, stopped, failed, downloads, images, media
 
     var id: String { rawValue }
 
@@ -14,6 +14,7 @@ enum TransferFilter: String, CaseIterable, Identifiable {
         case .failed: "Failed"
         case .downloads: "Downloads"
         case .images: "Images"
+        case .media: "Media"
         }
     }
 
@@ -24,13 +25,14 @@ enum TransferFilter: String, CaseIterable, Identifiable {
         case .completed: "checkmark.circle"
         case .stopped: "stop.circle"
         case .failed: "exclamationmark.triangle"
-        case .downloads: "film"
+        case .downloads: "arrow.down.circle"
         case .images: "photo.on.rectangle"
+        case .media: "film"
         }
     }
 
     static let statusFilters: [TransferFilter] = [.all, .active, .completed, .stopped, .failed]
-    static let kindFilters: [TransferFilter] = [.downloads, .images]
+    static let kindFilters: [TransferFilter] = [.downloads, .images, .media]
 
     func includes(_ transfer: Transfer) -> Bool {
         switch self {
@@ -40,7 +42,8 @@ enum TransferFilter: String, CaseIterable, Identifiable {
         case .stopped: transfer.status == .cancelled
         case .failed: transfer.status == .failed
         case .downloads: transfer.isDownload
-        case .images: !transfer.isDownload
+        case .images: transfer.spec.isImageConversion
+        case .media: transfer.spec.isMediaConversion
         }
     }
 }

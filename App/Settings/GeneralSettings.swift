@@ -48,6 +48,13 @@ struct GeneralSettings: View {
                     }
                 }
             }
+            Section("Media") {
+                LabeledContent("Save to") {
+                    FolderMenu(folder: store.settings.mediaOutputFolder, placeholder: "Next to Originals", allowsPlaceholder: true) {
+                        store.settings.mediaOutputFolder = $0
+                    }
+                }
+            }
             Section {
                 Toggle("Show in menu bar", isOn: $showsMenuBarExtra)
             } header: {

@@ -21,19 +21,29 @@ struct Transfer: Identifiable {
         if case .download = spec { true } else { false }
     }
 
+    /// Media jobs preview their result like conversions; the glyph differs by purpose.
+    var isAudioExtraction: Bool {
+        if case .convertMedia(let request) = spec { request.options.purpose == .extractAudio } else { false }
+    }
+
     var outputs: [URL] { outcome?.outputs ?? [] }
 
     var source: String {
         switch spec {
         case .download(let request): request.url.absoluteString
         case .convertImage(let request): request.source.path
+        case .convertMedia(let request): request.source.path
         }
     }
 
     /// Converted images preview their result; running conversions preview their source.
     var preview: URL? {
-        guard case .convertImage(let request) = spec else { return nil }
-        return outputs.first ?? (isLive ? request.source : nil)
+        switch spec {
+        case .convertImage(let request):
+            return outputs.first ?? (isLive ? request.source : nil)
+        default:
+            return nil
+        }
     }
 
     var fraction: Double? {

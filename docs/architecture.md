@@ -47,6 +47,15 @@ Mapping yt-dlp's reported paths to published files goes through relative subpath
 
 Overall progress: `before_dl` prints `format_id`; the number of `+`-separated parts is the number of streams, and `DownloadProgressTracker` folds stream and playlist position into one fraction.
 
+## Media conversion
+
+`MediaConverter` (`JobSpec.convertMedia`) extracts audio and converts video through the system-discovered ffmpeg/ffprobe. One operation flow, same as everything else: probe (`ffprobe -print_format json`) for duration, codecs and frame rate, then encode to a hidden temp file in the destination and publish with `OutputFile.commit`.
+
+- Stream copy first: audio extraction copies the source codec when the target container accepts it (AAC → m4a, MP3, FLAC, PCM → WAV, Opus); otherwise it re-encodes. Video copy is opt-in (`--copy`) and only when the source codec fits the container and no height cap applies. Copied jobs say so in their outcome notes.
+- Video encoding uses VideoToolbox (`h264_videotoolbox` / `hevc_videotoolbox`); WebM forces VP9 via libvpx (WebM only accepts VP8/VP9/AV1 and Opus/Vorbis audio — AAC audio in a WebM job is re-encoded to Opus). Bitrate comes from a bits-per-pixel table (quality preset × codec × post-scale dimensions), never a fixed number.
+- Progress: `-progress pipe:1` on stdout; `out_time_us / duration` is the fraction, `total_size` deltas (throttled to 2/s) give the byte rate. Cancellation is ProcessRunner's SIGINT → SIGKILL tree; a cancelled job leaves no temp file.
+- Errors: unreadable files and missing audio streams get human messages; ffmpeg failures keep the stderr tail for the inspector log. Quitting with an intake sheet open cancels termination once — standard macOS sheet behavior.
+
 ## Images
 
 `ImageConverter` uses ImageIO for every format except WebP, which goes through libwebp + mux (`WebPEncoder`). ImageIO cannot *write* WebP on this system (verified: `CGImageDestinationCopyTypeIdentifiers()` has no WebP entry on macOS 26), so libwebp stays.
