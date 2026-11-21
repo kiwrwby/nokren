@@ -1,0 +1,47 @@
+name: Nokren
+options:
+  bundleIdPrefix: app.nokren
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+packages:
+  NokrenKit:
+    path: .
+targets:
+  Nokren:
+    type: application
+    platform: macOS
+    sources:
+      - App
+    dependencies:
+      - package: NokrenKit
+        product: NokrenCore
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Nokren
+        LSApplicationCategoryType: public.app-category.utilities
+        NSHumanReadableCopyright: ""
+        # "Open With → Nokren" for images, without becoming the default app.
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Image
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [public.image]
+          - CFBundleTypeName: Folder
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [public.folder]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.nokren.Nokren
+        MARKETING_VERSION: 0.1.0
+        CURRENT_PROJECT_VERSION: 1
+        SWIFT_VERSION: "6.0"
+        ENABLE_HARDENED_RUNTIME: YES
+        # Not sandboxed: Nokren runs yt-dlp/ffmpeg and writes to user-chosen folders. Distribution is Developer ID.
+        ENABLE_APP_SANDBOX: NO
+        CODE_SIGN_IDENTITY: "-"
+        CODE_SIGN_STYLE: Manual
+        DEVELOPMENT_TEAM: ""
+        COMBINE_HIDPI_IMAGES: YES

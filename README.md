@@ -1,0 +1,33 @@
+# Nokren
+
+Local-first macOS multitool: download video and audio with yt-dlp, convert and compress images. No accounts, no telemetry, nothing leaves the Mac except the downloads you ask for.
+
+Requires macOS 14+. Development: Xcode 27, Swift 6, [XcodeGen](https://github.com/yonaskolb/XcodeGen).
+
+## Build
+
+```sh
+swift test                      # engine tests
+swift build                     # builds the nokren CLI
+xcodegen generate               # creates Nokren.xcodeproj from project.yml
+xcodebuild -project Nokren.xcodeproj -scheme Nokren -derivedDataPath build/DerivedData build
+open build/DerivedData/Build/Products/Debug/Nokren.app
+```
+
+## CLI
+
+```sh
+nokren tools install            # fetch yt-dlp, verify SHA-256
+nokren download --max-height 1080 --compatible --to ~/Movies URL...
+nokren download --audio --audio-format mp3 URL
+nokren convert --format webp --quality 80 --max-size 2560 photos/*.heic
+```
+
+Result paths go to stdout, one per line; progress and errors go to stderr. Exit status 1 if any job failed.
+
+## Docs
+
+- [Architecture](docs/architecture.md): operation flow, file-safety rules, download staging
+- [Research](docs/research.md): reference projects and the decisions they led to
+- [Dependencies](docs/dependencies.md): licenses
+- [Backlog](docs/backlog.md)
