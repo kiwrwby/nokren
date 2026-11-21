@@ -9,12 +9,13 @@ let package = Package(
         .executable(name: "nokren", targets: ["nokren"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/SDWebImage/libwebp-Xcode", exact: "1.6.0"),
+        // Local path dependency: see Vendored/libwebp/Package.swift for why it is vendored.
+        .package(path: "Vendored/libwebp"),
     ],
     targets: [
         .target(
             name: "NokrenCore",
-            dependencies: [.product(name: "libwebp", package: "libwebp-Xcode")]
+            dependencies: [.product(name: "libwebp", package: "libwebp")]
         ),
         .executableTarget(name: "nokren", dependencies: ["NokrenCore"]),
         .testTarget(name: "NokrenCoreTests", dependencies: ["NokrenCore"]),
