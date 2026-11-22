@@ -19,7 +19,7 @@ name Markdown/
 | `documentTokens`, `tokenEstimate` | Estimated tokens of `document.md`, and the method used |
 | `pages[]` | `{page, source: text\|ocr\|empty, chunk}`, one entry per PDF page |
 | `outline[]` | PDF bookmarks: `{title, level, page}` |
-| `sections[]` | `{id, title, level, page, chunk}`, one per heading |
+| `sections[]` | `{id, title, level, page, chunk, occurrence}`, one per heading; `occurrence` counts repeats of the same heading line |
 | `chunks[]` | `{id, file, title, path, pages: [first, last], tokens, characters}` |
 | `links[]` | Links whose anchor text couldn't be placed inline: `{page, url, text}` |
 | `warnings[]` | `{page, message}`: OCR pages, garbled text layers, detected tables, math, unreadable pages |

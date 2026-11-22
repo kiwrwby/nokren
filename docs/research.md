@@ -35,6 +35,27 @@ Apple `SpeechTranscriber` (macOS 26+) needs no shipped model; Russian support is
 
 Decision: WhisperKit is the engine behind `TranscriptionEngine` (see architecture.md, Transcription). Measured on a 22-minute Russian-dubbed episode (M-series Mac, debug build, VAD chunking, 4 workers): `base` 45 s wall, `small` 116 s wall; `small` is 77 s wall after `firstTokenLogProbThreshold` was disabled (fewer temperature fallbacks), and a 14-minute lecture takes 62 s (79 s with the old threshold, including audio extraction). Parakeet and SpeechTranscriber are not benchmarked.
 
+## PDF to Markdown
+
+Candidates for PDF → Markdown with structure, OCR, tables and page references:
+
+| Engine | How it runs | Licence | Install footprint | Measured here |
+|---|---|---|---|---|
+| PDFKit + Vision (`RecognizeDocumentsRequest`, macOS 26) | In-process, system frameworks | Part of macOS | None | Yes |
+| Docling | Python, PyTorch; layout and TableFormer models | MIT code; models published separately on Hugging Face | Python env with torch, ~GB, plus model downloads | No |
+| Marker | Python, PyTorch, Surya OCR models | GPL-3.0 code; model weights under a licence with commercial-use limits | Same order as Docling | No |
+| PyMuPDF4LLM | Python over MuPDF (C) | AGPL-3.0, or a commercial licence from Artifex | Small wheel, no models | No |
+| poppler `pdftotext` | CLI | GPL | Homebrew | Used only as an independent reference for page and text checks |
+
+Docling, Marker and PyMuPDF4LLM weren't benchmarked: each needs a Python environment and (except PyMuPDF4LLM) model downloads of a gigabyte or more, which this milestone didn't fetch. Their rows come from their own documentation and licences, not from runs on this machine.
+
+Measured on this Mac (M-series, release build):
+- The PDFKit text layer reads 300 pages of a 4,351-page manual in 0.5 s.
+- `RecognizeDocumentsRequest` takes 0.2–0.3 s per page (English and dense Russian) once its models are compiled. The first use after install compiled them for 10–25 s.
+- Cyrillic OCR on a synthetic scan was exact, including "ё".
+
+Decision: the built-in engine is PDFKit for the text layer plus Vision for scanned pages and table structure, with no new dependencies and nothing downloaded. Marker's GPL code and restricted weights, and PyMuPDF's AGPL, rule them out for embedding in a distributable app. Docling is the candidate for an optional external backend, run as a separate process like yt-dlp, for complex layouts and LaTeX math. Adding it needs a benchmark on the same corpus first; see backlog.md.
+
 ## Launcher integration
 
 - **Vorssaint** (GPL) has no plugin API or URL scheme that we found. Its Command Bar "script links" run an executable with the query as `argv[1]` and show stdout. The `nokren` CLI already fits: result paths on stdout, progress on stderr.

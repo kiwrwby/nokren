@@ -14,6 +14,8 @@ libwebp is vendored under `Vendored/libwebp` (from SDWebImage/libwebp-Xcode 1.6.
 
 `swift-argument-parser` appears in `Package.resolved` only because argmax-oss-swift's own CLI target uses it; it isn't linked into Nokren.
 
+PDF to Markdown uses only system frameworks (PDFKit, Vision, CryptoKit); no third-party code or models are added. The token measurements in tests reuse the Whisper tokenizer that's already in the model store.
+
 Before bundling ffmpeg: use an LGPL-only build (no `--enable-gpl`, no x264/x265) and ship its source offer.
 
 Rejected: pngquant, gifsicle, jpegoptim (GPL), cwebp subprocess (libwebp in-process does the same with metadata).
