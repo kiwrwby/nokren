@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import NokrenCore
+import NokrenMCP
 import Synchronization
 
 // Output contract for launchers (Raycast, Vorssaint script links): result paths on stdout, one per line;
@@ -26,6 +27,8 @@ usage:
   nokren doc cache    (status | clear) [--json]
                   (exit 1: conversion failed, 2: usage, 3: password needed or wrong, 4: no such section/page)
   nokren tools    [install]
+  nokren mcp serve [--root DIR]...
+                  (MCP server on stdin/stdout for agents; tools may use only the roots, default: the current folder)
 """
 
 /// Cache leases the process holds until it exits: `exit` runs no defers, and a local would be released
@@ -556,6 +559,22 @@ case "doc":
     default:
         fail(usage)
     }
+
+case "mcp":
+    guard argv.count >= 3, argv[2] == "serve" else { fail(usage) }
+    var roots: [String] = []
+    var rest = argv.dropFirst(3).makeIterator()
+    while let arg = rest.next() {
+        guard arg == "--root", let root = rest.next() else { fail("mcp serve takes only --root DIR (repeatable)\n\(usage)") }
+        roots.append(root)
+    }
+    let policy: AccessPolicy
+    do {
+        policy = try AccessPolicy.forLaunch(roots: roots, currentDirectory: FileManager.default.currentDirectoryPath)
+    } catch {
+        fail("error: \(error.message)")
+    }
+    await MCPStdio.serve(policy: policy)
 
 case "tools":
     if argv.dropFirst(2).first == "install" {

@@ -121,12 +121,12 @@ public enum YTDLP {
 
     /// Turns yt-dlp's last ERROR line into something a person can act on.
     public static func humanError(from stderr: [String], fromBrowser: Bool = false) -> String {
-        // From the browser only site-specific extractors run (see BrowserDownloadSandbox).
+        // Confined runs (links from the browser or MCP) use only site-specific extractors (see BrowserDownloadSandbox).
         if fromBrowser, stderr.contains(where: { $0.hasPrefix("ERROR:") && $0.lowercased().contains("unsupported url") }) {
-            return "Nokren downloads from the browser only on sites yt-dlp supports directly, and this page isn't one."
+            return "Links from the browser or an agent are downloaded only from sites yt-dlp supports directly, and this page isn't one."
         }
         if fromBrowser, stderr.contains(where: { $0.contains("Nokren refused this connection") || $0.lowercased().contains("403 forbidden") && $0.lowercased().contains("proxy") }) {
-            return "The download tried to reach this Mac or the local network, which isn't allowed from the browser."
+            return "The download tried to reach this Mac or the local network, which isn't allowed for links from the browser or an agent."
         }
         let errorLine = stderr.last(where: { $0.hasPrefix("ERROR:") })
         guard let errorLine else {

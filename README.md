@@ -56,6 +56,16 @@ Checked on 2026-11-23 with Claude Code 2.1.316, Codex CLI 0.166 and OpenCode 1.1
 
 `skills/nokren-pdf` is the earlier PDF-only skill, kept working for existing links. Don't install both.
 
+### MCP server
+
+`nokren mcp serve --root DIR` is a local MCP server (stdio) for agents: link cleaning, downloads, image, audio and video conversion, transcription, PDF conversion and section reading, with jobs, cancellation and access limited to the given folders. It speaks MCP 2026-07-28 and the 2025-11-25, 2025-06-18 and 2025-03-26 handshake. Client setup, tools and the access policy: [docs/mcp.md](docs/mcp.md).
+
+```sh
+claude mcp add --scope project nokren -- nokren mcp serve --root "$PWD"   # Claude Code
+codex mcp add nokren -- nokren mcp serve --root "$PWD"                    # Codex
+node scripts/mcp-e2e/run.mjs [--network]                                  # end-to-end check in a temporary folder
+```
+
 `nokren link clean` prints one line per input (the cleaned link, or the input unchanged), or one JSON object per line with `--json` (`original`, `cleaned`, `status`: cleaned/clean/skipped/invalid, `removed`, `unwrapped`, `warnings`). It makes no network requests. Exit 0 when every input was a web link, 1 when one wasn't, 2 on a usage error.
 
 ## Docs
@@ -63,4 +73,5 @@ Checked on 2026-11-23 with Claude Code 2.1.316, Codex CLI 0.166 and OpenCode 1.1
 - [Architecture](docs/architecture.md): operation flow, file-safety rules, download staging
 - [Research](docs/research.md): reference projects and the decisions they led to
 - [Dependencies](docs/dependencies.md): licenses
+- [MCP server](docs/mcp.md): protocol versions, tools, access policy, jobs, client setup
 - [Backlog](docs/backlog.md)
