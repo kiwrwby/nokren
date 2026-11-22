@@ -24,6 +24,7 @@ struct TransferGlyph: View {
         case .convertImage: "photo"
         case .convertMedia(let request): request.options.purpose == .extractAudio ? "waveform" : "film"
         case .transcribe: "captions.bubble"
+        case .convertDocument: "doc.richtext"
         }
     }
 }

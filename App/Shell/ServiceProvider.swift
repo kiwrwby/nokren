@@ -36,6 +36,17 @@ final class ServiceProvider: NSObject {
         model.receive(images)
     }
 
+    /// "Convert to Markdown with Nokren": saved document options, straight into the queue.
+    @objc func convertDocuments(_ pasteboard: NSPasteboard, userData: String, error: AutoreleasingUnsafeMutablePointer<NSString>?) {
+        let urls = (pasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL]) ?? []
+        let documents = urls.filter { InputClassifier.kind(of: $0) == .document }
+        guard !documents.isEmpty else {
+            error?.pointee = "The selection contains no PDF files." as NSString
+            return
+        }
+        model.startQuickDocumentConversions(documents)
+    }
+
     static func imageFiles(from pasteboard: NSPasteboard) -> [URL] {
         let urls = (pasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL]) ?? []
         return urls.filter { InputClassifier.kind(of: $0) == .image }

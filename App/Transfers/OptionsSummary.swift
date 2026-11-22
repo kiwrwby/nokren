@@ -44,6 +44,11 @@ struct OptionsSummary: View {
             LabeledContent("Model", value: options.model)
             LabeledContent("Language", value: options.language == .auto ? "Detected" : options.language.rawValue.capitalized)
             LabeledContent("Formats", value: options.exports.sorted { $0.rawValue < $1.rawValue }.map { $0.rawValue.uppercased() }.joined(separator: ", "))
+        case .convertDocument(let request):
+            LabeledContent("Preset", value: request.options.preset.displayName)
+            if request.options.preset == .fast {
+                LabeledContent("OCR", value: request.options.ocr ? "Pages Without Text" : "Off")
+            }
         }
     }
 }

@@ -20,7 +20,7 @@ struct StatusCell: View {
     private var title: String {
         switch transfer.status {
         case .waiting: "Waiting"
-        case .active: transfer.progress?.phase ?? (transfer.isDownload ? "Downloading" : transfer.spec.isTranscription ? "Transcribing" : transfer.isAudioExtraction ? "Extracting" : "Converting")
+        case .active: transfer.progress?.phase ?? (transfer.isDownload ? "Downloading" : transfer.spec.isTranscription ? "Transcribing" : transfer.spec.isDocumentConversion ? "Converting" : transfer.isAudioExtraction ? "Extracting" : "Converting")
         case .done: "Done"
         case .failed: "Failed"
         case .cancelled: "Stopped"

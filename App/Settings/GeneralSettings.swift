@@ -70,6 +70,17 @@ struct GeneralSettings: View {
             } footer: {
                 Text("Models download only when you ask for them in the Transcribe options.")
             }
+            Section {
+                LabeledContent("Save to") {
+                    FolderMenu(folder: store.settings.documentOutputFolder, placeholder: "Next to Originals", allowsPlaceholder: true) {
+                        store.settings.documentOutputFolder = $0
+                    }
+                }
+            } header: {
+                Text("Documents")
+            } footer: {
+                Text("PDF to Markdown runs on this Mac. Converted packages are cached in ~/Library/Caches/Nokren/documents.")
+            }
             LinkSettingsSection()
             Section {
                 Toggle("Show in menu bar", isOn: $showsMenuBarExtra)
