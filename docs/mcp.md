@@ -1,6 +1,6 @@
 # MCP server
 
-`nokren mcp serve [--root DIR]...` runs a Model Context Protocol server on stdin/stdout for coding agents. It is the `nokren` CLI process: the same `JobSpec`s, `JobEngine`, `JobQueue`, document cache and link rules as the CLI and the app, no second implementation of any operation. Source: `Sources/NokrenMCP`.
+`nokren mcp serve [--root DIR]... [--max-model-download-mb N]` runs a Model Context Protocol server on stdin/stdout for coding agents. It is the `nokren` CLI process: the same `JobSpec`s, `JobEngine`, `JobQueue`, document cache and link rules as the CLI and the app, no second implementation of any operation. Source: `Sources/NokrenMCP`.
 
 No network listener, no use of the browser bridge socket, no telemetry. The only network traffic is what a tool inherently needs: `nokren_download_media`, and a transcription model download the call explicitly allowed.
 
@@ -27,7 +27,7 @@ Observed on 2026-11-23 with a logging stub: Claude Code 2.1.316 sends `server/di
 
 | Tool | Does | Returns |
 |---|---|---|
-| `nokren_capabilities` | Roots, installed yt-dlp/ffmpeg/JS runtime/sandbox, downloaded models, writable image formats, limits | immediately |
+| `nokren_capabilities` | Roots, installed yt-dlp/ffmpeg/JS runtime/sandbox, downloaded models, `transcription_available` (false inside a sandbox without IOSurface), `model_download_limit_mb`, writable image formats, limits | immediately |
 | `nokren_clean_link` | `LinkCleaner` on 1–100 links, optional host exceptions and extra parameters | immediately |
 | `nokren_download_media` | `JobSpec.download`, confined like browser links, one item per call (`--playlist-items 1:1`: `--no-playlist` alone still fetches every entry of a link that is only a playlist) | job |
 | `nokren_convert_image` | `JobSpec.convertImage` | job |
@@ -55,7 +55,7 @@ The process that launches the server chooses the roots; the requests that follow
 - Output folders must be inside a root. A missing folder is created one component at a time below the nearest existing ancestor, which must itself be inside a root; `.` and `..` are refused in the missing part, and each created component is checked to be a real folder, not a link. Default: next to the source; downloads default to the first root.
 - Nothing is overwritten or deleted: engines publish with exclusive rename and pick `name 2.ext` on a collision; cancelling removes only the job's own partial output. There is no delete or overwrite tool, so no operation needs a destructive-action approval beyond the client's own tool prompt.
 - Download URLs must pass `BridgeURLPolicy.webURL` (public http(s), no user info, no local names or private literals) and run with `fromBrowser: true`: site extractors only, every connection through `EgressGuard` (public addresses only), the process tree under `sandbox-exec`. See browser-extension.md, Download boundary.
-- `allow_model_download` is set by the model, so it records intent and nothing more. What stops a prompt-injected download of a 3 GB model is the client's tool approval; a user who wants no model downloads should deny `nokren_transcribe` calls that set it.
+- `allow_model_download` is set by the model, so it records intent and nothing more. The server caps what a call can download at `--max-model-download-mb` (default 1024 MB, so the 3.1 GB Large v3 needs the user to raise it): the catalog size is checked when the call arrives and the Hub's exact total again before the download. Below the cap, what stops a prompt-injected download is the client's tool approval; a user who wants no model downloads should start the server with `--max-model-download-mb 0` or deny `nokren_transcribe` calls that set it. The download also needs the model's size plus 256 MB free on the volume.
 - Downloads are one item each, but the size of that item isn't capped; 16 jobs of long 4K videos can fill a disk.
 - Remaining gap: a path is checked, then used. A process that can already write inside a root could swap a checked folder for a symlink in between. Such a process has the user's rights already.
 

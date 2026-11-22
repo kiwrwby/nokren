@@ -413,6 +413,27 @@ struct NokrenToolsTests {
         tree.remove()
     }
 
+    @Test func modelDownloadsOverTheServerLimitAreRefusedBeforeAnyJob() async throws {
+        let large = "openai_whisper-large-v3"
+        guard !TranscriptionModel.isDownloaded(large) else { tree.remove(); return }
+        try Data("x".utf8).write(to: URL(filePath: tree.root + "/talk.m4a"))
+        let arguments: [String: JSONValue] = ["path": "talk.m4a", "model": "large-v3", "allow_model_download": true, "wait_seconds": 0]
+        let refused = await call("nokren_transcribe", arguments)
+        #expect(refused.isError && text(refused).contains("--max-model-download-mb"), "\(text(refused))")
+        #expect(tools.queue.jobs.isEmpty)
+        #expect(await call("nokren_capabilities", [:]).structuredContent?["model_download_limit_mb"] == 1024)
+
+        // The user who starts the server raises the limit; the call is accepted (the gated runner downloads nothing).
+        let raised = NokrenTools(policy: try AccessPolicy(roots: [tree.root], home: tree.home),
+                                 documentCache: tree.base.appending(path: "cache", directoryHint: .isDirectory),
+                                 modelDownloadLimit: 4000 * 1_000_000, runner: gate.runner)
+        let accepted = await raised.call("nokren_transcribe", arguments: arguments)!
+        #expect(!text(accepted).contains("limit"), "\(text(accepted))")
+        #expect(raised.queue.jobs.count == 1)
+        await raised.shutdown()
+        tree.remove()
+    }
+
     @Test func documentSectionsAndReadsCiteRealPages() async throws {
         let pdf = URL(filePath: tree.root + "/manual.pdf")
         let text = NSMutableAttributedString()

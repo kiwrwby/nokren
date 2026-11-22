@@ -13,7 +13,7 @@ public enum MCPStdio {
     /// Serves until stdin closes or SIGINT/SIGTERM arrives, then cancels every request and job, waits for
     /// their processes to stop, and exits.
     @MainActor
-    public static func serve(policy: AccessPolicy) async -> Never {
+    public static func serve(policy: AccessPolicy, modelDownloadLimit: Int64 = NokrenTools.defaultModelDownloadLimit) async -> Never {
         signal(SIGPIPE, SIG_IGN)
         // stdout must carry protocol messages only. Libraries (WhisperKit, PDFKit, ImageIO) and child processes
         // may write to fd 1 or 2, so the protocol gets a private copy of stdout and fd 1 points at /dev/null.
@@ -27,7 +27,7 @@ public enum MCPStdio {
         let output = LineWriter(descriptor: protocolFD)
         let diagnostics = LineWriter(descriptor: diagnosticsFD)
 
-        let tools = NokrenTools(policy: policy)
+        let tools = NokrenTools(policy: policy, modelDownloadLimit: modelDownloadLimit)
         let server = MCPServer(handler: tools) { output.write($0) }
         // Paths only: never tool arguments, URLs or file contents.
         diagnostics.write(Data("nokren mcp: serving \(policy.roots.joined(separator: ", "))".utf8))

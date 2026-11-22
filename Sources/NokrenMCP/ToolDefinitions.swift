@@ -150,7 +150,7 @@ extension NokrenTools {
                     "model": string("base (fastest), small (default), large-v3-turbo, large-v3 (slowest).", enum: ["base", "small", "large-v3-turbo", "large-v3"]),
                     "language": string("auto (default), en or ru. Set it when known.", enum: ["auto", "en", "ru"]),
                     "formats": ["type": "array", "items": string("Output format", enum: ["txt", "srt", "vtt", "json"], maxLength: 4), "maxItems": 4, "description": "Any of txt, srt, vtt, json. Default txt and srt."],
-                    "allow_model_download": boolean("Download the model from huggingface.co if missing (150 MB to 3.1 GB). Only after the user agreed."),
+                    "allow_model_download": boolean("Download the model from huggingface.co if missing (150 MB to 3.1 GB, within the server's model_download_limit_mb from nokren_capabilities). Only after the user agreed."),
                     "output_dir": outputDir, "wait_seconds": wait,
                 ], required: ["path"]),
                 annotations: hints(readOnly: false)),

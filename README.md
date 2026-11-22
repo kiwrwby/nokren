@@ -9,7 +9,7 @@ Requires macOS 26+. Development: Xcode 27, Swift 6, [XcodeGen](https://github.co
 ```sh
 swift test                      # engine tests
 NOKREN_TRANSCRIBE=1 swift test  # + transcription tests (network: downloads the base model once)
-NOKREN_NETWORK_TESTS=1 swift test --filter NetworkTests  # network: yt-dlp against YouTube, cancelled model download
+NOKREN_NETWORK_TESTS=1 swift test --filter NetworkTests  # network: yt-dlp against YouTube, model downloads into a temporary store
 swift build                     # builds the nokren CLI
 xcodegen generate               # creates Nokren.xcodeproj from project.yml
 xcodebuild -project Nokren.xcodeproj -scheme Nokren -derivedDataPath build/DerivedData build
@@ -52,7 +52,7 @@ ln -s "$PWD/skills/nokren" ~/.claude/skills/nokren          # Claude Code (all p
 ln -s "$PWD/skills/nokren" <project>/.agents/skills/nokren  # Codex and OpenCode
 ```
 
-Checked on 2026-11-23 with Claude Code 2.1.316, Codex CLI 0.166 and OpenCode 1.19.5 on one task covering an image, audio extraction, a transcript, a PDF section with its page and a link, outputs verified by file. Codex and OpenCode used the skill from `.agents/skills`. Claude Code used it only when its skill listing had room for the description: with 134 skills installed it lists some, `nokren` included, by name alone and the model doesn't pick it. In Codex's `workspace-write` sandbox transcription fails and HEIC conversion produces a blank image (see the backlog).
+Checked on 2026-11-23 with Claude Code 2.1.316, Codex CLI 0.166 and OpenCode 1.19.5 on one task covering an image, audio extraction, a transcript, a PDF section with its page and a link, outputs verified by file. Codex and OpenCode used the skill from `.agents/skills`. Claude Code used it only when its skill listing had room for the description: with 134 skills installed it lists some, `nokren` included, by name alone and the model doesn't pick it. In Codex's `workspace-write` sandbox HEIC/AVIF conversion and transcription can't run (no IOSurface access); both now fail with an error that says so instead of a blank image or a crash.
 
 `skills/nokren-pdf` is the earlier PDF-only skill, kept working for existing links. Don't install both.
 

@@ -65,13 +65,16 @@ struct GeneralSettings: View {
                         store.settings.transcriptionOutputFolder = $0
                     }
                 }
+                ForEach(TranscriptionModel.catalog) { item in
+                    ModelDownloadRow(name: item.name, title: item.displayName)
+                }
                 if modelBytes > 0 {
-                    LabeledContent("Transcription Models", value: "\(Formatting.bytes(modelBytes)) on this Mac")
+                    LabeledContent("Space Used", value: "\(Formatting.bytes(modelBytes)) on this Mac")
                 }
             } header: {
                 Text("Transcription")
             } footer: {
-                Text("Models download only when you ask for them in the Transcribe options.")
+                Text("Models download from huggingface.co only when you press Download. Transcription itself runs on this Mac and never goes online.")
             }
             Section {
                 LabeledContent("Save to") {
@@ -129,7 +132,8 @@ struct GeneralSettings: View {
         }
         .formStyle(.grouped)
         // Walks every file of every model: off the main thread, once per appearance, not per render.
-        .task { modelBytes = await Task.detached { TranscriptionModel.diskUsage() }.value }
+        // Recomputed when a download starts or ends, so the total follows what the rows show.
+        .task(id: model.modelDownloads.keys.sorted()) { modelBytes = await Task.detached { TranscriptionModel.diskUsage() }.value }
         .task { await refreshCache() }
         // A lower limit takes effect now, not after the next conversion.
         .onChange(of: store.settings.documentCache) { _, policy in

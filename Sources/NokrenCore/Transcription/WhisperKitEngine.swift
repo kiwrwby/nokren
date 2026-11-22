@@ -5,8 +5,15 @@ import WhisperKit
 public struct WhisperKitEngine: TranscriptionEngine {
     public init() {}
 
+    /// Under a sandbox without IOSurface, Core ML can't run and WhisperKit's AVAudioFile reader raises an
+    /// Objective-C exception on compressed audio, which kills the process. Refuse before either is reached.
+    public func checkAvailability() throws {
+        guard SandboxProbe.canCreateIOSurface else { throw TranscriptionError.computeUnavailable }
+    }
+
     public func transcribe(audioFile: URL, options: TranscriptionOptions,
                            progress: @escaping @Sendable (JobProgress) -> Void) async throws -> (segments: [TranscriptionSegment], language: String?) {
+        try checkAvailability()
         // The name comes from saved settings or history; only catalog names may become a model path.
         guard TranscriptionModel.catalog.contains(where: { $0.name == options.model }),
               TranscriptionModel.isDownloaded(options.model) else {
