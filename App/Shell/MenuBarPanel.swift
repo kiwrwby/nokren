@@ -5,6 +5,7 @@ import SwiftUI
 /// The menu bar window: what's running and how fast, quick add, recent results. Shares AppModel with the app.
 struct MenuBarPanel: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var quickLink = ""
 
     var body: some View {
@@ -36,21 +37,56 @@ struct MenuBarPanel: View {
     // MARK: Quick add
 
     private var quickAdd: some View {
-        HStack(spacing: Theme.Space.small) {
-            TextField("Paste a link to download", text: $quickLink)
-                .onSubmit(addQuickLink)
-            Button("Add", systemImage: "plus", action: addQuickLink)
-                .labelStyle(.iconOnly)
-                .disabled(quickLink.isEmpty)
-                .help("Download with the saved settings")
-            Divider().frame(height: 16)
-            Button("Convert Images…", systemImage: "photo.badge.plus") {
-                model.startQuickConversions(Panels.chooseInputs())
+        VStack(spacing: Theme.Space.small) {
+            HStack(spacing: Theme.Space.small) {
+                TextField("Paste a link to download", text: $quickLink)
+                    .onSubmit(addQuickLink)
+                cleanButton
+                quickActions
             }
-            .labelStyle(.iconOnly)
-            .help("Pick images to convert with the saved preset")
+            if let note = model.linkCleaning {
+                LinkCleaningCard(note: note) {
+                    model.linkCleaning = nil
+                }
+            }
         }
         .padding(Theme.Space.medium)
+        .animation(Theme.motion(reduceMotion), value: model.linkCleaning)
+    }
+
+    /// One slot, two sources: with the field empty it is the system Paste button (a user paste, so
+    /// macOS doesn't ask for clipboard access); with text in the field it cleans that text.
+    @ViewBuilder
+    private var cleanButton: some View {
+        if quickLink.isEmpty {
+            PasteButton(payloadType: String.self) { strings in
+                guard let text = strings.first else { return }
+                Task { @MainActor in model.cleanAndCopyLink(text) }
+            }
+            .labelStyle(.iconOnly)
+            .help("Clean & Copy Link from the clipboard")
+        } else {
+            Button("Clean & Copy Link", systemImage: "wand.and.sparkles") {
+                let result = model.cleanAndCopyLink(quickLink)
+                if result.status != .invalid { quickLink = result.cleaned }
+            }
+            .labelStyle(.iconOnly)
+            .help("Remove tracking from this link and copy it")
+        }
+    }
+
+    @ViewBuilder
+    private var quickActions: some View {
+        Button("Add", systemImage: "plus", action: addQuickLink)
+            .labelStyle(.iconOnly)
+            .disabled(quickLink.isEmpty)
+            .help("Download with the saved settings")
+        Divider().frame(height: 16)
+        Button("Convert Images…", systemImage: "photo.badge.plus") {
+            model.startQuickConversions(Panels.chooseInputs())
+        }
+        .labelStyle(.iconOnly)
+        .help("Pick images to convert with the saved preset")
     }
 
     private func addQuickLink() {

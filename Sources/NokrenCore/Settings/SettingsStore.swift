@@ -11,6 +11,7 @@ public struct NokrenSettings: Codable, Sendable, Equatable {
     public var imageOutputFolder: URL?
     public var mediaOutputFolder: URL?
     public var transcriptionOutputFolder: URL?
+    public var links = LinkSettings()
 
     public init() {}
 
@@ -26,6 +27,7 @@ public struct NokrenSettings: Codable, Sendable, Equatable {
         imageOutputFolder = try container.decodeIfPresent(URL.self, forKey: .imageOutputFolder)
         mediaOutputFolder = try container.decodeIfPresent(URL.self, forKey: .mediaOutputFolder)
         transcriptionOutputFolder = try container.decodeIfPresent(URL.self, forKey: .transcriptionOutputFolder)
+        links = try container.decodeIfPresent(LinkSettings.self, forKey: .links) ?? fallback.links
     }
 
     public func imageDestination(for source: URL) -> URL {
@@ -34,6 +36,28 @@ public struct NokrenSettings: Codable, Sendable, Equatable {
 
     public func mediaDestination(for source: URL) -> URL {
         mediaOutputFolder ?? source.deletingLastPathComponent()
+    }
+}
+
+public struct LinkSettings: Codable, Sendable, Equatable {
+    /// Opt-in: replace copied links with their cleaned form.
+    public var cleansClipboard = false
+    /// Hosts never cleaned, as typed by the user (`example.com`).
+    public var exceptions: [String] = []
+    /// Extra parameter names to remove everywhere (`ref`, `campaign_*`).
+    public var extraParameters: [String] = []
+
+    public init() {}
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        cleansClipboard = try container.decodeIfPresent(Bool.self, forKey: .cleansClipboard) ?? false
+        exceptions = try container.decodeIfPresent([String].self, forKey: .exceptions) ?? []
+        extraParameters = try container.decodeIfPresent([String].self, forKey: .extraParameters) ?? []
+    }
+
+    public var cleaner: LinkCleaner {
+        LinkCleaner(rules: LinkRules.standard.adding(exceptions: exceptions, parameters: extraParameters))
     }
 }
 
