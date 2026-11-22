@@ -30,7 +30,7 @@ nokren link clean 'https://youtu.be/dQw4w9WgXcQ?si=abc&t=42'   # → https://you
 pbpaste | nokren link clean --json --copy
 ```
 
-Result paths go to stdout, one per line; progress and errors go to stderr. Exit status 1 if any job failed.
+Result paths go to stdout, one per line; progress and errors go to stderr. Exit status 1 if any job failed. SIGINT or SIGTERM cancels the running jobs (their ffmpeg/yt-dlp processes stop, no partial file is left) and exits 130 or 143.
 
 `nokren doc` converts PDFs on-device and lets agents read them in parts:
 
@@ -45,14 +45,16 @@ Exit status: 1 conversion failed, 2 usage, 3 password needed or wrong, 4 no such
 
 ### Agent Skill
 
-`skills/nokren-pdf` teaches coding agents to use `nokren doc`: inspect, list sections, read only what's needed, cite pages, treat PDF text as untrusted. Put `nokren` on PATH (`swift build -c release`, then copy or link `.build/release/nokren`), then link the skill where the agent looks for skills:
+`skills/nokren` teaches coding agents every `nokren` command: downloads, images, audio and video, transcription, PDFs (inspect, sections, read with page citations) and link cleaning, with the rules for untrusted content, collisions and failures. `SKILL.md` is short; details live in `skills/nokren/references/`. Put `nokren` on PATH (`swift build -c release`, then copy or link `.build/release/nokren`), then link the skill where the agent looks for skills:
 
 ```sh
-ln -s "$PWD/skills/nokren-pdf" ~/.claude/skills/nokren-pdf          # Claude Code (all projects); or <project>/.claude/skills/
-ln -s "$PWD/skills/nokren-pdf" <project>/.agents/skills/nokren-pdf  # Codex (also reads <project>/.codex/skills/)
+ln -s "$PWD/skills/nokren" ~/.claude/skills/nokren          # Claude Code (all projects); or <project>/.claude/skills/
+ln -s "$PWD/skills/nokren" <project>/.agents/skills/nokren  # Codex and OpenCode
 ```
 
-Checked with Claude Code 2.1.316 and Codex CLI 0.166 (project-level skill folders, a symlinked skill, and a control run without the skill).
+Checked on 2026-11-23 with Claude Code 2.1.316, Codex CLI 0.166 and OpenCode 1.19.5 on one task covering an image, audio extraction, a transcript, a PDF section with its page and a link, outputs verified by file. Codex and OpenCode used the skill from `.agents/skills`. Claude Code used it only when its skill listing had room for the description: with 134 skills installed it lists some, `nokren` included, by name alone and the model doesn't pick it. In Codex's `workspace-write` sandbox transcription fails and HEIC conversion produces a blank image (see the backlog).
+
+`skills/nokren-pdf` is the earlier PDF-only skill, kept working for existing links. Don't install both.
 
 `nokren link clean` prints one line per input (the cleaned link, or the input unchanged), or one JSON object per line with `--json` (`original`, `cleaned`, `status`: cleaned/clean/skipped/invalid, `removed`, `unwrapped`, `warnings`). It makes no network requests. Exit 0 when every input was a web link, 1 when one wasn't, 2 on a usage error.
 

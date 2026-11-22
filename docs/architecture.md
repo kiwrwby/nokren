@@ -33,6 +33,8 @@ Queue state is runtime-only. `HistoryStore` persists finished jobs (≤ 300) to 
 
 Cancellation sends SIGINT to the child; after 5 s it SIGKILLs the child and all its descendants (`proc_listchildpids`). The tree kill matters because `yt-dlp_macos` is a PyInstaller bootloader with a Python child (and that child's ffmpeg): killing only the bootloader orphans them and keeps our pipes open.
 
+The CLI turns its own SIGINT and SIGTERM into task cancellation (`TerminationSignals`). Killed with the default handler, it left its ffmpeg running and a hidden `.nokren-*` temp file in the destination, because children are not in a process group we signal; agents kill commands on timeout, so this matters.
+
 yt-dlp is called with `--ignore-config --no-plugin-dirs`, with its staging folder as working directory, and with `--` before the URL.
 
 ## Downloads
@@ -151,7 +153,7 @@ Known limitations:
 
 ### Package, cache and output
 
-- The package is `document.md` (with `<!-- page N -->` before every page, including pages without text), `index.json`, `manifest.json` and `chunks/cNNNN.md`. The formats are in `skills/nokren-pdf/references/package-format.md`.
+- The package is `document.md` (with `<!-- page N -->` before every page, including pages without text), `index.json`, `manifest.json` and `chunks/cNNNN.md`. The formats are in `skills/nokren/references/package-format.md`.
 - Chunks split at the two top heading levels present and at block boundaries past `chunkTokens` (1,500).
 - Ids follow document order, and nothing contains a timestamp, so the same bytes, options and `engineVersion` give byte-identical files. Bump `DocumentPackage.engineVersion` when output for the same input changes.
 - Cache: `~/Library/Caches/Nokren/documents/<sha256(source sha256 | file name | options JSON | engine version)>/`, built in `.staging-<uuid>` and renamed in one step.
