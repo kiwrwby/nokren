@@ -452,7 +452,95 @@ final class DocumentTests {
         #expect(markedPage(of: "ROTSENTINEL", in: markdown) == truePage(of: "ROTSENTINEL", in: url))
     }
 
-    @Test func runningImageDecorationIsKeptButNotReferenced() async throws {
+    @Test func formXObjectsAreFollowedWithinBudget() async throws {
+        let url = scratch.appending(path: "forms.pdf")
+        // Fm0 places the image and draws itself (a cycle). Fm1…Fm13 each draw the next twice: 2^13
+        // form calls if nothing stopped it, the image drawn at the bottom of every branch.
+        var forms: [(name: String, content: String)] = [(name: "Fm0", content: "q 1 0 0 1 0 0 cm /Fm0 Do Q " + DocumentFixtures.rawImageDraw("Im1", x: 72, y: 400, width: 200, height: 100))]
+        for level in 1...13 {
+            forms.append((name: "Fm\(level)", content: level == 13 ? DocumentFixtures.rawImageDraw("Im2", x: 300, y: 100, width: 150, height: 75) : "/Fm\(level + 1) Do /Fm\(level + 1) Do"))
+        }
+        DocumentFixtures.rawPDF(pages: [
+            (content: [DocumentFixtures.rawText("FORMTEXT", x: 72, y: 700), "q 1 0 0 1 0 0 cm /Fm0 Do Q"].joined(separator: "\n"), rotate: 0),
+            (content: [DocumentFixtures.rawText("BOMBTEXT", x: 72, y: 700), "/Fm1 Do"].joined(separator: "\n"), rotate: 0),
+        ], images: [DocumentFixtures.RawImage.jpeg("Im1", width: 96, height: 64), DocumentFixtures.RawImage.jpeg("Im2", width: 80, height: 40)],
+           forms: forms, to: url)
+
+        let started = Date()
+        let (markdown, index, package) = try await convert(url, .agent)
+        #expect(Date().timeIntervalSince(started) < 20)
+        // The image inside the self-drawing form is found once, on the right page.
+        let inForm = try #require(index.assets.first { $0.pages.first == 1 })
+        #expect(inForm.file.hasSuffix(".jpg"))
+        // The bomb is cut off and said so; its single repeated image is one asset, not thousands.
+        #expect(index.assets.filter { $0.pages.contains(2) }.count == 1, "\(index.assets)")
+        #expect(index.warnings.contains { $0.page == 2 && $0.message.contains("figure scan") }, "\(index.warnings)")
+        #expect(!index.warnings.contains { $0.page == 1 && $0.message.contains("figure scan") })
+        _ = try assetReferencesResolve(markdown, in: package)
+    }
+
+    @Test func slicedPicturesAreReassembledAndStripsDropped() async throws {
+        let url = scratch.appending(path: "sliced.pdf")
+        // One picture delivered as six vertical strips laid edge to edge, a blank white spacer, and
+        // a 3-pixel rule image: one figure comes out.
+        let strips = (1...6).map { DocumentFixtures.RawImage.rgb("S\($0)", width: 12, height: 240) }
+        let white = DocumentFixtures.RawImage(name: "W1", width: 200, height: 200, filter: nil, data: Data(repeating: 255, count: 200 * 200 * 3))
+        let rule = DocumentFixtures.RawImage.rgb("R1", width: 400, height: 3)
+        var content = [DocumentFixtures.rawText("SLICETOP", x: 72, y: 740)]
+        content += (0..<6).map { DocumentFixtures.rawImageDraw("S\($0 + 1)", x: 100 + $0 * 30, y: 400, width: 30, height: 300) }
+        content += [DocumentFixtures.rawImageDraw("W1", x: 350, y: 400, width: 150, height: 150),
+                    DocumentFixtures.rawImageDraw("R1", x: 72, y: 360, width: 460, height: 3),
+                    DocumentFixtures.rawText("SLICEBOTTOM", x: 72, y: 200)]
+        // Page 2: a background cut into two tiles with prose on top is the page, not a picture.
+        let tiles = ["T1", "T2"].map { DocumentFixtures.RawImage.rgb($0, width: 150, height: 300) }
+        let prose = (0..<4).map { line in
+            DocumentFixtures.rawText("Background line \(line) carries ordinary running prose that is long enough to read as a paragraph.", x: 40, y: 600 - line * 20, size: 9)
+        }
+        let background = [DocumentFixtures.rawImageDraw("T1", x: 30, y: 100, width: 276, height: 600),
+                          DocumentFixtures.rawImageDraw("T2", x: 306, y: 100, width: 276, height: 600)] + prose
+        DocumentFixtures.rawPDF(pages: [(content: content.joined(separator: "\n"), rotate: 0), (content: background.joined(separator: "\n"), rotate: 0)],
+                                images: strips + [white, rule] + tiles, to: url)
+
+        let (markdown, index, package) = try await convert(url, .agent)
+        #expect(index.assets.count == 1, "\(index.assets)")
+        #expect(index.pages.count == 2 && markdown.contains("Background line 3"))
+        let picture = try #require(index.assets.first)
+        #expect(picture.pages == [1])
+        // The union of the strips (180 × 300 pt) at no less than 2 px per point.
+        #expect(picture.width >= 360 && picture.height >= 600, "\(picture)")
+        #expect(Double(picture.width) / Double(picture.height) > 0.55 && Double(picture.width) / Double(picture.height) < 0.65)
+        _ = try assetReferencesResolve(markdown, in: package)
+        #expect(markdown.range(of: "SLICETOP")!.lowerBound < markdown.range(of: "assets/")!.lowerBound)
+    }
+
+    @Test func flatImagesAreBlankButHairlineDrawingsAreNot() throws {
+        func image(_ draw: (CGContext) -> Void) throws -> CGImage {
+            let context = try #require(CGContext(data: nil, width: 1200, height: 900, bitsPerComponent: 8, bytesPerRow: 0,
+                                                 space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
+            context.setFillColor(CGColor(gray: 1, alpha: 1))
+            context.fill(CGRect(x: 0, y: 0, width: 1200, height: 900))
+            draw(context)
+            return try #require(context.makeImage())
+        }
+        #expect(PDFAssetExtractor.isBlank(try image { _ in }))
+        #expect(PDFAssetExtractor.isBlank(try image { $0.setFillColor(CGColor(red: 0.2, green: 0.5, blue: 0.3, alpha: 1)); $0.fill(CGRect(x: 0, y: 0, width: 1200, height: 900)) }))
+        // Paper texture: light noise, nothing darker than near-white.
+        #expect(PDFAssetExtractor.isBlank(try image { context in
+            for x in stride(from: 0, to: 1200, by: 3) {
+                context.setFillColor(CGColor(gray: x % 2 == 0 ? 0.95 : 0.99, alpha: 1))
+                context.fill(CGRect(x: x, y: 0, width: 3, height: 900))
+            }
+        }))
+        // A 1-pixel line diagram on white: a few hairlines are all there is to see.
+        #expect(!PDFAssetExtractor.isBlank(try image { context in
+            context.setStrokeColor(CGColor(gray: 0, alpha: 1))
+            context.setLineWidth(1)
+            context.stroke(CGRect(x: 100, y: 100, width: 1000, height: 700))
+            context.strokeLineSegments(between: [CGPoint(x: 100, y: 100), CGPoint(x: 1100, y: 800)])
+        }))
+    }
+
+    @Test func runningImageDecorationIsReferencedOnce() async throws {
         let url = scratch.appending(path: "banner.pdf")
         let banner = DocumentFixtures.RawImage.jpeg("Im1", width: 200, height: 40)
         // A banner on every page of a 20-page document: one file in the package, no per-page noise.
@@ -465,7 +553,9 @@ final class DocumentTests {
         let (markdown, index, package) = try await convert(url, .agent)
         #expect(index.assets.count == 1)
         #expect(index.assets[0].pages.count == 20)
-        #expect(!markdown.contains("](assets/"), "decoration references should be suppressed: \(markdown.prefix(400))")
+        // The first placement keeps its reference, in case the repeat is a diagram rather than a logo.
+        #expect(markdown.components(separatedBy: "](assets/").count - 1 == 1, "repeats should be suppressed: \(markdown.prefix(400))")
+        #expect(markedPage(of: "](assets/", in: markdown) == 1)
         #expect(FileManager.default.fileExists(atPath: package.appending(path: index.assets[0].file).path))
     }
 

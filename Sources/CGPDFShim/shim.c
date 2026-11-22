@@ -11,15 +11,43 @@
 #include <stdlib.h>
 #include <string.h>
 
+// Per-page budgets. Forms may draw other forms many times over, so depth alone doesn't bound the
+// work: a form drawing its child twice per level is 2^16 scans at depth 16.
+enum {
+    kMaxFormDepth = 16,
+    kMaxFormCalls = 2048,
+    kMaxImageDraws = 2048,
+    kMaxBoxes = 100000,
+    /// Calls of any one form: a big form drawn over and over is re-parsed every time.
+    kMaxCallsPerForm = 32,
+    kMaxDistinctForms = 256,
+    kMaxFailedImages = 64,
+};
+/// Image bytes copied per page (each distinct stream once): a decompression bomb stops here.
+static const long kMaxBlobBytes = 256L * 1024 * 1024;
+
 // Collects the scan results shared by a page's whole stream tree (page stream + nested form
 // XObjects). Owned by a single page scan on one thread.
 typedef struct {
     NokrenImagePlacement *images;
+    /// The image stream behind each placement: a stream drawn again reuses its bytes in the blob.
+    CGPDFStreamRef *image_streams;
     int image_count, image_capacity;
     NokrenVectorBox *boxes;
     int box_count, box_capacity;
     unsigned char *blob;
     long blob_length, blob_capacity;
+    int form_calls;
+    /// Forms currently being scanned, outermost first: a form drawing itself is skipped.
+    CGPDFStreamRef form_chain[kMaxFormDepth + 1];
+    int form_chain_length;
+    CGPDFStreamRef forms_seen[kMaxDistinctForms];
+    int form_seen_calls[kMaxDistinctForms];
+    int forms_seen_count;
+    /// Image streams that couldn't be read: not decoded again on the next draw.
+    CGPDFStreamRef failed_images[kMaxFailedImages];
+    int failed_image_count;
+    int truncated;
 } ScanOutput;
 
 // One content stream (page or form) with its own graphics state, contributing to shared output.
@@ -49,19 +77,31 @@ static void pop_ctm(ScanState *s) {
     if (s->depth > 1) s->depth--;
 }
 
-static NokrenImagePlacement *next_image(ScanOutput *out) {
+static NokrenImagePlacement *next_image(ScanOutput *out, CGPDFStreamRef stream) {
+    if (out->image_count >= kMaxImageDraws) {
+        out->truncated = 1;
+        return NULL;
+    }
     if (out->image_count == out->image_capacity) {
         int capacity = out->image_capacity ? out->image_capacity * 2 : 8;
         NokrenImagePlacement *grown = realloc(out->images, sizeof(NokrenImagePlacement) * capacity);
         if (!grown) return NULL;
         out->images = grown;
+        CGPDFStreamRef *streams = realloc(out->image_streams, sizeof(CGPDFStreamRef) * capacity);
+        if (!streams) return NULL;
+        out->image_streams = streams;
         out->image_capacity = capacity;
     }
     memset(&out->images[out->image_count], 0, sizeof(NokrenImagePlacement));
+    out->image_streams[out->image_count] = stream;
     return &out->images[out->image_count++];
 }
 
 static NokrenVectorBox *next_box(ScanOutput *out) {
+    if (out->box_count >= kMaxBoxes) {
+        out->truncated = 1;
+        return NULL;
+    }
     if (out->box_count == out->box_capacity) {
         int capacity = out->box_capacity ? out->box_capacity * 2 : 16;
         NokrenVectorBox *grown = realloc(out->boxes, sizeof(NokrenVectorBox) * capacity);
@@ -75,6 +115,10 @@ static NokrenVectorBox *next_box(ScanOutput *out) {
 
 /// Copies stream bytes into the shared blob and returns the offset.
 static long append_blob(ScanOutput *out, const void *bytes, long length) {
+    if (out->blob_length + length > kMaxBlobBytes) {
+        out->truncated = 1;
+        return -1;
+    }
     if (out->blob_length + length > out->blob_capacity) {
         long capacity = out->blob_capacity ? out->blob_capacity : 4096;
         while (capacity < out->blob_length + length) capacity *= 2;
@@ -102,6 +146,8 @@ static void add_path_point(ScanState *s, double x, double y) {
 
 static void op_push(CGPDFScannerRef scanner, void *info) { push_ctm(info); }
 static void op_pop(CGPDFScannerRef scanner, void *info) { pop_ctm(info); }
+
+static void place_unit_square(const ScanState *s, NokrenImagePlacement *placement);
 
 /// Forward: `Do` on a form recurses into the form's own content stream.
 static void scan_stream_with_base(CGPDFContentStreamRef content, ScanOutput *out, CGAffineTransform base, int depth);
@@ -134,6 +180,28 @@ static void op_do(CGPDFScannerRef scanner, void *info) {
         // A form is a nested content stream; its content draws in the caller's coordinate space,
         // premultiplied by the form's /Matrix (identity by default). Quartz wraps image draws in
         // forms, so recursing is the common case, not an exception.
+        ScanOutput *out = s->out;
+        if (s->form_depth <= 0 || out->form_chain_length > kMaxFormDepth) return;
+        for (int i = 0; i < out->form_chain_length; i++) {
+            if (out->form_chain[i] == stream) return;
+        }
+        int seen = 0;
+        while (seen < out->forms_seen_count && out->forms_seen[seen] != stream) seen++;
+        if (seen == out->forms_seen_count) {
+            if (seen == kMaxDistinctForms) {
+                out->truncated = 1;
+                return;
+            }
+            out->forms_seen[seen] = stream;
+            out->form_seen_calls[seen] = 0;
+            out->forms_seen_count++;
+        }
+        if (out->form_calls >= kMaxFormCalls || out->form_seen_calls[seen] >= kMaxCallsPerForm) {
+            out->truncated = 1;
+            return;
+        }
+        out->form_calls++;
+        out->form_seen_calls[seen]++;
         CGAffineTransform base = current_ctm(s);
         CGPDFArrayRef matrix = NULL;
         if (CGPDFDictionaryGetArray(dict, "Matrix", &matrix) && matrix) {
@@ -146,7 +214,9 @@ static void op_do(CGPDFScannerRef scanner, void *info) {
         CGPDFDictionaryGetDictionary(dict, "Resources", &form_resources);
         CGPDFContentStreamRef nested = CGPDFContentStreamCreateWithStream(stream, form_resources, s->stream);
         if (nested) {
-            scan_stream_with_base(nested, s->out, base, s->form_depth - 1);
+            out->form_chain[out->form_chain_length++] = stream;
+            scan_stream_with_base(nested, out, base, s->form_depth - 1);
+            out->form_chain_length--;
             CGPDFContentStreamRelease(nested);
         }
         return;
@@ -159,11 +229,30 @@ static void op_do(CGPDFScannerRef scanner, void *info) {
     CGPDFDictionaryGetInteger(dict, "Height", &height);
     if (width <= 0 || height <= 0 || width > 100000 || height > 100000) return;
 
+    // Drawn before on this page (a tiled pattern, a repeated logo): same bytes, new placement.
+    for (int i = 0; i < s->out->image_count; i++) {
+        if (s->out->image_streams[i] != stream) continue;
+        NokrenImagePlacement previous = s->out->images[i];
+        NokrenImagePlacement *placement = next_image(s->out, stream);
+        if (!placement) return;
+        *placement = previous;
+        place_unit_square(s, placement);
+        return;
+    }
+
+    for (int i = 0; i < s->out->failed_image_count; i++) {
+        if (s->out->failed_images[i] == stream) return;
+    }
     CGPDFDataFormat format = CGPDFDataFormatRaw;
     CFDataRef data = CGPDFStreamCopyData(stream, &format);
-    if (!data) return;
+    CFIndex length = data ? CFDataGetLength(data) : 0;
+    // An empty stream would share its blob offset with the next image.
+    if (length <= 0) {
+        if (data) CFRelease(data);
+        if (s->out->failed_image_count < kMaxFailedImages) s->out->failed_images[s->out->failed_image_count++] = stream;
+        return;
+    }
     const UInt8 *bytes = CFDataGetBytePtr(data);
-    CFIndex length = CFDataGetLength(data);
 
     // Only an untouched DCT stream is passed through byte for byte; masks, stencils and Decode
     // arrays change what the pixels mean, and any other filter re-encodes through the renderer.
@@ -179,13 +268,24 @@ static void op_do(CGPDFScannerRef scanner, void *info) {
         passthrough = 0;
     }
 
-    NokrenImagePlacement *placement = next_image(s->out);
+    NokrenImagePlacement *placement = next_image(s->out, stream);
     long offset = placement ? append_blob(s->out, bytes, length) : -1;
     if (!placement || offset < 0) {
+        if (placement) s->out->image_count--;
         CFRelease(data);
         return;
     }
-    // The image occupies the unit square in user space.
+    placement->pixel_width = (int)width;
+    placement->pixel_height = (int)height;
+    placement->jpeg_passthrough = passthrough;
+    placement->data_offset = offset;
+    placement->data_length = length;
+    place_unit_square(s, placement);
+    CFRelease(data);
+}
+
+/// The image occupies the unit square in user space; its placement is that square under the CTM.
+static void place_unit_square(const ScanState *s, NokrenImagePlacement *placement) {
     CGAffineTransform ctm = current_ctm(s);
     CGPoint corners[4] = {
         CGPointApplyAffineTransform(CGPointMake(0, 0), ctm),
@@ -204,12 +304,6 @@ static void op_do(CGPDFScannerRef scanner, void *info) {
     placement->y = min_y;
     placement->width = max_x - min_x;
     placement->height = max_y - min_y;
-    placement->pixel_width = (int)width;
-    placement->pixel_height = (int)height;
-    placement->jpeg_passthrough = passthrough;
-    placement->data_offset = offset;
-    placement->data_length = length;
-    CFRelease(data);
 }
 
 static void op_point(CGPDFScannerRef scanner, void *info) {
@@ -344,9 +438,11 @@ void nokren_scan_pdf_page(CGPDFPageRef page, NokrenPageScan *out_scan) {
     memset(&out, 0, sizeof(out));
     CGPDFContentStreamRef content = CGPDFContentStreamCreateWithPage(page);
     if (content) {
-        scan_stream_with_base(content, &out, CGAffineTransformIdentity, 16);
+        scan_stream_with_base(content, &out, CGAffineTransformIdentity, kMaxFormDepth);
         CGPDFContentStreamRelease(content);
     }
+    free(out.image_streams);
+    out_scan->truncated = out.truncated;
     out_scan->images = out.images;
     out_scan->image_count = out.image_count;
     out_scan->boxes = out.boxes;

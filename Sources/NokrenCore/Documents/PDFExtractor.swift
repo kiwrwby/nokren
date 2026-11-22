@@ -132,12 +132,16 @@ public struct PDFExtractor: Sendable {
             } else {
                 progress(JobProgress(fraction: 0.75, phase: "Extracting Images"))
                 let scanTabular = tablePages
-                (assets, assetPlacements) = try PDFAssetExtractor(assetsDirectory: assetsDirectory)
+                let truncatedPages: [Int]
+                (assets, assetPlacements, truncatedPages) = try PDFAssetExtractor(assetsDirectory: assetsDirectory)
                     .extract(url: url, pageCount: pageCount, pageAt: pages.page(at:),
                              lines: pageLines, tabular: { scanTabular.contains($0) }) { done, total in
                         progress(JobProgress(fraction: 0.75 + 0.15 * Double(done) / Double(max(total, 1)),
                                              phase: "Extracting Images", itemIndex: done + 1, itemCount: total))
                     }
+                for page in truncatedPages {
+                    warnings.append(.init(page: page, message: "This page draws more than the figure scan follows; some figures may be missing."))
+                }
             }
         }
 
