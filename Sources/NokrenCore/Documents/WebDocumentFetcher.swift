@@ -57,7 +57,8 @@ public struct WebDocumentFetcher: Sendable {
         }
     }
 
-    func fetch(_ url: URL, to file: URL, progress: @escaping @Sendable (JobProgress) -> Void) async throws {
+    func fetch(_ url: URL, to file: URL, guard egressGuard: EgressGuard = .shared,
+               progress: @escaping @Sendable (JobProgress) -> Void) async throws {
         do {
             _ = try BridgeURLPolicy.webURL(url.absoluteString)
             try await BridgeURLPolicy.checkResolvedHost(of: url)
@@ -65,13 +66,21 @@ public struct WebDocumentFetcher: Sendable {
             throw WebDocumentError.refused(error.message)
         }
         progress(JobProgress(fraction: 0, phase: "Fetching PDF"))
+        // Through EgressGuard: it resolves and checks every connection itself, so neither a redirect
+        // nor a changed DNS answer can reach this Mac or the local network.
+        let lease = try await egressGuard.lease()
+        defer { egressGuard.release(lease) }
         let configuration = URLSessionConfiguration.ephemeral
+        configuration.connectionProxyDictionary = [
+            kCFNetworkProxiesHTTPEnable as String: 1, kCFNetworkProxiesHTTPProxy as String: "127.0.0.1", kCFNetworkProxiesHTTPPort as String: Int(lease.port),
+            kCFNetworkProxiesHTTPSEnable as String: 1, kCFNetworkProxiesHTTPSProxy as String: "127.0.0.1", kCFNetworkProxiesHTTPSPort as String: Int(lease.port),
+        ]
         configuration.httpCookieAcceptPolicy = .never
         configuration.httpShouldSetCookies = false
         configuration.urlCredentialStorage = nil
         configuration.requestCachePolicy = .reloadIgnoringLocalAndRemoteCacheData
         configuration.timeoutIntervalForRequest = 60
-        let session = URLSession(configuration: configuration, delegate: RedirectPolicy(), delegateQueue: nil)
+        let session = URLSession(configuration: configuration, delegate: RedirectPolicy(proxyToken: lease.token), delegateQueue: nil)
         defer { session.finishTasksAndInvalidate() }
 
         let bytes: URLSession.AsyncBytes, response: URLResponse
@@ -87,6 +96,9 @@ public struct WebDocumentFetcher: Sendable {
         guard let http = response as? HTTPURLResponse else { throw WebDocumentError.notPDF }
         // A redirect the policy refused comes back as the 3xx response itself.
         if (300..<400).contains(http.statusCode) { throw WebDocumentError.refused("The link redirects to this Mac, the local network or a non-web address.") }
+        if http.value(forHTTPHeaderField: EgressGuard.refusalHeader) != nil {
+            throw WebDocumentError.refused("The PDF link leads to this Mac or the local network.")
+        }
         guard http.statusCode == 200 else { throw WebDocumentError.http(http.statusCode) }
         let expected = http.expectedContentLength
         if expected > Int64(Bridge.maxUploadBytes) { throw WebDocumentError.tooLarge }
@@ -142,8 +154,21 @@ public struct WebDocumentFetcher: Sendable {
     }
 }
 
-/// Redirects are followed only to URLs the browser could have sent directly.
+/// Redirects are followed only to URLs the browser could have sent directly; the guard's 407 is
+/// answered with this job's token.
 private final class RedirectPolicy: NSObject, URLSessionTaskDelegate {
+    let proxyToken: String
+
+    init(proxyToken: String) {
+        self.proxyToken = proxyToken
+    }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, didReceive challenge: URLAuthenticationChallenge) async
+        -> (URLSession.AuthChallengeDisposition, URLCredential?) {
+        guard challenge.protectionSpace.isProxy(), challenge.previousFailureCount == 0 else { return (.performDefaultHandling, nil) }
+        return (.useCredential, URLCredential(user: EgressGuard.user, password: proxyToken, persistence: .forSession))
+    }
+
     func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
                     newRequest request: URLRequest) async -> URLRequest? {
         guard let url = request.url, (try? BridgeURLPolicy.webURL(url.absoluteString)) != nil,

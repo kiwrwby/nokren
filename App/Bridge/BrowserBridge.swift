@@ -109,7 +109,7 @@ final class BrowserBridge {
         case .download(let url, let audio):
             var options = settings.download
             if audio { options.mode = .audio }
-            return .success(.job(track(model.enqueueFromBrowser(.download(DownloadRequest(url: url, destination: settings.downloadFolder, options: options))))))
+            return .success(.job(track(model.enqueueFromBrowser(.download(DownloadRequest(url: url, destination: settings.downloadFolder, options: options, fromBrowser: true))))))
 
         case .saveArticle(let url, let title, let html):
             do {

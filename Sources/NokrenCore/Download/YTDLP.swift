@@ -120,7 +120,14 @@ public enum YTDLP {
     }
 
     /// Turns yt-dlp's last ERROR line into something a person can act on.
-    public static func humanError(from stderr: [String]) -> String {
+    public static func humanError(from stderr: [String], fromBrowser: Bool = false) -> String {
+        // From the browser only site-specific extractors run (see BrowserDownloadSandbox).
+        if fromBrowser, stderr.contains(where: { $0.hasPrefix("ERROR:") && $0.lowercased().contains("unsupported url") }) {
+            return "Nokren downloads from the browser only on sites yt-dlp supports directly, and this page isn't one."
+        }
+        if fromBrowser, stderr.contains(where: { $0.contains("Nokren refused this connection") || $0.lowercased().contains("403 forbidden") && $0.lowercased().contains("proxy") }) {
+            return "The download tried to reach this Mac or the local network, which isn't allowed from the browser."
+        }
         let errorLine = stderr.last(where: { $0.hasPrefix("ERROR:") })
         guard let errorLine else {
             return stderr.last(where: { !$0.isEmpty }) ?? "yt-dlp stopped with an unknown error."
@@ -227,16 +234,36 @@ public struct Downloader: Sendable {
         try FileManager.default.createDirectory(at: staging, withIntermediateDirectories: true)
         var stagedRequest = request
         stagedRequest.destination = staging
-        let arguments = try YTDLP.arguments(for: stagedRequest, toolchain: toolchain)
+        var executable = ytdlp
+        var arguments = try YTDLP.arguments(for: stagedRequest, toolchain: toolchain)
+        var environment = toolchain.childEnvironment
+        var egress: EgressGuard.Lease?
+        let scratch = FileManager.default.temporaryDirectory.appending(path: "nokren-ytdlp-\(UUID().uuidString)", directoryHint: .isDirectory)
+        defer {
+            if let egress { EgressGuard.shared.release(egress) }
+            try? FileManager.default.removeItem(at: scratch)
+        }
+        if request.fromBrowser {
+            guard BrowserDownloadSandbox.isAvailable else {
+                throw DownloadError.failed(message: "Downloads from the browser need macOS's sandbox (sandbox-exec), which isn't available.", log: [])
+            }
+            let lease = try await EgressGuard.shared.lease()
+            egress = lease
+            try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
+            let profile = BrowserDownloadSandbox.profile(proxyPort: lease.port, writable: [staging, FileManager.default.temporaryDirectory])
+            arguments = ["-p", profile, ytdlp.path] + BrowserDownloadSandbox.restrict(arguments, proxy: lease.url)
+            environment = BrowserDownloadSandbox.environment(environment, denoDirectory: scratch.appending(path: "deno"))
+            executable = BrowserDownloadSandbox.executable
+        }
 
         let tracker = LockedTracker()
         progress(JobProgress(phase: "Starting"))
         let result: ProcessResult
         do {
             result = try await ProcessRunner.run(
-                ytdlp,
+                executable,
                 arguments: arguments,
-                environment: toolchain.childEnvironment,
+                environment: environment,
                 // Our own folder as cwd: never pick up a stray yt-dlp.conf from wherever Nokren was launched.
                 workingDirectory: staging,
                 onStdout: { line in
@@ -254,7 +281,8 @@ public struct Downloader: Sendable {
             if (try? FileManager.default.contentsOfDirectory(atPath: staging.path))?.isEmpty == true {
                 try? FileManager.default.removeItem(at: staging)
             }
-            throw DownloadError.failed(message: YTDLP.humanError(from: result.stderrTail), log: result.stderrTail)
+            let log = egress.map { BrowserDownloadSandbox.scrub(result.stderrTail, token: $0.token) } ?? result.stderrTail
+            throw DownloadError.failed(message: YTDLP.humanError(from: log, fromBrowser: request.fromBrowser), log: log)
         }
 
         let moved = try Self.publish(staging: staging, into: request.destination)
