@@ -147,8 +147,11 @@ public struct PDFExtractor: Sendable {
 
         var unplaced: [DocumentLink] = []
         for link in links {
-            if let anchor = link.anchor, let at = blocks.firstIndex(where: { $0.page == link.page && $0.kind != .table && $0.text.contains(anchor) && !$0.text.contains("](\(link.url))") }) {
-                blocks[at].text = blocks[at].text.replacing(anchor, with: "[\(anchor)](\(link.url))", maxReplacements: 1)
+            let target = link.url.replacing("(", with: "%28").replacing(")", with: "%29").replacing(" ", with: "%20")
+            if let anchor = link.anchor, anchor.count >= 4, !anchor.contains("["), !anchor.contains("]"),
+               let at = blocks.firstIndex(where: { $0.page == link.page && $0.kind != .table && Self.wordRange(of: anchor, in: $0.text) != nil }),
+               let range = Self.wordRange(of: anchor, in: blocks[at].text) {
+                blocks[at].text.replaceSubrange(range, with: "[\(anchor)](\(target))")
             } else {
                 unplaced.append(DocumentLink(page: link.page, url: link.url, text: link.anchor))
             }
@@ -237,6 +240,19 @@ public struct PDFExtractor: Sendable {
             }
             return document.page(at: index)
         }
+    }
+
+    /// First occurrence of `anchor` not inside a word and not already inside a Markdown link.
+    static func wordRange(of anchor: String, in text: String) -> Range<String.Index>? {
+        var searchStart = text.startIndex
+        while let range = text.range(of: anchor, range: searchStart..<text.endIndex) {
+            let before = range.lowerBound > text.startIndex ? text[text.index(before: range.lowerBound)] : " "
+            let after = range.upperBound < text.endIndex ? text[range.upperBound] : " "
+            let insideLink = text[..<range.lowerBound].filter { $0 == "[" }.count > text[..<range.lowerBound].filter { $0 == "]" }.count
+            if !before.isLetter, !before.isNumber, !after.isLetter, !after.isNumber, before != "[", !insideLink { return range }
+            searchStart = range.upperBound
+        }
+        return nil
     }
 
     // MARK: Text layer
@@ -409,7 +425,11 @@ public struct PDFExtractor: Sendable {
     /// Top-to-bottom, with two-column regions read left column first. A line that crosses the gutter
     /// (a title, a full-width figure caption) ends a band; each band's columns are emitted in order.
     static func readingOrder(_ lines: [Line]) -> [Line] {
-        let sorted = lines.sorted { abs($0.rect.maxY - $1.rect.maxY) > 1 ? $0.rect.maxY > $1.rect.maxY : $0.rect.minX < $1.rect.minX }
+        // Baselines quantized to 2 pt so the comparison is a strict weak ordering.
+        let sorted = lines.sorted { a, b in
+            let ya = (a.rect.maxY / 2).rounded(), yb = (b.rect.maxY / 2).rounded()
+            return ya != yb ? ya > yb : a.rect.minX < b.rect.minX
+        }
         guard let gutter = gutter(sorted) else { return sorted }
         var ordered: [Line] = [], left: [Line] = [], right: [Line] = []
         func flush() {
@@ -574,24 +594,46 @@ public struct PDFExtractor: Sendable {
         return false
     }
 
-    /// Joins wrapped lines; a hyphen at the end of a line before a lowercase letter was a line-break hyphen.
+    /// Joins wrapped lines. A line ending in a hyphen joins without a space but keeps the hyphen: a
+    /// compound ("well-known", "из-за") can't be told from a word split by hyphenation without a
+    /// dictionary, and keeping a character is better than deleting one. Soft hyphens (U+00AD) are already gone.
     static func join(_ text: String, _ next: String) -> String {
-        if text.hasSuffix("-"), text.dropLast().last?.isLetter == true, next.first?.isLowercase == true {
-            return String(text.dropLast()) + next
+        if text.hasSuffix("-"), text.dropLast().last?.isLetter == true, next.first?.isLetter == true {
+            return text + next
         }
         return text + " " + next
     }
 
     /// Keeps extracted text from turning into Markdown it never was.
     static func escape(_ text: String, kind: DocumentBlock.Kind) -> String {
-        var text = text.contains("*") ? text.replacing("*", with: "\\*") : text
-        if text.contains("<") { text = text.replacing(/<(?=[A-Za-z\/!])/, with: "&lt;") }
-        if kind == .paragraph, let first = text.first, "#>-+0123456789".contains(first),
-           text.prefixMatch(of: /(#|>|[-+]\s|\d+[.)]\s)/) != nil {
+        var text = text
+        for (character, replacement) in [("\\", "\\\\"), ("*", "\\*"), ("`", "\\`"), ("_", "\\_")] where text.contains(character) {
+            // Intraword underscores (snake_case) can't start emphasis; only escape them at word edges.
+            if character == "_" {
+                let characters = Array(text)
+                var escaped = ""
+                for (index, character) in characters.enumerated() {
+                    let wordBefore = index > 0 && (characters[index - 1].isLetter || characters[index - 1].isNumber)
+                    let wordAfter = index + 1 < characters.count && (characters[index + 1].isLetter || characters[index + 1].isNumber)
+                    if character == "_", !(wordBefore && wordAfter) { escaped.append("\\") }
+                    escaped.append(character)
+                }
+                text = escaped
+            } else {
+                text = text.replacing(character, with: replacement)
+            }
+        }
+        if text.contains("<") { text = text.replacing(/<(?=[A-Za-z\/!?])/, with: "&lt;") }
+        guard kind != .table, let first = text.first else { return text }
+        // Line starts that Markdown reads as structure: headings, quotes, lists, rules, fences, tables, link refs.
+        if "#>+|[=~".contains(first)
+            || (first == "-" && (text.count == 1 || text.dropFirst().first.map { $0 == " " || $0 == "-" } == true))
+            || (kind == .paragraph && first.isNumber && text.prefixMatch(of: /\d+[.)](\s|$)/) != nil) {
             text = "\\" + text
         }
         return text
     }
+
 
     // MARK: Vision
 
@@ -613,10 +655,21 @@ public struct PDFExtractor: Sendable {
     }
 
     /// Tabular text pages: at least three rows where PDFKit reports two or more separate fragments on the same baseline.
+    /// Tabular text pages: at least three rows split into the same 3+ column starts, or into the same 2
+    /// starts with a short first cell (a key and its description). Two-column prose (long lines on both
+    /// sides of a gutter) and tables of contents (title + page number) don't qualify.
     static func looksTabular(_ lines: [Line]) -> Bool {
-        var rows: [CGFloat: Int] = [:]
-        for line in lines { rows[(line.rect.midY / 3).rounded(), default: 0] += 1 }
-        return rows.values.filter { $0 >= 2 }.count >= 3
+        var rows: [CGFloat: [Line]] = [:]
+        for line in lines { rows[(line.rect.midY / 3).rounded(), default: []].append(line) }
+        var shapes: [[Int]: Int] = [:]
+        for row in rows.values where row.count >= 2 {
+            let short = row.min { $0.rect.minX < $1.rect.minX }!.text.count <= 40
+            let starts = row.map { Int(($0.rect.minX / 8).rounded()) }.sorted()
+            let numericTail = row.count == 2 && row.max { $0.rect.minX < $1.rect.minX }!.text.allSatisfy(\.isNumber)
+            guard (row.count >= 3 || short), !numericTail else { continue }
+            shapes[starts, default: 0] += 1
+        }
+        return shapes.values.contains { $0 >= 3 }
     }
 
     /// A Vision table on a text page, with each cell's text taken from the text layer under the cell.
@@ -629,8 +682,14 @@ public struct PDFExtractor: Sendable {
         let grid = table.rows.map { row in
             row.map { cell -> String in
                 let text = page.selection(for: pageRect(cell.content.boundingRegion))?.string ?? cell.content.text.transcript
-                return text.trimmingCharacters(in: .whitespacesAndNewlines).replacing(/\s+/, with: " ")
+                return collapsingWhitespace(removingUnmappedRuns(text).0)
             }
+        }
+        // A column that is mostly empty means Vision split something that isn't a grid; keep the text lines.
+        let width = grid.map(\.count).max() ?? 0
+        for column in 0..<width {
+            let filled = grid.count { column < $0.count && !$0[column].isEmpty }
+            if filled * 2 < grid.count { return nil }
         }
         guard let markdown = markdownTable(grid) else { return nil }
         return (pageRect(table.boundingRegion), markdown)
@@ -640,7 +699,7 @@ public struct PDFExtractor: Sendable {
         let width = grid.map(\.count).max() ?? 0
         guard grid.count >= 2, width >= 2 else { return nil }
         let rows = grid.map { row in
-            (row + Array(repeating: "", count: width - row.count)).map { $0.replacing("|", with: "\\|") }
+            (row + Array(repeating: "", count: width - row.count)).map { escape($0, kind: .table).replacing("|", with: "\\|") }
         }
         var lines = ["| " + rows[0].joined(separator: " | ") + " |", "|" + Array(repeating: " --- |", count: width).joined()]
         lines += rows.dropFirst().map { "| " + $0.joined(separator: " | ") + " |" }

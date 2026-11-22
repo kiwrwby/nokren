@@ -39,7 +39,7 @@ public struct DocumentReader: Sendable {
     public func read(_ selection: Selection) -> Read? {
         switch selection {
         case .chunk(let id):
-            guard let chunk = index.chunks.first(where: { $0.id == id }),
+            guard let chunk = index.chunks.first(where: { $0.id == id }), chunk.file.wholeMatch(of: /chunks\/c\d{4,}\.md/) != nil,
                   let text = try? String(contentsOf: package.appending(path: chunk.file), encoding: .utf8) else { return nil }
             return result(selection, title: chunk.title, pages: chunk.pages, text: text)
 
@@ -51,10 +51,11 @@ public struct DocumentReader: Sendable {
             return result(selection, title: nil, pages: [range.lowerBound, last], text: document[start..<end].joined(separator: "\n"))
 
         case .section(let id):
-            guard let section = index.sections.first(where: { $0.id == id }), let document = documentLines(),
-                  let pageStart = document.firstIndex(of: marker(section.page)) else { return nil }
+            guard let section = index.sections.first(where: { $0.id == id }), let document = documentLines() else { return nil }
             let heading = String(repeating: "#", count: section.level) + " " + section.title
-            guard let start = document[pageStart...].firstIndex(of: heading) else { return nil }
+            let matches = document.indices.filter { document[$0] == heading }
+            guard section.occurrence >= 1, section.occurrence <= matches.count else { return nil }
+            let start = matches[section.occurrence - 1]
             var end = document.endIndex
             var lastPage = section.page
             for line in document[(start + 1)...] {

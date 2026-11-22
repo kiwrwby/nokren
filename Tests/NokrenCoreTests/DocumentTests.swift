@@ -255,6 +255,68 @@ struct DocumentTests {
         #expect(hidden.isEmpty, "temporary files left: \(hidden)")
     }
 
+    @Test func reviewRegressions() async throws {
+        // Two identical headings on one page: each section id reads its own text.
+        let repeated = scratch.appending(path: "repeated.pdf")
+        let text = NSMutableAttributedString()
+        text.append(DocumentFixtures.heading("Guide", size: 22))
+        for name in ["ALPHA", "BETA"] {
+            text.append(DocumentFixtures.heading("Example", size: 15))
+            text.append(DocumentFixtures.paragraph("\(name) body text that belongs to this example only."))
+        }
+        DocumentFixtures.textPDF(text, to: repeated)
+        let package = try await converter.package(for: repeated, options: DocumentOptions(preset: .agent)) { _ in }
+        let index = try DocumentConverter.index(in: package)
+        let examples = index.sections.filter { $0.title == "Example" }
+        #expect(examples.map(\.occurrence) == [1, 2])
+        let reader = DocumentReader(package: package, index: index)
+        #expect(reader.read(.section(examples[1].id))?.markdown.contains("BETA") == true)
+        #expect(reader.read(.section(examples[1].id))?.markdown.contains("ALPHA") == false)
+
+        // A cached package of an encrypted PDF still needs the password.
+        let plain = scratch.appending(path: "secret-plain.pdf")
+        DocumentFixtures.textPDF(DocumentFixtures.paragraph("Synthetic secret payroll table."), to: plain)
+        let locked = scratch.appending(path: "secret.pdf")
+        PDFDocument(url: plain)!.write(to: locked, withOptions: [.userPasswordOption: "synthetic-pass", .ownerPasswordOption: "synthetic-owner"])
+        _ = try await convert(locked, .agent, password: "synthetic-pass")
+        await #expect(throws: DocumentError.passwordRequired("secret.pdf")) { try await convert(locked, .agent) }
+        await #expect(throws: DocumentError.wrongPassword("secret.pdf")) { try await convert(locked, .agent, password: "nope") }
+
+        // Document text never becomes Markdown structure; compounds keep their hyphen; short anchors aren't linked.
+        let hostile = scratch.appending(path: "odd -->name.pdf")
+        let body = NSMutableAttributedString()
+        for line in ["```swift", "| a | b |", "---", "[ref]: https://evil.example", "_init_ and snake_case_name stay", "= underline", "~~~"] {
+            body.append(DocumentFixtures.paragraph(line))
+        }
+        body.append(DocumentFixtures.paragraph("This is a very well-\u{2028}known fact. Go there first, then click here for more."))
+        DocumentFixtures.textPDF(body, to: hostile)
+        DocumentFixtures.addLink(to: hostile, anchor: "here", target: "https://example.com/(x)")
+        let markdown = try await convert(hostile, .fast).markdown
+        for escaped in ["\\`\\`\\`swift", "\\| a | b |", "\\---", "\\[ref]: https://evil.example", "\\_init\\_ and snake_case_name stay", "\\= underline", "\\~~~"] {
+            #expect(markdown.contains("\n" + escaped + "\n"), "missing \(escaped) in \(markdown)")
+        }
+        #expect(markdown.contains("well-known fact"))
+        #expect(markdown.contains("Go there first, then click [here](https://example.com/%28x%29) for more."))
+        #expect(markdown.hasPrefix("<!-- source: odd —>name.pdf"))
+    }
+
+    @Test func tablesOfContentsAndProseColumnsAreNotTables() {
+        func line(_ text: String, x: CGFloat, y: CGFloat, width: CGFloat = 200) -> PDFExtractor.Line {
+            PDFExtractor.Line(text: text, rect: CGRect(x: x, y: y, width: width, height: 10), page: 1)
+        }
+        let toc = (0..<8).flatMap { [line("Chapter \($0) Title of the chapter", x: 60, y: 700 - CGFloat($0) * 14), line("\($0 * 12 + 3)", x: 520, y: 700 - CGFloat($0) * 14, width: 12)] }
+        #expect(!PDFExtractor.looksTabular(toc))
+        let prose = (0..<8).flatMap { [line("long left column prose line number \($0) that keeps going", x: 60, y: 700 - CGFloat($0) * 14, width: 230),
+                                       line("long right column prose line number \($0) that keeps going", x: 320, y: 700 - CGFloat($0) * 14, width: 230)] }
+        #expect(!PDFExtractor.looksTabular(prose))
+        let grid = (0..<5).flatMap { [line("Base", x: 60, y: 700 - CGFloat($0) * 14, width: 40), line("150 MB", x: 200, y: 700 - CGFloat($0) * 14, width: 40), line("fast", x: 340, y: 700 - CGFloat($0) * 14, width: 40)] }
+        #expect(PDFExtractor.looksTabular(grid))
+        // Key | long description (an API attribute table) is a table.
+        let attributes = (0..<5).flatMap { [line("INP_Attr\($0)", x: 60, y: 700 - CGFloat($0) * 14, width: 80),
+                                            line("boolean : a long description of what this attribute does in rendering", x: 220, y: 700 - CGFloat($0) * 14, width: 300)] }
+        #expect(PDFExtractor.looksTabular(attributes))
+    }
+
     @Test func cancellationLeavesNoPackageOrOutput() async throws {
         let url = scratch.appending(path: "long-scan.pdf")
         let pages = (1...6).map { NSAttributedString(string: "Страница \($0). " + String(repeating: "Текст для распознавания на этой странице. ", count: 30), attributes: [.font: NSFont(name: "Times New Roman", size: 14)!]) }

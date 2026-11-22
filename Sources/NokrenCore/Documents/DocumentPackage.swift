@@ -47,6 +47,9 @@ public struct DocumentPackage: Sendable {
         public var level: Int
         public var page: Int
         public var chunk: String
+        /// Which occurrence of this exact heading line in document.md this is (1-based): manuals repeat
+        /// titles like "Example".
+        public var occurrence: Int
     }
 
     public struct PageEntry: Codable, Sendable, Equatable {
@@ -120,8 +123,8 @@ public struct DocumentPackage: Sendable {
     }
 
     static func documentMarkdown(_ document: ExtractedDocument, source: Source) -> String {
-        var header = "<!-- source: \(source.name) · \(source.pages) pages · sha256 \(source.sha256.prefix(16)) -->\n"
-        if let title = document.title { header += "<!-- title: \(title.replacing("--", with: "—")) -->\n" }
+        var header = "<!-- source: \(commentSafe(source.name)) · \(source.pages) pages · sha256 \(source.sha256.prefix(16)) -->\n"
+        if let title = document.title { header += "<!-- title: \(commentSafe(title)) -->\n" }
         var body = markdown(document.blocks[...], pageMarkers: true)
         // Trailing pages without text still get markers.
         let lastPage = document.blocks.last?.page ?? 0
@@ -141,6 +144,7 @@ public struct DocumentPackage: Sendable {
         var sections: [Section] = []
         var pageChunks: [Int: String] = [:]
         var trail: [(level: Int, title: String)] = []
+        var headingCounts: [String: Int] = [:]
         var start = 0
         var tokens = 0
 
@@ -157,7 +161,7 @@ public struct DocumentPackage: Sendable {
             let chunk = Chunk(id: chunkID, file: "chunks/\(chunkID).md", title: title, path: path,
                               pages: [blocks.first!.page, blocks.last!.page],
                               tokens: TokenEstimate.count(text), characters: text.count)
-            let header = "<!-- chunk \(chunkID) · pages \(chunk.pages[0])–\(chunk.pages[1])" + (path.isEmpty ? "" : " · " + path.joined(separator: " › ")) + " -->\n\n"
+            let header = "<!-- chunk \(chunkID) · pages \(chunk.pages[0])–\(chunk.pages[1])" + (path.isEmpty ? "" : " · " + commentSafe(path.joined(separator: " › "))) + " -->\n\n"
             result.append((chunk, header + text))
             for block in blocks where pageChunks[block.page] == nil { pageChunks[block.page] = chunkID }
             start = end
@@ -174,8 +178,10 @@ public struct DocumentPackage: Sendable {
                 close(index)
             }
             if block.kind == .heading, let level = block.level {
+                let line = String(repeating: "#", count: level) + " " + block.text
+                headingCounts[line, default: 0] += 1
                 sections.append(Section(id: String(format: "s%04d", sections.count + 1), title: block.text, level: level,
-                                        page: block.page, chunk: id(result.count + 1)))
+                                        page: block.page, chunk: id(result.count + 1), occurrence: headingCounts[line]!))
             }
             tokens += blockTokens
         }
@@ -216,6 +222,11 @@ public struct DocumentPackage: Sendable {
             outputs: files.map { Manifest.Output(path: $0.0, bytes: $0.1.count, sha256: sha256($0.1)) }
         )
         try encoder.encode(manifest).write(to: directory.appending(path: "manifest.json"))
+    }
+
+    /// Text placed inside an HTML comment can't close it or break the line.
+    static func commentSafe(_ text: String) -> String {
+        text.replacing("--", with: "—").replacing(/[\r\n]+/, with: " ")
     }
 
     static func sha256(_ data: Data) -> String {
