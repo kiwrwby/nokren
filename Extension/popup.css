@@ -1,0 +1,157 @@
+:root {
+  --text: #1d1d1f;
+  --secondary: #6e6e73;
+  --background: #ffffff;
+  --row-hover: rgba(0, 0, 0, 0.05);
+  --separator: rgba(0, 0, 0, 0.1);
+  --accent: #007aff;
+  --danger: #c62828;
+  --success: #2e7d32;
+  color-scheme: light dark;
+}
+
+/* The user's macOS accent where the browser exposes it (Firefox, Safari). */
+@supports (color: AccentColor) {
+  :root { --accent: AccentColor; }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --text: #f5f5f7;
+    --secondary: #a1a1a6;
+    --background: #1e1e1e;
+    --row-hover: rgba(255, 255, 255, 0.07);
+    --separator: rgba(255, 255, 255, 0.12);
+    --danger: #ff6b6b;
+    --success: #6fcf73;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  width: 320px;
+  padding: 10px 8px;
+  font: 13px/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  color: var(--text);
+  background: var(--background);
+}
+
+header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 6px 10px;
+  border-bottom: 1px solid var(--separator);
+}
+
+.page { min-width: 0; }
+.page-title, .page-host { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.page-title { font-weight: 600; }
+.page-host { color: var(--secondary); font-size: 11px; }
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 0;
+}
+
+.actions button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: default;
+}
+
+.actions button:hover:not(:disabled) { background: var(--row-hover); }
+.actions button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.actions button:disabled { color: var(--secondary); }
+
+.actions svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.actions button:disabled svg { stroke: var(--secondary); }
+
+.status {
+  min-height: 0;
+  padding: 0 8px;
+  color: var(--secondary);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.status:not(:empty) { padding: 4px 8px 8px; }
+.status.error { color: var(--danger); }
+.status.success { color: var(--success); }
+
+.jobs {
+  border-top: 1px solid var(--separator);
+  padding-top: 6px;
+}
+
+.jobs h2 {
+  margin: 2px 8px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--secondary);
+}
+
+.jobs ul { list-style: none; margin: 0; padding: 0; }
+
+.job {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 8px;
+  align-items: center;
+  padding: 5px 8px;
+  border-radius: 6px;
+}
+
+.job-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.job-detail { grid-column: 1; color: var(--secondary); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.job.failed .job-detail { color: var(--danger); }
+.job-buttons { grid-column: 2; grid-row: 1 / span 2; display: flex; gap: 4px; }
+
+.job-buttons button {
+  padding: 2px 8px;
+  border: 1px solid var(--separator);
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 11px;
+}
+.job-buttons button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+progress {
+  grid-column: 1;
+  width: 100%;
+  height: 3px;
+  appearance: none;
+  border: 0;
+  border-radius: 2px;
+  background: var(--separator);
+  accent-color: var(--accent);
+}
+progress::-webkit-progress-bar { background: var(--separator); border-radius: 2px; }
+progress::-webkit-progress-value { background: var(--accent); border-radius: 2px; }
+progress::-moz-progress-bar { background: var(--accent); border-radius: 2px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .actions button { transition: background-color 0.12s ease; }
+}
