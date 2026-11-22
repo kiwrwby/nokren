@@ -35,6 +35,9 @@ typedef struct {
     /// Concatenated image stream bytes; placements index into it.
     unsigned char *blob;
     long blob_length;
+    /// Non-zero when the page hit a scan budget (form calls, image draws, vector boxes): the counts
+    /// above are a prefix of what the page draws.
+    int truncated;
 } NokrenPageScan;
 
 /// Scans one page's content stream: image XObject draws and vector painting bounds. The graphics

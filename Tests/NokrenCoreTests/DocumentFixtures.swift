@@ -196,8 +196,9 @@ enum DocumentFixtures {
     }
 
     /// Writes a minimal single-file PDF by hand: catalog, pages, one content stream each, shared
-    /// image XObjects referenced by name. `/Rotate` is honoured, text uses a standard font.
-    static func rawPDF(pages: [(content: String, rotate: Int)], images: [RawImage], to url: URL) {
+    /// image XObjects referenced by name. `/Rotate` is honoured, text uses a standard font. `forms`
+    /// are Form XObjects (name, content stream) that can draw every image and form, themselves included.
+    static func rawPDF(pages: [(content: String, rotate: Int)], images: [RawImage], forms: [(name: String, content: String)] = [], to url: URL) {
         var offsets: [Int] = []
         var body = Data("%PDF-1.7\n".utf8)
 
@@ -215,10 +216,11 @@ enum DocumentFixtures {
 
         let pageNumbers = (0..<pages.count).map { 3 + $0 * 2 }
         let kids = pageNumbers.map { "\($0) 0 R" }.joined(separator: " ")
-        let fontNumber = 3 + pages.count * 2 + images.count
+        let fontNumber = 3 + pages.count * 2 + images.count + forms.count
         object(1, "<< /Type /Catalog /Pages 2 0 R >>")
         object(2, "<< /Type /Pages /Kids [\(kids)] /Count \(pages.count) >>")
-        let xobjects = images.isEmpty ? "" : "/XObject << \(images.enumerated().map { "/\($0.element.name) \(3 + pages.count * 2 + $0.offset) 0 R" }.joined(separator: " ")) >>"
+        let names = images.map(\.name) + forms.map(\.name)
+        let xobjects = names.isEmpty ? "" : "/XObject << \(names.enumerated().map { "/\($0.element) \(3 + pages.count * 2 + $0.offset) 0 R" }.joined(separator: " ")) >>"
         for (index, page) in pages.enumerated() {
             let rotate = page.rotate == 0 ? "" : "/Rotate \(page.rotate)"
             object(3 + index * 2, """
@@ -233,10 +235,15 @@ enum DocumentFixtures {
                          dictionary: "/Type /XObject /Subtype /Image /Width \(image.width) /Height \(image.height) /ColorSpace /DeviceRGB /BitsPerComponent 8 \(filter)",
                          payload: image.data)
         }
+        for (index, form) in forms.enumerated() {
+            streamObject(3 + pages.count * 2 + images.count + index,
+                         dictionary: "/Type /XObject /Subtype /Form /BBox [0 0 612 792] /Resources << /Font << /F1 \(fontNumber) 0 R >> \(xobjects) >>",
+                         payload: Data(form.content.utf8))
+        }
         object(fontNumber, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>")
 
         let xrefOffset = body.count
-        let count = 3 + pages.count * 2 + images.count
+        let count = 3 + pages.count * 2 + images.count + forms.count
         body.append(Data("xref\n0 \(count + 1)\n0000000000 65535 f \n".utf8))
         for offset in offsets {
             body.append(Data(String(format: "%010d 00000 n \n", offset).utf8))

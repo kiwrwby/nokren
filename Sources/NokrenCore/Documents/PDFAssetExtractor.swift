@@ -38,6 +38,10 @@ struct PDFAssetExtractor {
 
     /// Smaller images than this are bullets, spacers and inline decorations.
     private static let minimumPixels = 32 * 32
+    /// A shorter side (pixels) or a longer aspect than this is a rule, a border strip or one slice of
+    /// a picture cut into strips; slices are reassembled before this test (`tiledGroups`).
+    private static let minimumShortSide = 16
+    private static let maximumAspect = 20.0
     /// A placement covering less than this share of the page is decoration, unless it is big in pixels.
     private static let decorationAreaShare = 0.005
     /// A placement covering almost the whole page is the page itself: a scan or a background.
@@ -58,38 +62,64 @@ struct PDFAssetExtractor {
     ///   - pageAt: 0-based page access through the caller's memory-bounded reader.
     ///   - lines: text lines per page (pass 1), used to tell vector figures from panels behind text.
     ///   - tabular: pages the table detector claimed (their grids of rules are not figures).
-    /// - Returns: the asset list for the index, and each page's placements in reading order.
+    /// - Returns: the asset list for the index, each page's placements in reading order, and the
+    ///   1-based pages whose drawing exceeded the scan budget (figures past it are missing).
     func extract(url: URL, pageCount: Int, pageAt: (Int) -> PDFPage?,
                  lines: [[PDFExtractor.Line]], tabular: (Int) -> Bool,
-                 progress: (Int, Int) -> Void) throws -> (assets: [DocumentAsset], placements: [Int: [Placement]]) {
+                 progress: (Int, Int) -> Void) throws -> (assets: [DocumentAsset], placements: [Int: [Placement]], truncatedPages: [Int]) {
         let fileManager = FileManager.default
         try fileManager.createDirectory(at: assetsDirectory, withIntermediateDirectories: true)
         // CGPDF has no unlock API: content streams of an encrypted PDF stay unreadable even with the
         // password (PDFKit decrypted its own copy). The caller turns this into a warning.
         guard let document = CGPDFDocument(url as CFURL), !document.isEncrypted else {
-            return ([], [:])
+            return ([], [:], [])
         }
 
         var assetIndexByHash: [String: Int] = [:]
         var allAssets: [DocumentAsset] = []
         var placements: [Int: [Placement]] = [:]
+        var truncatedPages: [Int] = []
         for index in 0..<pageCount {
             try Task.checkCancellation()
             progress(index, pageCount)
             autoreleasepool {
                 guard let page = document.page(at: index + 1) else { return }
                 let scan = PageScanner.scan(page: page)
+                if scan.truncated { truncatedPages.append(index + 1) }
                 guard !scan.images.isEmpty || !scan.vectorBoxes.isEmpty else { return }
                 guard let kitPage = pageAt(index) else { return }
                 let geometry = PageGeometry(rotation: Int(page.rotationAngle), mediaBox: page.getBoxRect(.mediaBox))
                 let pageBounds = kitPage.bounds(for: .mediaBox)
                 var figures: [(rect: CGRect, source: FigureSource)] = []
 
-                for (rect, image) in scan.images {
-                    let placed = geometry.toPageSpace(rect)
-                    guard placed.width > 0.5, placed.height > 0.5,
-                          qualifiesAsFigure(image, placement: placed, pageBounds: pageBounds) else { continue }
-                    figures.append((placed, .raster(image)))
+                // A full-page placement is the scan or the background; leaving it out of the grouping keeps
+                // it from joining every figure drawn on top of it.
+                let placed = scan.images.map { (rect: geometry.toPageSpace($0.rect), image: $0.image) }.filter { placement in
+                    placement.rect.width > 0.5 && placement.rect.height > 0.5
+                        && placement.rect.area / max(pageBounds.area, 1) < Self.fullPageAreaShare
+                }
+                for group in Self.tiledGroups(placed.map(\.rect)) {
+                    if group.count == 1, let only = group.first {
+                        guard qualifiesAsFigure(placed[only].image, placement: placed[only].rect, pageBounds: pageBounds),
+                              !Self.liesUnderProse(placed[only].rect, lines: lines[index]) else { continue }
+                        figures.append((placed[only].rect, .raster(placed[only].image)))
+                        continue
+                    }
+                    let region = group.reduce(CGRect.null) { $0.union(placed[$1].rect) }
+                    let points = (short: min(region.width, region.height), long: max(region.width, region.height))
+                    let share = region.area / max(pageBounds.area, 1)
+                    guard share >= Self.decorationAreaShare, share < Self.fullPageAreaShare, points.short >= 8,
+                          Double(points.long / points.short) <= Self.maximumAspect,
+                          !Self.liesUnderProse(region, lines: lines[index]) else { continue }
+                    // Same slices at the same offsets elsewhere: the same picture.
+                    let signature = group.map { member in
+                        "\(placed[member].image.contentHash)@\(Int(placed[member].rect.minX - region.minX)),\(Int(placed[member].rect.minY - region.minY))"
+                    }.sorted().joined(separator: "|")
+                    let resolution = group.map { member in
+                        max(CGFloat(placed[member].image.width) / max(placed[member].rect.width, 1),
+                            CGFloat(placed[member].image.height) / max(placed[member].rect.height, 1))
+                    }.max() ?? 2
+                    figures.append((region, .tiled(hash: DocumentPackage.sha256(Data(signature.utf8)), scale: min(8, max(2, resolution)))))
                 }
                 if !tabular(index) {
                     for region in Self.figureRegions(boxes: scan.vectorBoxes.map(geometry.toPageSpace), page: kitPage, lines: lines[index]) {
@@ -106,6 +136,19 @@ struct PDFAssetExtractor {
                 var pagePlacements: [Placement] = []
                 for figure in figures {
                     switch figure.source {
+                    case .tiled(let hash, let scale):
+                        if let existing = assetIndexByHash[hash] {
+                            if !allAssets[existing].pages.contains(index + 1) { allAssets[existing].pages.append(index + 1) }
+                            pagePlacements.append(Placement(rect: figure.rect, file: allAssets[existing].file, page: index + 1))
+                            continue
+                        }
+                        let name = figureName(page: index + 1, figure: named + 1)
+                        named += 1
+                        guard let asset = write(region: figure.rect, page: kitPage, pageNumber: index + 1, name: name,
+                                                scale: Self.capScale(scale, rect: figure.rect), kind: .raster) else { continue }
+                        assetIndexByHash[hash] = allAssets.count
+                        allAssets.append(asset)
+                        pagePlacements.append(Placement(rect: figure.rect, file: asset.file, page: index + 1))
                     case .raster(let image):
                         if let existing = assetIndexByHash[image.contentHash] {
                             // Same bytes elsewhere in the document: one file, every placement references it.
@@ -131,20 +174,47 @@ struct PDFAssetExtractor {
             }
         }
 
-        // Assets placed on a large share of pages are running decoration: keep the file, drop the
-        // per-page references so a 300-page manual doesn't carry 300 identical lines.
+        // Assets placed on a large share of pages are usually running decoration (a logo, a section
+        // tab). The page-count test can't tell that from a diagram the document repeats, so the first
+        // placement keeps its reference and the file stays; only the repeats are dropped, sparing a
+        // 300-page manual 300 identical lines.
         let decorationThreshold = max(4, Double(pageCount) * Self.runningDecorationPageShare)
         for asset in allAssets where Double(asset.pages.count) > decorationThreshold {
-            for page in asset.pages { placements[page - 1]?.removeAll { $0.file == asset.file } }
+            for page in asset.pages.dropFirst() { placements[page - 1]?.removeAll { $0.file == asset.file } }
         }
         var pruned: [Int: [Placement]] = [:]
         for (page, list) in placements where !list.isEmpty { pruned[page] = list }
-        return (allAssets.sorted { $0.file < $1.file }, pruned)
+        return (allAssets.sorted { $0.file < $1.file }, pruned, truncatedPages)
     }
 
     private enum FigureSource {
         case raster(EmbeddedImage)
+        /// Several images laid edge to edge: one picture the producer cut into strips or tiles.
+        case tiled(hash: String, scale: CGFloat)
         case vector
+    }
+
+    /// Groups placements that abut or overlap by less than half (strips or tiles of one picture);
+    /// everything else stays a group of one. A photo on a panel overlaps it, so it stays separate.
+    static func tiledGroups(_ rects: [CGRect]) -> [[Int]] {
+        var parent = Array(rects.indices)
+        func find(_ index: Int) -> Int {
+            var root = index
+            while parent[root] != root {
+                parent[root] = parent[parent[root]]
+                root = parent[root]
+            }
+            return root
+        }
+        for a in rects.indices {
+            for b in (a + 1)..<rects.count {
+                let touching = rects[a].insetBy(dx: -1.5, dy: -1.5).intersects(rects[b])
+                let overlap = rects[a].intersection(rects[b])
+                let covered = overlap.isNull ? 0 : overlap.area / max(min(rects[a].area, rects[b].area), 1)
+                if touching && covered < 0.5 { parent[find(a)] = find(b) }
+            }
+        }
+        return Dictionary(grouping: rects.indices, by: find).values.map { $0.sorted() }.sorted { $0[0] < $1[0] }
     }
 
     private func figureName(page: Int, figure: Int) -> String {
@@ -156,6 +226,8 @@ struct PDFAssetExtractor {
     /// text or OCR covers it).
     private func qualifiesAsFigure(_ image: EmbeddedImage, placement: CGRect, pageBounds: CGRect) -> Bool {
         guard image.width * image.height >= Self.minimumPixels else { return false }
+        let short = min(image.width, image.height), long = max(image.width, image.height)
+        guard short >= Self.minimumShortSide, Double(long) / Double(short) <= Self.maximumAspect else { return false }
         let share = placement.area / max(pageBounds.area, 1)
         if share >= Self.fullPageAreaShare { return false }
         if share < Self.decorationAreaShare && max(image.width, image.height) < 100 { return false }
@@ -170,6 +242,10 @@ struct PDFAssetExtractor {
     private func write(image: EmbeddedImage, rect: CGRect, page: PDFPage, pageNumber: Int, name: String) -> DocumentAsset? {
         if image.jpegPassthrough {
             let data = image.data
+            if let source = CGImageSourceCreateWithData(data as CFData, nil),
+               let preview = CGImageSourceCreateThumbnailAtIndex(source, 0, [kCGImageSourceCreateThumbnailFromImageAlways: true,
+                                                                             kCGImageSourceThumbnailMaxPixelSize: 256] as CFDictionary),
+               Self.isBlank(preview) { return nil }
             do { try data.write(to: assetsDirectory.appending(path: "\(name).jpg")) } catch { return nil }
             return DocumentAsset(file: "assets/\(name).jpg", kind: .raster, page: pageNumber, pages: [pageNumber],
                                  width: image.width, height: image.height, bytes: data.count, sha256: image.contentHash)
@@ -184,7 +260,7 @@ struct PDFAssetExtractor {
     }
 
     private func write(region: CGRect, page: PDFPage, pageNumber: Int, name: String, scale: CGFloat, kind: DocumentAsset.Kind) -> DocumentAsset? {
-        guard let rendered = Self.renderRegion(region, of: page, at: scale),
+        guard let rendered = Self.renderRegion(region, of: page, at: scale), !Self.isBlank(rendered),
               let png = Self.encodePNG(rendered) else { return nil }
         do { try png.write(to: assetsDirectory.appending(path: "\(name).png")) } catch { return nil }
         return DocumentAsset(file: "assets/\(name).png", kind: kind, page: pageNumber, pages: [pageNumber],
@@ -211,6 +287,33 @@ struct PDFAssetExtractor {
         return context.makeImage()
     }
 
+    /// Nothing to look at: one flat colour (a spacer, a filled box), or nothing darker than near-white
+    /// (paper texture, a faint tint strip). Judged on a 128×128 reduction with high-quality filtering,
+    /// where a 1-pixel line on a 1,200-pixel drawing still reads around 220–228.
+    static func isBlank(_ image: CGImage) -> Bool {
+        let side = 128
+        var pixels = [UInt8](repeating: 0, count: side * side * 4)
+        let drawn = pixels.withUnsafeMutableBytes { buffer -> Bool in
+            guard let context = CGContext(data: buffer.baseAddress, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side * 4,
+                                          space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return false }
+            context.setFillColor(CGColor(gray: 1, alpha: 1))
+            context.fill(CGRect(x: 0, y: 0, width: side, height: side))
+            context.interpolationQuality = .high
+            context.draw(image, in: CGRect(x: 0, y: 0, width: side, height: side))
+            return true
+        }
+        guard drawn else { return false }
+        var low = [UInt8](repeating: 255, count: 3), high = [UInt8](repeating: 0, count: 3)
+        for offset in stride(from: 0, to: pixels.count, by: 4) {
+            for channel in 0..<3 {
+                low[channel] = min(low[channel], pixels[offset + channel])
+                high[channel] = max(high[channel], pixels[offset + channel])
+            }
+        }
+        let flat = (0..<3).allSatisfy { high[$0] - low[$0] <= 6 }
+        return flat || low.allSatisfy { $0 >= 236 }
+    }
+
     static func encodePNG(_ image: CGImage) -> Data? {
         let data = NSMutableData()
         guard let destination = CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil) else { return nil }
@@ -220,6 +323,15 @@ struct PDFAssetExtractor {
     }
 
     // MARK: Vector figure regions
+
+    /// Two or more paragraph-length lines mostly inside `region`: a coloured panel, sidebar or page
+    /// background behind prose, which the Markdown already carries as text. Short label text inside
+    /// a diagram doesn't count.
+    static func liesUnderProse(_ region: CGRect, lines: [PDFExtractor.Line]) -> Bool {
+        lines.lazy.filter { line in
+            line.text.count >= 90 && line.rect.intersection(region).area > line.rect.area * 0.5
+        }.prefix(2).count == 2
+    }
 
     /// Clusters the page's vector drawing bounds into figure regions: connected boxes that together
     /// cover a meaningful part of the page, without paragraph text inside (that's a panel behind
@@ -266,13 +378,9 @@ struct PDFAssetExtractor {
             .map(\.value)
             .filter { cluster in
                 let share = cluster.area / bounds.area
-                guard share >= Self.vectorMinimumAreaShare, share <= Self.vectorMaximumAreaShare else { return false }
-                // Two or more paragraph-length lines mostly inside the cluster: coloured panel or
-                // sidebar behind prose. Short label text inside a diagram doesn't count.
-                let prose = lines.filter { line in
-                    line.text.count >= 90 && line.rect.intersection(cluster).area > line.rect.area * 0.5
-                }
-                return prose.count < 2
+                let short = min(cluster.width, cluster.height), long = max(cluster.width, cluster.height)
+                return share >= Self.vectorMinimumAreaShare && share <= Self.vectorMaximumAreaShare
+                    && Double(long / max(short, 1)) <= Self.maximumAspect && !liesUnderProse(cluster, lines: lines)
             }
             .sorted { $0.area > $1.area }
             .prefix(Self.maximumVectorRegionsPerPage)
@@ -323,6 +431,8 @@ enum PageScanner {
         var images: [(rect: CGRect, image: EmbeddedImage)] = []
         /// Bounding boxes of painted paths and shadings, in unrotated user space.
         var vectorBoxes: [CGRect] = []
+        /// The page hit the shim's scan budget; the lists above are incomplete.
+        var truncated = false
     }
 
     static func scan(page: CGPDFPage) -> Result {
@@ -330,13 +440,18 @@ enum PageScanner {
         nokren_scan_pdf_page(page, &scan)
         defer { nokren_scan_free(&scan) }
         var images: [(CGRect, EmbeddedImage)] = []
+        // The shim stores a stream drawn again once; its placements share the blob offset.
+        var byOffset: [Int: EmbeddedImage] = [:]
         for index in 0..<Int(scan.image_count) {
             let placement = scan.images[index]
             guard let blob = scan.blob else { continue }
-            let data = Data(bytes: blob + Int(placement.data_offset), count: Int(placement.data_length))
-            let image = EmbeddedImage(width: Int(placement.pixel_width), height: Int(placement.pixel_height),
-                                      jpegPassthrough: placement.jpeg_passthrough != 0,
-                                      contentHash: DocumentPackage.sha256(data), data: data)
+            let image = byOffset[placement.data_offset] ?? {
+                let data = Data(bytes: blob + Int(placement.data_offset), count: Int(placement.data_length))
+                return EmbeddedImage(width: Int(placement.pixel_width), height: Int(placement.pixel_height),
+                                     jpegPassthrough: placement.jpeg_passthrough != 0,
+                                     contentHash: DocumentPackage.sha256(data), data: data)
+            }()
+            byOffset[placement.data_offset] = image
             images.append((CGRect(x: placement.x, y: placement.y, width: placement.width, height: placement.height), image))
         }
         var boxes: [CGRect] = []
@@ -344,6 +459,6 @@ enum PageScanner {
             let box = scan.boxes[index]
             boxes.append(CGRect(x: box.x, y: box.y, width: box.width, height: box.height))
         }
-        return Result(images: images, vectorBoxes: boxes)
+        return Result(images: images, vectorBoxes: boxes, truncated: scan.truncated != 0)
     }
 }

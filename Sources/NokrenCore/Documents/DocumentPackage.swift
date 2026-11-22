@@ -95,7 +95,7 @@ public struct DocumentPackage: Sendable {
 
     public static let engineName = "nokren-documents"
     /// Bump when output for the same input changes; it is part of the cache key.
-    public static let engineVersion = "2"
+    public static let engineVersion = "3"
 
     // MARK: Rendering
 
