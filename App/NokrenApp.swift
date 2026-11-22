@@ -18,6 +18,7 @@ struct NokrenApp: App {
         }
         .windowResizability(.contentMinSize)
         .defaultSize(width: 1080, height: 680)
+        .defaultLaunchBehavior(AppDelegate.launchedInBackground ? .suppressed : .automatic)
         .commands {
             CommandGroup(after: .newItem) {
                 Button("Add Link…", action: model.addLink)

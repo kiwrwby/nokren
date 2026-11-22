@@ -16,6 +16,16 @@ targets:
     dependencies:
       - package: NokrenKit
         product: NokrenCore
+      - package: NokrenKit
+        product: NokrenBridge
+      # The browser extension's native messaging host, in Contents/Helpers (see App/Bridge).
+      - target: NokrenBrowserHost
+        embed: true
+        # Keeps the helper's own signature (and its identifier); the app's signature seals it.
+        codeSign: false
+        copy:
+          destination: wrapper
+          subpath: Contents/Helpers
     info:
       path: App/Info.plist
       properties:
@@ -67,3 +77,22 @@ targets:
         # Used only when the user picks "Multicolor"; otherwise macOS applies their own accent color.
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+  NokrenBrowserHost:
+    type: tool
+    platform: macOS
+    sources:
+      - Sources/nokren-browser-host
+    dependencies:
+      - package: NokrenKit
+        product: NokrenBridge
+    settings:
+      base:
+        PRODUCT_NAME: nokren-browser-host
+        PRODUCT_BUNDLE_IDENTIFIER: app.nokren.browser-host
+        # A tool has no Info.plist to take its signing identifier from; the app's team requirement names this one.
+        OTHER_CODE_SIGN_FLAGS: "--identifier app.nokren.browser-host"
+        SWIFT_VERSION: "6.0"
+        ENABLE_HARDENED_RUNTIME: YES
+        CODE_SIGN_IDENTITY: "-"
+        CODE_SIGN_STYLE: Manual
+        DEVELOPMENT_TEAM: ""

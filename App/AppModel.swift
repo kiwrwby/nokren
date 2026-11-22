@@ -263,6 +263,16 @@ final class AppModel {
         return images.count
     }
 
+    /// Why the browser bridge isn't serving, for Settings; nil when it is.
+    var browserBridgeError: String? { (NSApp.delegate as? AppDelegate)?.browserBridge.startError }
+
+    /// Browser extension jobs: saved settings, reported through a notification like Finder Services.
+    func enqueueFromBrowser(_ spec: JobSpec) -> Job {
+        let job = queue.enqueue(spec)
+        markBackground(job)
+        return job
+    }
+
     private func markBackground(_ job: Job) {
         backgroundJobs.insert(job.id)
         Notifier.requestAuthorizationIfNeeded()
