@@ -124,12 +124,12 @@ async function main() {
     discover.result?.supportedVersions?.join(", "));
   const wrongVersion = await modern.request("tools/list", { _meta: { ...META, "io.modelcontextprotocol/protocolVersion": "1999-01-01" } });
   const list = await modern.request("tools/list");
-  record("modern tools/list", list.result?.tools?.length === 11, list.result?.tools?.map((t) => t.name).join(" "));
+  record("modern tools/list", list.result?.tools?.length === 12, list.result?.tools?.map((t) => t.name).join(" "));
 
   const legacy = new Client({ modern: false });
   const init = await legacy.initialize("2025-06-18");
   const legacyList = await legacy.request("tools/list");
-  record("legacy initialize + tools/list", init.result?.protocolVersion === "2025-06-18" && legacyList.result?.tools?.length === 11 && !legacyList.result.resultType);
+  record("legacy initialize + tools/list", init.result?.protocolVersion === "2025-06-18" && legacyList.result?.tools?.length === 12 && !legacyList.result.resultType);
   const capabilities = await legacy.call("nokren_capabilities", {});
   record("capabilities", capabilities.structuredContent?.roots?.[0] === root, JSON.stringify(capabilities.structuredContent?.dependencies));
   await legacy.close();
@@ -161,6 +161,10 @@ async function main() {
     const transcript = await modern.waitForJob(await modern.call("nokren_transcribe", { path: "speech.aiff", model, language: "en", formats: ["txt"], output_dir: "out" }), 600);
     const text = transcript.outputs ? fs.readFileSync(transcript.outputs[0], "utf8") : "";
     record(`transcribe (${model})`, /9[.:]30/.test(text) && /room 4|room four/i.test(text) && transcript.text === text, text.trim() || transcript.error);
+    const read = transcript.job_id && (await modern.call("nokren_read_output", { job_id: transcript.job_id, max_chars: 10 }));
+    const header = read && JSON.parse(read.content[0].text);
+    record("read output in pages", read && !read.isError && read.content[1].text === text.slice(0, 10) && header.next_offset === 10 && header.total_characters === [...text].length,
+      read?.content?.[0]?.text);
   } else {
     record("transcribe", null, "no small or base model downloaded");
   }

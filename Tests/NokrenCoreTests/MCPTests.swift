@@ -434,6 +434,69 @@ struct NokrenToolsTests {
         tree.remove()
     }
 
+    /// A transcript of a few hours: the status carries a preview, the job list none, and nokren_read_output
+    /// pages through the rest without cutting a letter.
+    @Test func longTranscriptsArePreviewedAndReadInPages() async throws {
+        let transcript = String(repeating: "Привет, мир — это тест 🙂 transcript line.\n", count: 3_000)
+        let writer = NokrenTools(policy: try AccessPolicy(roots: [tree.root], home: tree.home),
+                                 documentCache: tree.base.appending(path: "cache", directoryHint: .isDirectory),
+                                 runner: { spec, _ in
+                                     guard case .transcribe(let request) = spec else { throw CancellationError() }
+                                     try FileManager.default.createDirectory(at: request.destinationDirectory, withIntermediateDirectories: true)
+                                     let txt = request.destinationDirectory.appending(path: "talk.txt")
+                                     try Data(transcript.utf8).write(to: txt)
+                                     return JobOutcome(outputs: [txt, request.destinationDirectory.appending(path: "talk.srt")])
+                                 })
+        try Data("x".utf8).write(to: URL(filePath: tree.root + "/talk.m4a"))
+        let started = await writer.call("nokren_transcribe", arguments: ["path": "talk.m4a", "allow_model_download": true, "output_dir": "out", "wait_seconds": 5])!
+        let status = try #require(started.structuredContent, "\(text(started))")
+        #expect(status["state"] == "succeeded", "\(text(started))")
+        let preview = try #require(status["text"]?.stringValue)
+        #expect(preview.count == NokrenTools.transcriptPreviewCharacters && transcript.hasPrefix(preview))
+        #expect(status["text_truncated"] == true)
+        #expect(status["text_bytes"] == .int(Int64(transcript.utf8.count)))
+        let id = try #require(status["job_id"]?.stringValue)
+
+        let list = await writer.call("nokren_job_status", arguments: [:])!
+        #expect(!String(decoding: (list.structuredContent ?? .null).line(), as: UTF8.self).contains("Привет"), "the job list carries no transcript")
+
+        var assembled = ""
+        var offset: JSONValue = .int(0)
+        var calls = 0
+        while calls < 20 {
+            calls += 1
+            let page = await writer.call("nokren_read_output", arguments: ["job_id": .string(id), "offset": offset, "max_chars": 40_000])!
+            #expect(!page.isError, "\(text(page))")
+            assembled += page.content.last?["text"]?.stringValue ?? ""
+            let header = try JSONDecoder().decode([String: JSONValue].self, from: Data((page.content.first?["text"]?.stringValue ?? "{}").utf8))
+            guard let next = header["next_offset"] else { break }
+            offset = next
+        }
+        #expect(assembled == transcript, "pages reassemble the file exactly (\(calls) calls)")
+
+        let other = await writer.call("nokren_read_output", arguments: ["job_id": .string(id), "file": "../../etc/passwd"])!
+        #expect(other.isError && text(other).contains("isn't a text output"))
+        let missing = await writer.call("nokren_read_output", arguments: ["job_id": "00000000-0000-0000-0000-000000000000"])!
+        #expect(missing.isError)
+        await writer.shutdown()
+        tree.remove()
+    }
+
+    @Test func failedJobLogsAreBounded() async throws {
+        let noisy = NokrenTools(policy: try AccessPolicy(roots: [tree.root], home: tree.home),
+                                documentCache: tree.base.appending(path: "cache", directoryHint: .isDirectory),
+                                runner: { _, _ in
+                                    throw TranscriptionError.engineFailed(String(repeating: "n", count: 10_000),
+                                                                          log: Array(repeating: String(repeating: "l", count: 5_000), count: 100))
+                                })
+        let result = await noisy.call("nokren_convert_image", arguments: ["path": "one.png", "wait_seconds": 5])!
+        let line = String(decoding: (result.structuredContent ?? .null).line(), as: UTF8.self)
+        #expect(result.structuredContent?["state"] == "failed", "\(line.prefix(300))")
+        #expect(line.utf8.count < 20 * NokrenTools.maxLogLineCharacters + NokrenTools.maxErrorCharacters + 2_000)
+        await noisy.shutdown()
+        tree.remove()
+    }
+
     @Test func documentSectionsAndReadsCiteRealPages() async throws {
         let pdf = URL(filePath: tree.root + "/manual.pdf")
         let text = NSMutableAttributedString()

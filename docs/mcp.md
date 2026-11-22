@@ -13,6 +13,8 @@ Hand-written JSON-RPC over newline-delimited stdio, no dependency. The official 
 | Modern | `2026-07-28` | Every request carries `_meta["io.modelcontextprotocol/protocolVersion"]` and `…/clientCapabilities`. Results carry `resultType: "complete"` and `_meta["io.modelcontextprotocol/serverInfo"]`. `server/discover` lists versions, capabilities and instructions. |
 | Legacy | `2025-11-25`, `2025-06-18`, `2025-03-26` | `initialize` (the client's version if listed, otherwise `2025-11-25`), then requests without `_meta` for the rest of the process. |
 
+Live runs on 2026-11-23, each with a temporary root and configuration passed on the command line (no personal config changed): Claude Code 2.1.316 (`--mcp-config --strict-mcp-config`), Codex CLI 0.166 (`codex exec -s workspace-write -c mcp_servers.nokren…`) and OpenCode 1.19.5 (`OPENCODE_CONFIG`, model `opencode/deepseek-v4.1-flash-free`, as the configured provider had no balance) each called `nokren_capabilities` and converted a HEIC to a correct 256×192 WebP. Under Codex `workspace-write` the server reported `transcription_available: true`: Codex starts MCP servers outside its command sandbox, so the IOSurface limits apply to `nokren` run from Codex's shell, not to its MCP tools.
+
 Observed on 2026-11-23 with a logging stub: Claude Code 2.1.316 sends `server/discover` with `2026-07-28` first and falls back to `initialize` `2025-11-25` when that gets no answer; Codex CLI 0.166 sends only `initialize` `2025-06-18`; OpenCode 1.19.5 only `initialize` `2025-11-25`.
 
 - Methods: `server/discover` (modern), `initialize` (legacy), `ping`, `tools/list`, `tools/call`. Anything else is `-32601`. No resources, prompts, subscriptions, logging or tasks extension.
@@ -32,11 +34,12 @@ Observed on 2026-11-23 with a logging stub: Claude Code 2.1.316 sends `server/di
 | `nokren_download_media` | `JobSpec.download`, confined like browser links, one item per call (`--playlist-items 1:1`: `--no-playlist` alone still fetches every entry of a link that is only a playlist) | job |
 | `nokren_convert_image` | `JobSpec.convertImage` | job |
 | `nokren_convert_media` | `JobSpec.convertMedia`, `target` audio or video | job |
-| `nokren_transcribe` | `JobSpec.transcribe`; a missing model only with `allow_model_download`. The finished status carries the `.txt` text (up to 64 KB), since a client limited to these tools can't open files | job |
+| `nokren_transcribe` | `JobSpec.transcribe`; a missing model only with `allow_model_download`. The finished status carries the first 4,000 characters of the `.txt` (`text`, `text_bytes`, `text_truncated`, `text_next_offset`), since a client limited to these tools can't open files | job |
 | `nokren_convert_document` | `JobSpec.convertDocument`, preset fast/balanced/agent | job |
 | `nokren_document_sections` | Agent package from the cache (built on first use): pages, warnings, tokens, chunks and sections, 200 chunks per page | ready, or `status: preparing` |
 | `nokren_document_read` | `DocumentReader` on a chunk, section or page range, up to 20,000 estimated tokens | Markdown, or `preparing` |
-| `nokren_job_status` | One job, or the latest 50 | immediately or after `wait_seconds` |
+| `nokren_job_status` | One job, or the latest 50 (the list carries no transcript text) | immediately or after `wait_seconds` |
+| `nokren_read_output` | A txt/srt/vtt/json/md output of a succeeded job of this server process, by character offset, up to 40,000 characters (default 16,000), files up to 64 MB | JSON header (`total_characters`, `next_offset`) and the text as two blocks |
 | `nokren_cancel_job` | `JobQueue.cancel` | immediately |
 
 Each tool's `inputSchema` has `additionalProperties: false`, and the server checks arguments against it (types, enums, ranges, lengths, required keys) before anything runs. Results are `structuredContent` plus the same JSON as text; `nokren_document_read` returns a JSON header and the Markdown as two text blocks instead, so the Markdown isn't sent twice. Annotations mark the read-only tools and the one open-world tool (download); clients may use them for approval prompts and must not trust them.
@@ -69,7 +72,8 @@ The process that launches the server chooses the roots; the requests that follow
 - Client termination: when stdin closes, or on SIGINT/SIGTERM, the server stops accepting work, cancels every open request, every job and every package build, waits for the jobs' processes to exit and the builds to remove their staging folders (ProcessRunner: SIGINT, then SIGKILL of the tree after 5 s), and exits 0; after 15 s it exits 1 regardless. Unfinished jobs are lost and leave no partial files; finished outputs stay. A SIGKILL can't be handled: running ffmpeg/yt-dlp children may then outlive the server and leave a hidden `.nokren-*` temp file.
 - Idle: one thread blocked in read(2) on stdin; no timers. Measured (debug build, 2026-11-23): 9.8 MB resident, 0.02 s CPU in the first 12 s, 3 threads; it exits at once when stdin closes.
 - A client that stops reading stdout blocks the server's writes once the pipe is full; shutdown then runs into the 15 s limit and exits 1.
-- `error` and `log_tail` of a failed job are ffmpeg's or yt-dlp's own output and can name folders outside the roots (the download staging folder, the document cache).
+- `error` and `log_tail` of a failed job are ffmpeg's or yt-dlp's own output and can name folders outside the roots (the download staging folder, the document cache). `error` is cut at 2,000 characters and each of the 20 log lines at 500.
+- Response sizes: a finished transcription used to carry up to 64 KB of text in every status, and the job list carried it for each of up to 50 jobs (about 3 MB at once). Now a status holds at most a 4,000-character preview read from the head of the file, the list none, and the rest comes through `nokren_read_output` in pages that split only between whole characters. `nokren_read_output` reads only files listed in a succeeded job's outputs: a general reader of files in the roots would let a prompt-injected call read secrets and pass them to `nokren_download_media` in a URL.
 
 ## Clients
 
@@ -93,5 +97,5 @@ Pass `--root` explicitly: the folder a client starts servers in is the client's 
 
 ## Tests
 
-- `MCPTests.swift`: protocol eras, version errors, malformed input, cancellation without a response; the access policy (links out of a root, `..`, protected folders under a home root, folder creation); jobs with a gated runner (wake on completion, cancel, a cancelled start call, the job limit, argument validation, model download consent, PDF sections and reads).
-- `scripts/mcp-e2e/run.mjs`: an independent client (no SDK) against the real binary in a temporary root: both eras, every tool on real files with outputs checked by sips/ffprobe, collisions, missing input, bad URL, paths outside the root, concurrent jobs, cancelling a long conversion, the client closing stdin mid-job, SIGTERM mid-job, the CLI's own SIGTERM handling; `--network` adds a YouTube download.
+- `MCPTests.swift`: protocol eras, version errors, malformed input, cancellation without a response; the access policy (links out of a root, `..`, protected folders under a home root, folder creation); jobs with a gated runner (wake on completion, cancel, a cancelled start call, the job limit, argument validation, model download consent and the download limit, transcript previews and paged reads that reassemble the file, bounded failure logs, PDF sections and reads).
+- `scripts/mcp-e2e/run.mjs`: an independent client (no SDK) against the real binary in a temporary root: both eras, every tool on real files with outputs checked by sips/ffprobe, a paged read of the transcript, collisions, missing input, bad URL, paths outside the root, concurrent jobs, cancelling a long conversion, the client closing stdin mid-job, SIGTERM mid-job, the CLI's own SIGTERM handling; `--network` adds a YouTube download.
