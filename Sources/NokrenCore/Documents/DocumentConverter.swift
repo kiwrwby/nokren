@@ -8,13 +8,14 @@ public struct DocumentConverter: Sendable {
     /// `~/Library/Caches/Nokren/documents/<key>/`, one complete package per key.
     public var cacheDirectory: URL
 
-    public init(cacheDirectory: URL = URL.cachesDirectory.appending(path: "Nokren/documents", directoryHint: .isDirectory)) {
+    public init(cacheDirectory: URL = DocumentCache.defaultDirectory) {
         self.cacheDirectory = cacheDirectory
     }
 
     public func run(_ request: DocumentConversionRequest, password: String? = nil,
                     progress: @escaping @Sendable (JobProgress) -> Void) async throws -> JobOutcome {
-        let package = try await package(for: request.source, options: request.options, password: password, progress: progress)
+        // `cached.lease` is held until the return below: the copies read the package.
+        let cached = try await packageWithLease(for: request.source, options: request.options, password: password, progress: progress)
         try Task.checkCancellation()
         progress(JobProgress(fraction: 0.98, phase: "Saving"))
         let fileManager = FileManager.default
@@ -25,7 +26,7 @@ public struct DocumentConverter: Sendable {
             try fileManager.createDirectory(at: destination, withIntermediateDirectories: true)
             if request.options.preset == .agent {
                 let temporary = OutputFile.temporaryURL(in: destination, fileExtension: "")
-                try fileManager.copyItem(at: package, to: temporary)
+                try fileManager.copyItem(at: cached.package, to: temporary)
                 do {
                     output = try OutputFile.commit(temporary, directory: destination, baseName: "\(base) Markdown", fileExtension: "")
                 } catch {
@@ -34,7 +35,7 @@ public struct DocumentConverter: Sendable {
                 }
             } else {
                 let temporary = OutputFile.temporaryURL(in: destination, fileExtension: "md")
-                try fileManager.copyItem(at: package.appending(path: "document.md"), to: temporary)
+                try fileManager.copyItem(at: cached.package.appending(path: "document.md"), to: temporary)
                 do {
                     output = try OutputFile.commit(temporary, directory: destination, baseName: base, fileExtension: "md")
                 } catch {
@@ -45,15 +46,31 @@ public struct DocumentConverter: Sendable {
         } catch {
             throw DocumentError.destinationUnavailable(destination.path)
         }
-        let index = try Self.index(in: package)
-        return JobOutcome(outputs: [output], inputBytes: index.source.bytes,
-                          outputBytes: OutputFile.size(of: package.appending(path: "document.md")),
-                          notes: Self.notes(index))
+        let index = try Self.index(in: cached.package)
+        return withExtendedLifetime(cached.lease) {
+            JobOutcome(outputs: [output], inputBytes: index.source.bytes,
+                       outputBytes: OutputFile.size(of: cached.package.appending(path: "document.md")),
+                       notes: Self.notes(index))
+        }
     }
 
-    /// The cached package for this source and options, converting first when there is none.
+    /// The cached package for this source and options, converting first when there is none. Use
+    /// `packageWithLease` when reading the package's files afterwards: without the lease, cleanup in
+    /// another process may remove the package at any moment.
     public func package(for source: URL, options: DocumentOptions, password: String? = nil,
                         progress: @escaping @Sendable (JobProgress) -> Void) async throws -> URL {
+        try await packageWithLease(for: source, options: options, password: password, progress: progress).package
+    }
+
+    /// A package plus the shared lease that keeps cache cleanup (in any process) away from it. Hold
+    /// `lease` for as long as the package's files are read.
+    public struct CachedPackage {
+        public let package: URL
+        public let lease: DocumentCache.Lease
+    }
+
+    public func packageWithLease(for source: URL, options: DocumentOptions, password: String? = nil,
+                                 progress: @escaping @Sendable (JobProgress) -> Void) async throws -> CachedPackage {
         let name = source.lastPathComponent
         progress(JobProgress(phase: "Hashing"))
         let hash: String
@@ -65,15 +82,37 @@ public struct DocumentConverter: Sendable {
         let key = Self.cacheKey(sourceHash: hash, name: name, options: options)
         let target = cacheDirectory.appending(path: key, directoryHint: .isDirectory)
         let fileManager = FileManager.default
+        // The lease comes before the existence check and lasts until the caller is done, so a cleanup
+        // running alongside (the app while the CLI converts, or vice versa) can neither remove a package
+        // between the check and the read nor evict one on its way in.
+        guard (try? fileManager.createDirectory(at: cacheDirectory, withIntermediateDirectories: true)) != nil else {
+            throw DocumentError.destinationUnavailable(cacheDirectory.path)
+        }
+        DocumentCache.removeIfDamaged(key, in: cacheDirectory)
+        guard let lease = try await DocumentCache.sharedLease(for: key, in: cacheDirectory) else {
+            throw DocumentError.destinationUnavailable(cacheDirectory.path)
+        }
         if fileManager.fileExists(atPath: target.appending(path: "manifest.json").path) {
-            // The cache holds plaintext; an encrypted PDF must still be unlocked to read it.
-            if let document = PDFDocument(url: source), document.isLocked {
+            // The cache holds plaintext; an encrypted PDF must still be unlocked to read it. A source that
+            // no longer opens can't prove it isn't locked: fail closed.
+            guard let document = PDFDocument(url: source) else { throw DocumentError.unreadable(name) }
+            if document.isLocked {
                 guard let password else { throw DocumentError.passwordRequired(name) }
                 guard document.unlock(withPassword: password) else { throw DocumentError.wrongPassword(name) }
             }
-            return target
+            // The folder's modification time is the least-recently-used marker for cleanup.
+            try? fileManager.setAttributes([.modificationDate: Date()], ofItemAtPath: target.path)
+            return CachedPackage(package: target, lease: lease)
         }
-        removeAbandonedStaging()
+        DocumentCache.removeLeftovers(in: cacheDirectory)
+        // A failed or cancelled build leaves no lock file behind either.
+        var built = false
+        defer {
+            if !built {
+                lease.release()
+                DocumentCache.removeLockIfUnused(key, in: cacheDirectory)
+            }
+        }
 
         // Figures are extracted into a scratch folder (bounded memory on image-heavy PDFs) and copied
         // into the package at write time; the folder goes away whatever the outcome.
@@ -86,7 +125,6 @@ public struct DocumentConverter: Sendable {
         let bytes = OutputFile.size(of: source) ?? 0
         let info = DocumentPackage.Source(name: name, sha256: hash, bytes: bytes, pages: document.pageCount)
         // Built beside the final folder and renamed in one step: a cancelled or crashed run leaves no half package.
-        try fileManager.createDirectory(at: cacheDirectory, withIntermediateDirectories: true)
         let staging = cacheDirectory.appending(path: ".staging-\(UUID().uuidString)", directoryHint: .isDirectory)
         try fileManager.createDirectory(at: staging, withIntermediateDirectories: true)
         defer { try? fileManager.removeItem(at: staging) }
@@ -94,7 +132,8 @@ public struct DocumentConverter: Sendable {
         if rename(staging.path, target.path) != 0, !fileManager.fileExists(atPath: target.appending(path: "manifest.json").path) {
             throw DocumentError.destinationUnavailable(cacheDirectory.path)
         }
-        return target
+        built = true
+        return CachedPackage(package: target, lease: lease)
     }
 
     /// Same bytes, file name, options and engine version → same key, on any machine. The name is part of
@@ -104,16 +143,6 @@ public struct DocumentConverter: Sendable {
         encoder.outputFormatting = .sortedKeys
         let optionsJSON = (try? encoder.encode(options)).map { String(decoding: $0, as: UTF8.self) } ?? ""
         return DocumentPackage.sha256(Data("\(sourceHash)|\(name)|\(optionsJSON)|\(DocumentPackage.engineVersion)".utf8))
-    }
-
-    /// Staging folders of runs that were killed (a cancelled run removes its own). Older than an hour is never live.
-    private func removeAbandonedStaging() {
-        let fileManager = FileManager.default
-        guard let entries = try? fileManager.contentsOfDirectory(at: cacheDirectory, includingPropertiesForKeys: [.contentModificationDateKey]) else { return }
-        for entry in entries where entry.lastPathComponent.hasPrefix(".staging-") {
-            let modified = (try? entry.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
-            if modified < Date(timeIntervalSinceNow: -3600) { try? fileManager.removeItem(at: entry) }
-        }
     }
 
     public static func index(in package: URL) throws -> DocumentPackage.Index {
