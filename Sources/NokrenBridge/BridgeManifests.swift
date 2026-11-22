@@ -52,9 +52,50 @@ public enum BridgeManifests {
         }
     }
 
-    /// Removes Nokren's manifests only; the folders stay (other apps' hosts live there too).
-    public static func uninstall(at locations: [Location] = locations()) {
-        for location in locations { try? FileManager.default.removeItem(at: location.file) }
+    /// Removes manifests that point at `host` or at a helper that no longer exists. Another
+    /// working Nokren copy keeps its registration; the folders stay (other apps' hosts live there).
+    public static func uninstall(host: URL, at locations: [Location] = locations()) {
+        for location in locations where FileManager.default.fileExists(atPath: location.file.path) {
+            let registered = installedHost(at: location)
+            if registered == nil || registered?.standardizedFileURL == host.standardizedFileURL || !isUsable(registered) {
+                try? FileManager.default.removeItem(at: location.file)
+            }
+        }
+    }
+
+    public enum Registration: Equatable, Sendable {
+        case missing
+        case this
+        /// Another Nokren copy's helper, still present.
+        case other(URL)
+        /// Points at a helper that is gone (app moved or deleted).
+        case broken
+    }
+
+    public static func registration(at location: Location, host: URL) -> Registration {
+        guard FileManager.default.fileExists(atPath: location.file.path) else { return .missing }
+        guard let registered = installedHost(at: location), isUsable(registered) else { return .broken }
+        return registered.standardizedFileURL == host.standardizedFileURL ? .this : .other(registered)
+    }
+
+    /// Writes a manifest where none exists or the registered helper is gone, so a rebuilt, updated
+    /// or moved app keeps working without the user doing anything. A working registration of another
+    /// copy is left alone; `install` switches deliberately. Returns the files written.
+    @discardableResult
+    public static func repair(host: URL, at locations: [Location] = locations()) throws -> [URL] {
+        let stale = locations.filter { [.missing, .broken].contains(registration(at: $0, host: host)) }
+        return try install(host: host, at: stale)
+    }
+
+    static func isUsable(_ host: URL?) -> Bool {
+        guard let host else { return false }
+        return FileManager.default.isExecutableFile(atPath: host.path)
+    }
+
+    /// An app started from a quarantined download runs from a randomized read-only copy
+    /// (App Translocation); a manifest pointing there breaks on the next launch.
+    public static func isTranslocated(_ host: URL) -> Bool {
+        host.path.contains("/AppTranslocation/")
     }
 
     /// The host path a manifest points at, if one is installed there.

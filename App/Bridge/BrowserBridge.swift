@@ -40,9 +40,36 @@ final class BrowserBridge {
         receiver.bridge = self
     }
 
+    /// Follows the setting: serving and registered, or stopped with this copy's registration removed.
+    func apply(enabled: Bool) {
+        if enabled {
+            if server == nil { start() }
+            registerIfNeeded()
+        } else {
+            stop()
+            BridgeManifests.uninstall(host: Self.helperURL)
+        }
+    }
+
+    /// Keeps the browsers pointed at a helper that exists: rebuilt, updated or moved copies fix
+    /// themselves at launch. Another working copy's registration is left for "Use This Copy".
+    private func registerIfNeeded() {
+        guard startError == nil else { return }
+        guard !BridgeManifests.isTranslocated(Self.helperURL) else {
+            startError = "Move Nokren to the Applications folder to use the browser extension."
+            return
+        }
+        do {
+            try BridgeManifests.repair(host: Self.helperURL)
+        } catch {
+            startError = "Couldn't register with the browsers: \(error.localizedDescription)"
+        }
+    }
+
     /// Starts listening when the bundled host can be pinned; without a pinnable host nobody could
     /// be authorized, so the bridge stays off (fail closed).
     func start() {
+        startError = nil
         let team = BridgeHostRequirement.ownTeamIdentifier()
         guard let requirement = BridgeHostRequirement.forHost(at: Self.helperURL, identifier: Self.helperIdentifier, teamIdentifier: team) else {
             startError = "The browser helper is missing or its signature is invalid."
@@ -61,6 +88,7 @@ final class BrowserBridge {
     func stop() {
         server?.stop()
         server = nil
+        startError = nil
     }
 
     // MARK: Requests

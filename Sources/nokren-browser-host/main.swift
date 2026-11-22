@@ -21,7 +21,7 @@ case "--install":
         exit(1)
     }
 case "--uninstall":
-    BridgeManifests.uninstall()
+    BridgeManifests.uninstall(host: executable)
     exit(0)
 default:
     break
@@ -66,19 +66,49 @@ guard let socket = connectToApp() else {
     exit(0)
 }
 
+/// Requests sent and replies received, to explain a connection the app closes without answering:
+/// that happens when the running Nokren isn't the copy this helper belongs to (its peer check pins
+/// its own helper).
+final class Relay: @unchecked Sendable {
+    private let lock = NSLock()
+    private var lastRequest = ""
+    private var answered = false
+    func sent(_ frame: Data) { lock.withLock { lastRequest = BridgeRequest.id(in: frame) } }
+    func received() { lock.withLock { answered = true } }
+    /// The unanswered request id, handed out once (both relay threads may hang up).
+    func takeUnanswered() -> String? {
+        lock.withLock {
+            defer { answered = true }
+            return answered ? nil : lastRequest
+        }
+    }
+}
+let relay = Relay()
+
+/// The app hung up. If it never answered, say why instead of leaving the browser with a dead port.
+func hangUp() -> Never {
+    if let id = relay.takeUnanswered() {
+        let message = "The running Nokren didn't accept this browser helper. Quit other copies of Nokren, or in the one you use open Settings → General → Browser Extension and click Use This Copy."
+        _ = BridgeFrame.write(BridgeReply.failure(id, BridgeError(.appUnavailable, message)), to: output)
+    }
+    exit(0)
+}
+
 // App → browser on its own thread; the main thread relays browser → app. Either side closing ends
 // the process, which closes the other.
 Thread.detachNewThread {
     while true {
-        guard let frame = try? BridgeFrame.read(socket, limit: Bridge.maxResponseBytes),
-              BridgeFrame.write(frame, to: output) else { exit(0) }
+        guard let frame = try? BridgeFrame.read(socket, limit: Bridge.maxResponseBytes) else { hangUp() }
+        relay.received()
+        guard BridgeFrame.write(frame, to: output) else { exit(0) }
     }
 }
 
 while true {
     do {
         guard let frame = try BridgeFrame.read(input, limit: Bridge.maxRequestBytes) else { exit(0) }
-        guard BridgeFrame.write(frame, to: socket) else { exit(0) }
+        relay.sent(frame)
+        guard BridgeFrame.write(frame, to: socket) else { hangUp() }
     } catch {
         // The browser's length prefix is past the limit: the stream can't be resynchronised.
         _ = BridgeFrame.write(BridgeReply.failure("", BridgeError(.tooLarge, "The request is too large.")), to: output)

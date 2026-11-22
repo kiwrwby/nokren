@@ -170,7 +170,41 @@ final class BridgeTests {
         let chromium = try #require(object(try Data(contentsOf: locations[1].file)))
         #expect(chromium["allowed_origins"] as? [String] == ["chrome-extension://jhpifcmdlajomioodlgboeipgonbcfel/"])
         #expect(BridgeManifests.installedHost(at: locations[1]) == host)
-        BridgeManifests.uninstall(at: locations)
+        BridgeManifests.uninstall(host: host, at: locations)
         #expect(!FileManager.default.fileExists(atPath: locations[0].file.path))
+    }
+
+    @Test func registrationRepairsItselfButLeavesAnotherWorkingCopy() throws {
+        let home = folder.appending(path: "home", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: home.appending(path: "Google/Chrome"), withIntermediateDirectories: true)
+        let locations = BridgeManifests.locations(home: home)
+        // Two app copies with real executables, and one that was deleted.
+        func helper(_ name: String) throws -> URL {
+            let url = folder.appending(path: "\(name).app/Contents/Helpers/nokren-browser-host")
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data("#!/bin/sh\n".utf8).write(to: url)
+            try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path)
+            return url
+        }
+        let this = try helper("This"), other = try helper("Other")
+        let deleted = folder.appending(path: "Gone.app/Contents/Helpers/nokren-browser-host")
+
+        #expect(locations.map { BridgeManifests.registration(at: $0, host: this) } == [.missing, .missing])
+        try BridgeManifests.install(host: deleted, at: [locations[0]])
+        try BridgeManifests.install(host: other, at: [locations[1]])
+        #expect(BridgeManifests.registration(at: locations[0], host: this) == .broken)
+        #expect(BridgeManifests.registration(at: locations[1], host: this) == .other(other))
+
+        // Launch repair: the broken one is taken over, the working other copy is not.
+        #expect(try BridgeManifests.repair(host: this, at: locations) == [locations[0].file])
+        #expect(BridgeManifests.registration(at: locations[0], host: this) == .this)
+        #expect(BridgeManifests.registration(at: locations[1], host: this) == .other(other))
+        #expect(try BridgeManifests.repair(host: this, at: locations).isEmpty, "a second launch writes nothing")
+
+        // Turning it off removes this copy's registration only.
+        BridgeManifests.uninstall(host: this, at: locations)
+        #expect(BridgeManifests.registration(at: locations[0], host: this) == .missing)
+        #expect(BridgeManifests.registration(at: locations[1], host: this) == .other(other))
+        #expect(BridgeManifests.isTranslocated(URL(filePath: "/private/var/folders/x/AppTranslocation/ABC/d/Nokren.app/Contents/Helpers/h")))
     }
 }
