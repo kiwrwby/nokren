@@ -98,6 +98,21 @@ struct MCPProtocolTests {
         #expect(result["resultType"] == nil)
     }
 
+    @Test func pingWorksBeforeTheHandshake() async throws {
+        await server.receive(request(1, "ping", modern: false))
+        #expect(await outbox.response(1)?["result"] == [:])
+    }
+
+    @Test func aCancelledIdCanBeReusedAtOnce() async throws {
+        await server.receive(request("x", "tools/call", ["name": "hang"]))
+        try await Task.sleep(for: .milliseconds(50))
+        await server.receive(JSONValue.object(["jsonrpc": "2.0", "method": "notifications/cancelled", "params": ["requestId": "x"]]).line())
+        await server.receive(request("x", "tools/call", ["name": "echo", "arguments": ["b": 2]]))
+        #expect(await outbox.response("x")?["result"]?["structuredContent"] == ["b": 2])
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(outbox.all.filter { $0["id"] == "x" }.count == 1, "the cancelled call sends nothing, not even under the reused id")
+    }
+
     @Test func unknownLegacyVersionGetsTheNewestLegacyOne() async throws {
         await server.receive(request(0, "initialize", ["protocolVersion": "2024-11-05"], modern: false))
         #expect(await outbox.response(0)?["result"]?["protocolVersion"] == "2025-11-25")
@@ -334,6 +349,12 @@ struct NokrenToolsTests {
     }
 
     @Test func argumentsAreValidated() async throws {
+        // ffmpeg would follow these to other files; the names say media, the content doesn't.
+        try Data("x".utf8).write(to: URL(filePath: tree.root + "/clip.mp4"))
+        try Data("x".utf8).write(to: URL(filePath: tree.root + "/doc.pdf"))
+        try Data("#EXTM3U\n#EXT-X-VERSION:3\n".utf8).write(to: URL(filePath: tree.root + "/list.m3u8"))
+        try Data("ffconcat version 1.0\nfile 'escape/secret.txt'\n".utf8).write(to: URL(filePath: tree.root + "/concat.mp4"))
+        try Data("#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1\nx.m3u8\n".utf8).write(to: URL(filePath: tree.root + "/hls.m4a"))
         let cases: [(String, [String: JSONValue], String)] = [
             ("nokren_convert_image", [:], "Missing required argument path"),
             ("nokren_convert_image", ["path": "one.png", "colour": "red"], "Unknown argument colour"),
@@ -342,12 +363,19 @@ struct NokrenToolsTests {
             ("nokren_convert_image", ["path": 5], "path must be a string"),
             ("nokren_convert_image", ["path": "../outside/secret.txt"], "outside the folders"),
             ("nokren_convert_image", ["path": "missing.png"], "doesn't exist"),
-            ("nokren_convert_media", ["path": "one.png", "target": "audio", "format": "mp4"], "Audio format must be"),
+            ("nokren_convert_media", ["path": "clip.mp4", "target": "audio", "format": "mp4"], "Audio format must be"),
             ("nokren_download_media", ["url": "http://127.0.0.1:8080/x"], "Only public http(s) links"),
             ("nokren_download_media", ["url": "file:///etc/passwd"], "Only public http(s) links"),
             ("nokren_download_media", ["url": "https://example.com/v", "output_dir": "../outside"], "outside the folders"),
             ("nokren_clean_link", ["urls": []], "Pass 1 to 100 links"),
             ("nokren_document_read", ["path": "one.png", "chunk": "c0001"], "isn't a PDF"),
+            ("nokren_document_read", ["path": "doc.pdf", "pages": "40-abc"], "pages takes N or N-M"),
+            ("nokren_document_read", ["path": "doc.pdf", "pages": "-5"], "pages takes N or N-M"),
+            ("nokren_convert_media", ["path": "one.png", "target": "audio"], "isn't an audio or video file"),
+            ("nokren_convert_media", ["path": "list.m3u8", "target": "audio"], "isn't an audio or video file"),
+            ("nokren_transcribe", ["path": "concat.mp4"], "is a playlist"),
+            ("nokren_convert_media", ["path": "hls.m4a", "target": "video"], "is a playlist"),
+            ("nokren_download_media", ["url": "https://example.com/v", "playlist": true], "Unknown argument playlist"),
         ]
         for (tool, arguments, expected) in cases {
             let result = await call(tool, arguments)
@@ -355,6 +383,24 @@ struct NokrenToolsTests {
             #expect(text(result).contains(expected), "\(tool): \(text(result))")
         }
         #expect(tools.queue.jobs.isEmpty, "nothing starts on invalid input")
+        tree.remove()
+    }
+
+    @Test func downloadsAreConfinedToOneItem() async throws {
+        _ = await call("nokren_download_media", ["url": "https://www.youtube.com/playlist?list=PL0", "wait_seconds": 0])
+        guard case .download(let request) = tools.queue.jobs.first?.spec else { Issue.record("no download job"); return }
+        #expect(request.fromBrowser, "agent links get the browser confinement")
+        #expect(request.options.maxItems == 1 && !request.options.allowPlaylist)
+        #expect(request.destination.path == tree.root)
+        await tools.shutdown()
+        tree.remove()
+    }
+
+    @Test func nothingStartsAfterShutdown() async throws {
+        await tools.shutdown()
+        let result = await call("nokren_convert_image", ["path": "one.png"])
+        #expect(result.isError && text(result).contains("shutting down"))
+        #expect(tools.queue.jobs.isEmpty)
         tree.remove()
     }
 

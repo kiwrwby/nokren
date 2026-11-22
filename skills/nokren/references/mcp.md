@@ -6,7 +6,7 @@ When the client has the Nokren MCP server connected (tools named `nokren_*`, oft
 |---|---|---|
 | What's allowed and installed | `nokren_capabilities` | — |
 | Clean links | `nokren_clean_link` | `urls` (1–100) |
-| Download | `nokren_download_media` | `url`, `audio_only`, `audio_format`, `max_height`, `playlist` (ask first) |
+| Download | `nokren_download_media` | `url`, `audio_only`, `audio_format`, `max_height` (one video per call) |
 | Image | `nokren_convert_image` | `path`, `format`, `quality`, `max_size` |
 | Audio / video | `nokren_convert_media` | `path`, `target` audio or video, `format`, `codec`, `max_height` |
 | Transcript | `nokren_transcribe` | `path`, `model`, `language`, `formats`, `allow_model_download` (ask first) |
@@ -26,7 +26,7 @@ Starting tools wait up to `wait_seconds` (default 10, max 30) and return the job
 
 1. Keep the `job_id`.
 2. Call `nokren_job_status` with `job_id` and `wait_seconds: 30` until `state` is `succeeded`, `failed` or `cancelled`. It returns as soon as the job ends.
-3. `succeeded`: the files in `outputs` exist; read `notes`. `failed`: read `error` (and `log_tail`), fix the cause, start again; a failed download resumes from its staging folder. `cancelled`: no partial file was left.
+3. `succeeded`: the files in `outputs` exist; read `notes`. A transcription with `txt` among its formats also returns the transcript in `text` (`text_truncated` when over 64 KB). `failed`: read `error` (and `log_tail`), fix the cause, start again; a failed download resumes from its staging folder. `cancelled`: no partial file was left.
 
 Up to 16 jobs can be queued or running. Job ids last only while the server process runs: after a restart, `No job …` means check the output folder and start again.
 

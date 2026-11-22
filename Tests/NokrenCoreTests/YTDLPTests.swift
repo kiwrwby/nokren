@@ -48,6 +48,14 @@ struct YTDLPTests {
         #expect(!plain.contains("--format-sort"))
     }
 
+    @Test func itemCapLimitsPlaylistsBeforeTheURL() throws {
+        let args = try YTDLP.arguments(for: request { $0.maxItems = 1 }, toolchain: tools)
+        let index = try #require(args.firstIndex(of: "--playlist-items"))
+        #expect(args[index + 1] == "1:1")
+        #expect(index < args.lastIndex(of: "--")!)
+        #expect(!(try YTDLP.arguments(for: request(), toolchain: tools)).contains("--playlist-items"))
+    }
+
     @Test func parsesRealOutputLines() {
         #expect(YTDLP.parse("NOKREN_ITEM 397+251|NA|NA|Me at the zoo | part 1") == .item(title: "Me at the zoo | part 1", streams: 2, index: nil, count: nil))
         #expect(YTDLP.parse("NOKREN_PROGRESS 1024|223779|NA|NA|NA|NA|NA|downloading") == .progress(done: 1024, total: 223779, speed: nil, eta: nil, finished: false))

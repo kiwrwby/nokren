@@ -73,6 +73,7 @@ public enum YTDLP {
                 args += ["--audio-format", options.audioFormat.rawValue, "--audio-quality", "0"]
             }
         }
+        if let maxItems = options.maxItems { args += ["--playlist-items", "1:\(maxItems)"] }
         if options.subtitles {
             args += ["--write-subs", "--sub-langs", options.subtitleLanguages]
         }
