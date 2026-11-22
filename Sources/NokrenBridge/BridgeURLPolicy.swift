@@ -26,6 +26,34 @@ public enum BridgeURLPolicy {
         return url
     }
 
+    /// True for an IP literal (v4 or v6, brackets optional) that is routable on the public internet.
+    public static func isPublicAddress(_ literal: String) -> Bool {
+        let bare = literal.hasPrefix("[") && literal.hasSuffix("]") ? String(literal.dropFirst().dropLast()) : literal
+        var v4 = in_addr(), v6 = in6_addr()
+        guard inet_pton(AF_INET, bare, &v4) == 1 || inet_pton(AF_INET6, bare, &v6) == 1 else { return false }
+        return !isNonPublicAddress(literal: bare)
+    }
+
+    /// Every address `host` resolves to, as numeric strings; nil when it doesn't resolve.
+    public static func resolve(_ host: String) -> [String]? {
+        var hints = addrinfo(ai_flags: 0, ai_family: AF_UNSPEC, ai_socktype: SOCK_STREAM, ai_protocol: 0,
+                             ai_addrlen: 0, ai_canonname: nil, ai_addr: nil, ai_next: nil)
+        var list: UnsafeMutablePointer<addrinfo>?
+        guard getaddrinfo(host, nil, &hints, &list) == 0, let first = list else { return nil }
+        defer { freeaddrinfo(list) }
+        var addresses: [String] = []
+        var entry: UnsafeMutablePointer<addrinfo>? = first
+        while let current = entry {
+            var buffer = [CChar](repeating: 0, count: Int(NI_MAXHOST))
+            if let address = current.pointee.ai_addr,
+               getnameinfo(address, current.pointee.ai_addrlen, &buffer, socklen_t(buffer.count), nil, 0, NI_NUMERICHOST) == 0 {
+                addresses.append(String(cString: buffer))
+            }
+            entry = current.pointee.ai_next
+        }
+        return addresses
+    }
+
     /// Syntax and literal-address check without throwing: for links and images written into
     /// Markdown, which a previewer may load later.
     public static func isPublicWebURL(_ url: URL) -> Bool {

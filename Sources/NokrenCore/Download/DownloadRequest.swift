@@ -32,10 +32,22 @@ public struct DownloadRequest: Codable, Sendable, Hashable {
     public var url: URL
     public var destination: URL
     public var options: DownloadOptions
+    /// Sent by the browser extension: the URL comes from a web page, so the run is confined
+    /// (`BrowserDownloadSandbox`). Kept in history so a retry is confined the same way.
+    public var fromBrowser: Bool
 
-    public init(url: URL, destination: URL, options: DownloadOptions = DownloadOptions()) {
+    public init(url: URL, destination: URL, options: DownloadOptions = DownloadOptions(), fromBrowser: Bool = false) {
         self.url = url
         self.destination = destination
         self.options = options
+        self.fromBrowser = fromBrowser
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        url = try container.decode(URL.self, forKey: .url)
+        destination = try container.decode(URL.self, forKey: .destination)
+        options = try container.decode(DownloadOptions.self, forKey: .options)
+        fromBrowser = try container.decodeIfPresent(Bool.self, forKey: .fromBrowser) ?? false
     }
 }
