@@ -23,6 +23,10 @@ public struct JobEngine: Sendable {
             return try await Transcriber(toolchain: toolchain()).run(request, progress: progress)
         case .convertDocument(let request):
             return try await DocumentConverter().run(request, progress: progress)
+        case .fetchDocument(let request):
+            return try await WebDocumentFetcher().run(request, progress: progress)
+        case .convertArticle(let request):
+            return try await ArticleConverter().run(request, progress: progress)
         }
     }
 }

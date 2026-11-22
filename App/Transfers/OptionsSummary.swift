@@ -49,6 +49,13 @@ struct OptionsSummary: View {
             if request.options.preset == .fast {
                 LabeledContent("OCR", value: request.options.ocr ? "Pages Without Text" : "Off")
             }
+        case .fetchDocument(let request):
+            LabeledContent("Preset", value: request.options.preset.displayName)
+            if request.options.preset == .fast {
+                LabeledContent("OCR", value: request.options.ocr ? "Pages Without Text" : "Off")
+            }
+        case .convertArticle:
+            LabeledContent("Format", value: "Markdown")
         }
     }
 }

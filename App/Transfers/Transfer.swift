@@ -35,6 +35,8 @@ struct Transfer: Identifiable {
         case .convertMedia(let request): request.source.path
         case .transcribe(let request): request.source.path
         case .convertDocument(let request): request.source.path
+        case .fetchDocument(let request): request.url.absoluteString
+        case .convertArticle(let request): request.pageURL.absoluteString
         }
     }
 
