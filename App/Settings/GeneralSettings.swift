@@ -5,6 +5,7 @@ struct GeneralSettings: View {
     @Environment(AppModel.self) private var model
     @AppStorage("showsMenuBarExtra") private var showsMenuBarExtra = true
     @AppStorage("notifiesOnBackground") private var notifiesOnBackground = true
+    @State private var modelBytes: Int64 = 0
 
     var body: some View {
         @Bindable var store = model.settings
@@ -61,9 +62,8 @@ struct GeneralSettings: View {
                         store.settings.transcriptionOutputFolder = $0
                     }
                 }
-                let usage = TranscriptionModel.diskUsage()
-                if usage > 0 {
-                    LabeledContent("Transcription Models", value: "\(Formatting.bytes(usage)) on this Mac")
+                if modelBytes > 0 {
+                    LabeledContent("Transcription Models", value: "\(Formatting.bytes(modelBytes)) on this Mac")
                 }
             } header: {
                 Text("Transcription")
@@ -89,6 +89,8 @@ struct GeneralSettings: View {
             }
         }
         .formStyle(.grouped)
+        // Walks every file of every model: off the main thread, once per appearance, not per render.
+        .task { modelBytes = await Task.detached { TranscriptionModel.diskUsage() }.value }
     }
 
     private func resetTemplate() {

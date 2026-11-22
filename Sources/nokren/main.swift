@@ -228,8 +228,11 @@ case "transcribe":
         guard !picked.isEmpty else { fail("--format must be a comma list of txt,srt,vtt,json") }
         options.exports = Set(picked)
     }
-    if args.flags.contains("--download-model"), !TranscriptionModel.isDownloaded(options.model) {
+    if !TranscriptionModel.isDownloaded(options.model) {
         let item = TranscriptionModel.catalog.first { $0.name == options.model }
+        guard args.flags.contains("--download-model") else {
+            fail("the \(item?.displayName ?? options.model) model isn't downloaded; add --download-model to fetch it (~\(item?.megabytes ?? 0) MB from huggingface.co)")
+        }
         log("Downloading the \(item?.displayName ?? options.model) model (~\(item?.megabytes ?? 0) MB)…")
         let reported = Mutex(-1)
         do {
