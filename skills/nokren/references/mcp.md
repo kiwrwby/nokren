@@ -14,6 +14,7 @@ When the client has the Nokren MCP server connected (tools named `nokren_*`, oft
 | PDF overview and sections | `nokren_document_sections` | `path`, `offset`, `limit` |
 | Read part of a PDF | `nokren_document_read` | `path` and one of `chunk`, `section`, `pages` |
 | Job progress | `nokren_job_status` | `job_id`, `wait_seconds` |
+| Read a job's text output | `nokren_read_output` | `job_id`, `file`, `offset`, `max_chars` |
 | Stop a job | `nokren_cancel_job` | `job_id` |
 
 ## Paths
@@ -26,7 +27,7 @@ Starting tools wait up to `wait_seconds` (default 10, max 30) and return the job
 
 1. Keep the `job_id`.
 2. Call `nokren_job_status` with `job_id` and `wait_seconds: 30` until `state` is `succeeded`, `failed` or `cancelled`. It returns as soon as the job ends.
-3. `succeeded`: the files in `outputs` exist; read `notes`. A transcription with `txt` among its formats also returns the transcript in `text` (`text_truncated` when over 64 KB). `failed`: read `error` (and `log_tail`), fix the cause, start again; a failed download resumes from its staging folder. `cancelled`: no partial file was left.
+3. `succeeded`: the files in `outputs` exist; read `notes`. A transcription with `txt` among its formats also returns the first 4,000 characters of the transcript in `text`; when `text_truncated` is true, read the rest with `nokren_read_output` (`job_id`, `offset: text_next_offset`, up to 40,000 characters per call, continue with `next_offset`). The job list (`nokren_job_status` without `job_id`) carries no transcript text. `failed`: read `error` (and `log_tail`), fix the cause, start again; a failed download resumes from its staging folder. `cancelled`: no partial file was left.
 
 Up to 16 jobs can be queued or running. Job ids last only while the server process runs: after a restart, `No job …` means check the output folder and start again.
 

@@ -26,7 +26,15 @@ public final class NokrenTools: MCPToolHandler {
     static let maxPreparations = 4
     static let maxReadTokens = 20_000
     static let maxLinks = 100
-    static let maxTranscriptBytes = 64 * 1024
+    /// A finished transcription's status carries this much of its text; the rest is read with nokren_read_output.
+    static let transcriptPreviewCharacters = 4_000
+    static let defaultReadCharacters = 16_000
+    static let maxReadCharacters = 40_000
+    /// Text outputs nokren_read_output serves; larger files are refused rather than loaded.
+    static let readableOutputs: Set<String> = ["txt", "srt", "vtt", "json", "md"]
+    static let maxReadableOutputBytes = 64 << 20
+    static let maxLogLineCharacters = 500
+    static let maxErrorCharacters = 2_000
     /// Default cap on a model download a call may trigger; the user raises it with `--max-model-download-mb`.
     public static let defaultModelDownloadLimit: Int64 = 1024 * 1_000_000
     static let sourceLimits: [String: Int64] = ["image": 1 << 30, "document": 2 << 30, "media": .max]
@@ -99,6 +107,7 @@ public final class NokrenTools: MCPToolHandler {
             case "nokren_document_read": return try await documentRead(args)
             case "nokren_job_status": return try await jobStatus(args)
             case "nokren_cancel_job": return try cancelJob(args)
+            case "nokren_read_output": return try readOutput(args)
             default: return nil
             }
         } catch let error as AccessError {
@@ -425,12 +434,63 @@ public final class NokrenTools: MCPToolHandler {
 
     private func jobStatus(_ args: Arguments) async throws -> MCPToolResult {
         guard let id = try args.string("job_id") else {
-            let jobs = queue.jobs.reversed().prefix(50).map(status)
+            // The list is an overview: no transcript text, or 50 finished transcriptions would flood the context.
+            let jobs = queue.jobs.reversed().prefix(50).map { status($0, preview: false) }
             return .structured(["jobs": .array(Array(jobs))])
         }
         let job = try lookup(id)
         await sleep(upTo: try waitSeconds(args, default: 0), until: job.id.uuidString)
         return .structured(status(job))
+    }
+
+    /// A text output of a finished job of this server process, by character range. Only files a job here
+    /// produced: this is not a general file reader, so a prompt-injected call can't read other files in a root.
+    private func readOutput(_ args: Arguments) throws -> MCPToolResult {
+        let job = try lookup(try args.string("job_id")!)
+        guard case .succeeded(let outcome) = job.state else {
+            throw ToolError("Job \(job.id.uuidString) hasn't succeeded; only finished jobs have outputs to read.")
+        }
+        let texts = outcome.outputs.filter { Self.readableOutputs.contains($0.pathExtension.lowercased()) }
+        let file: URL
+        if let requested = try args.string("file") {
+            guard let match = texts.first(where: { $0.path == requested || $0.lastPathComponent == requested }) else {
+                throw ToolError("\(requested) isn't a text output of this job. Its text outputs: \(texts.map(\.lastPathComponent).joined(separator: ", ")).")
+            }
+            file = match
+        } else {
+            guard let first = texts.first(where: { $0.pathExtension == "txt" }) ?? texts.first else {
+                throw ToolError("This job has no text output to read.")
+            }
+            file = first
+        }
+        guard let size = OutputFile.size(of: file) else { throw ToolError("\(file.lastPathComponent) is gone from \(file.deletingLastPathComponent().path).") }
+        guard size <= Self.maxReadableOutputBytes else { throw ToolError("\(file.lastPathComponent) is too large to read through this tool.") }
+        let text: String
+        do {
+            text = try String(contentsOf: file, encoding: .utf8)
+        } catch {
+            throw ToolError("\(file.lastPathComponent) couldn't be read as UTF-8 text.")
+        }
+        let range = Self.page(of: text, offset: try args.int("offset") ?? 0, limit: try args.int("max_chars") ?? Self.defaultReadCharacters)
+        var header: [String: JSONValue] = [
+            "job_id": .string(job.id.uuidString), "file": .string(file.path), "offset": .int(Int64(range.offset)),
+            "characters": .int(Int64(range.text.count)), "total_characters": .int(Int64(range.total)),
+        ]
+        if let next = range.next { header["next_offset"] = .int(Int64(next)) }
+        // The text goes out once, as its own block, like nokren_document_read.
+        return MCPToolResult(content: [["type": "text", "text": .string(String(decoding: JSONValue.object(header).line(), as: UTF8.self))],
+                                       ["type": "text", "text": .string(range.text)]],
+                             structuredContent: nil, isError: false)
+    }
+
+    /// Characters `offset..<offset+limit` of `text` (whole Characters, so a multi-byte letter or emoji is never cut).
+    static func page(of text: String, offset: Int, limit: Int) -> (text: String, offset: Int, next: Int?, total: Int) {
+        let total = text.count
+        let start = text.index(text.startIndex, offsetBy: min(offset, total))
+        let end = text.index(start, offsetBy: limit, limitedBy: text.endIndex) ?? text.endIndex
+        let slice = String(text[start..<end])
+        let reached = min(offset, total) + slice.count
+        return (slice, min(offset, total), reached < total ? reached : nil, total)
     }
 
     private func cancelJob(_ args: Arguments) throws -> MCPToolResult {
@@ -462,7 +522,7 @@ public final class NokrenTools: MCPToolHandler {
         min(Double(try args.int("wait_seconds") ?? Int(value)), Self.maxWaitSeconds)
     }
 
-    func status(_ job: Job) -> JSONValue {
+    func status(_ job: Job, preview: Bool = true) -> JSONValue {
         var fields: [String: JSONValue] = [
             "job_id": .string(job.id.uuidString), "kind": .string(Self.kind(job.spec)), "title": .string(job.title),
         ]
@@ -484,18 +544,29 @@ public final class NokrenTools: MCPToolHandler {
             fields["outputs"] = .array(outcome.outputs.map { .string($0.path) })
             if !outcome.notes.isEmpty { fields["notes"] = .array(outcome.notes.map(JSONValue.string)) }
             if let bytes = outcome.outputBytes { fields["output_bytes"] = .int(bytes) }
-            // An agent limited to these tools can't open files: hand it the transcript it asked for.
-            if case .transcribe = job.spec, let text = outcome.outputs.first(where: { $0.pathExtension == "txt" }),
-               let handle = try? FileHandle(forReadingFrom: text) {
+            // An agent limited to these tools can't open files: hand it the start of the transcript, and the way to the rest.
+            // Only the head is read: status is polled, and a long transcript shouldn't be loaded each time.
+            if preview, case .transcribe = job.spec, let file = outcome.outputs.first(where: { $0.pathExtension == "txt" }),
+               let handle = try? FileHandle(forReadingFrom: file) {
                 defer { try? handle.close() }
-                let data = (try? handle.read(upToCount: Self.maxTranscriptBytes + 1)) ?? Data()
-                fields["text"] = .string(String(decoding: data.prefix(Self.maxTranscriptBytes), as: UTF8.self))
-                fields["text_truncated"] = .bool(data.count > Self.maxTranscriptBytes)
+                let limit = Self.transcriptPreviewCharacters
+                let head = (try? handle.read(upToCount: limit * 4)) ?? Data()
+                let whole = head.count < limit * 4
+                var text = String(decoding: head, as: UTF8.self)
+                if !whole, text.last == "\u{FFFD}" { text.removeLast() } // the read ended inside a multi-byte letter
+                let shown = String(text.prefix(limit))
+                fields["text"] = .string(shown)
+                fields["text_bytes"] = .int(OutputFile.size(of: file) ?? Int64(head.count))
+                let truncated = !whole || shown.count < text.count
+                fields["text_truncated"] = .bool(truncated)
+                if truncated { fields["text_next_offset"] = .int(Int64(shown.count)) }
             }
         case .failed(let failure):
             fields["state"] = "failed"
-            fields["error"] = .string(failure.message)
-            if !failure.log.isEmpty { fields["log_tail"] = .array(failure.log.suffix(20).map(JSONValue.string)) }
+            fields["error"] = .string(String(failure.message.prefix(Self.maxErrorCharacters)))
+            if !failure.log.isEmpty {
+                fields["log_tail"] = .array(failure.log.suffix(20).map { .string(String($0.prefix(Self.maxLogLineCharacters))) })
+            }
         case .cancelled:
             fields["state"] = "cancelled"
         }
