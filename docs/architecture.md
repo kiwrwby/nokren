@@ -126,11 +126,23 @@ Overall progress: `before_dl` prints `format_id`; the number of `+`-separated pa
    - detected tables (check against the page);
    - pages with at least 4 math symbols (kept as plain Unicode text; no LaTeX is produced).
 
+### Figures (`PDFAssetExtractor`)
+
+Agent-Ready extracts the document's figures into `assets/` and references them from the Markdown in reading order (`![Figure on page N](assets/page-012-figure-01.jpg)`; chunks widen the path to `../assets/…`). Fast and Balanced publish a bare `.md` that can't carry an assets folder, so they extract nothing. Nothing about a figure is described or invented — the pixels are preserved for whatever needs to look at them.
+
+- The page's content stream is walked by a C scanner (`Sources/CGPDFShim`): the macOS 26 SDK dropped the CGPDFScanner API from Swift, so the shim re-exposes it as plain C data. It tracks the graphics state (`q`/`Q`/`cm`), so image XObjects land with their placement rectangle, and painted paths and shadings land as bounding boxes. Form XObjects are followed recursively (16 levels): Quartz wraps image draws in forms, so without recursion most macOS-made PDFs would yield nothing.
+- Embedded rasters: a DCT stream with no SMask, Mask, Decode array or ImageMask flag is written out byte for byte as `.jpg`. Everything else (flate, masked, stencil, exotic colour spaces) is rendered from the page at the placement's native resolution (image pixels ≥ 1 per source pixel, capped at 4,096 px) as PNG, so masks and colour handling come from the renderer.
+- Deduplication is by stream content hash: one file per distinct image, every placement references it, `index.json` lists all pages. An image placed on more than 25% of the pages (a chapter banner) keeps its file but drops the per-page references.
+- Skipped as non-figures: images under 32×32 pixels; placements under 0.5% of the page that are also under 100 px (icons, inline logos); placements covering ≥ 95% of the page (that's the scan or the background, and the page's own text/OCR already covers it).
+- Vector figures: painted-path boxes are clustered (union-find, grown 12 pt; thin lines participate as bridges but can't qualify a cluster alone). A cluster becomes a region when it covers 3–85% of the page, contains a box with real extent in both dimensions, and doesn't hold two or more paragraph-length text lines (that's a panel behind prose). Tabular pages are excluded — their grids of rules belong to the table detector. Regions render to PNG at ≈1,400 px on the long side (2–4× PDF resolution), at most 4 per page.
+- Encrypted PDFs get no figures: CGPDF has no unlock API, so content streams stay unreadable even when PDFKit opened the file with a password. The conversion carries a warning instead.
+- Files are written to a scratch folder as they are found (memory stays bounded on image-heavy documents), then copied into the package; `manifest.json` lists every asset with its hash. Asset names and bytes are deterministic, so packages stay byte-identical for the same input (engine version 2).
+
 Known limitations:
 - Headings set in body size without bold aren't detected, and Fast doesn't read fonts at all.
 - Pages with three or more columns are read as two or as one.
 - Formulas lose their 2D layout.
-- Images aren't extracted.
+- Images drawn inside inline (BI/ID/EI) content streams aren't extracted (rare, and always small).
 - The heading level of a size depends on how often the size is used.
 
 ### Package, cache and output

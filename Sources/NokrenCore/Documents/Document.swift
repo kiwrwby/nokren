@@ -36,6 +36,10 @@ public struct DocumentOptions: Codable, Sendable, Hashable {
         self.preset = preset
     }
 
+    /// Agent-Ready is the package preset, and only the package can carry an `assets/` folder that the
+    /// Markdown refers to with relative paths; a bare `.md` (Fast, Balanced) would leave them dangling.
+    var extractsImages: Bool { preset == .agent }
+
     /// Field by field with defaults: options saved in settings and history survive new fields.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -51,7 +55,7 @@ public struct DocumentOptions: Codable, Sendable, Hashable {
 /// A piece of the document in reading order, always tied to the page it came from.
 public struct DocumentBlock: Codable, Sendable, Equatable {
     public enum Kind: String, Codable, Sendable {
-        case heading, paragraph, listItem, table
+        case heading, paragraph, listItem, table, image
     }
 
     public var kind: Kind
@@ -85,6 +89,29 @@ public struct DocumentOutlineEntry: Codable, Sendable, Equatable {
     public var page: Int?
 }
 
+/// One extracted figure, as written into the package. The file is under `assets/`; a consumer that
+/// needs to know what the figure shows has to look at it — nothing here describes the content.
+public struct DocumentAsset: Codable, Sendable, Equatable {
+    public enum Kind: String, Codable, Sendable {
+        /// An embedded raster image (photo, screenshot, scanned figure).
+        case raster
+        /// A vector drawing region of the page, rasterized at a controlled scale.
+        case vector
+    }
+
+    /// Package-relative path, e.g. "assets/page-012-figure-01.jpg".
+    public var file: String
+    public var kind: Kind
+    /// Page of the asset's first placement; the file is named after it.
+    public var page: Int
+    /// Every page the asset is placed on, unique and ascending.
+    public var pages: [Int]
+    public var width: Int
+    public var height: Int
+    public var bytes: Int
+    public var sha256: String
+}
+
 /// Everything extracted from one PDF, before rendering.
 public struct ExtractedDocument: Sendable {
     public enum PageSource: String, Codable, Sendable {
@@ -105,6 +132,25 @@ public struct ExtractedDocument: Sendable {
     /// Link annotations whose anchor text couldn't be placed inline.
     public var links: [DocumentLink]
     public var warnings: [DocumentWarning]
+    /// Figures extracted from the document, and the folder their files were written to (nil when
+    /// the options didn't ask for images). Filled hashes and byte counts at package build time.
+    public var assets: [DocumentAsset]
+    public var assetsDirectory: URL?
+
+    init(title: String?, metadata: [String: String], pageCount: Int, pageSources: [PageSource],
+         outline: [DocumentOutlineEntry], blocks: [DocumentBlock], links: [DocumentLink],
+         warnings: [DocumentWarning], assets: [DocumentAsset] = [], assetsDirectory: URL? = nil) {
+        self.title = title
+        self.metadata = metadata
+        self.pageCount = pageCount
+        self.pageSources = pageSources
+        self.outline = outline
+        self.blocks = blocks
+        self.links = links
+        self.warnings = warnings
+        self.assets = assets
+        self.assetsDirectory = assetsDirectory
+    }
 }
 
 public struct DocumentLink: Codable, Sendable, Equatable {

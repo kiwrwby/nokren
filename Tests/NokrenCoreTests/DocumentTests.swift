@@ -321,8 +321,7 @@ final class DocumentTests {
         #expect(PDFExtractor.looksTabular(attributes))
     }
 
-    @Test func cancellationLeavesNoPackageOrOutput() async throws {
-        let url = scratch.appending(path: "long-scan.pdf")
+    @Test func cancellationLeavesNoPackageOrOutput() async throws {        let url = scratch.appending(path: "long-scan.pdf")
         let pages = (1...6).map { NSAttributedString(string: "Страница \($0). " + String(repeating: "Текст для распознавания на этой странице. ", count: 30), attributes: [.font: NSFont(name: "Times New Roman", size: 14)!]) }
         DocumentFixtures.scannedPDF(pages, to: url)
         let out = scratch.appending(path: "cancel-out", directoryHint: .isDirectory)
@@ -341,6 +340,146 @@ final class DocumentTests {
         #expect(cached.isEmpty, "cache after cancel: \(cached)")
         let published = (try? FileManager.default.contentsOfDirectory(atPath: out.path)) ?? []
         #expect(published.isEmpty, "published after cancel: \(published)")
+    }
+
+    // MARK: Figures (Phase A)
+
+    /// Every `![…](assets/…)` reference in document.md resolves to a real file in the package.
+    func assetReferencesResolve(_ markdown: String, in package: URL) throws -> [String] {
+        var referenced: [String] = []
+        for match in markdown.matches(of: /\!\[[^\]]*\]\(([^)]+)\)/) {
+            let path = String(match.1)
+            #expect(FileManager.default.fileExists(atPath: package.appending(path: path).path), "missing asset \(path)")
+            referenced.append(path)
+        }
+        return referenced
+    }
+
+    @Test func embeddedImagesBecomeDeduplicatedAssets() async throws {
+        let url = scratch.appending(path: "figures.pdf")
+        let jpeg = DocumentFixtures.RawImage.jpeg("Im1", width: 96, height: 64)
+        let rgb = DocumentFixtures.RawImage.rgb("Im2", width: 48, height: 32)
+        // The same JPEG on every page (a repeated logo with real pixels), one uncompressed image
+        // that has to go through the renderer, text above and below for reading order.
+        DocumentFixtures.rawPDF(pages: [
+            (content: [DocumentFixtures.rawText("ABOVEFIG", x: 72, y: 700),
+                       DocumentFixtures.rawImageDraw("Im1", x: 72, y: 500, width: 200, height: 100),
+                       DocumentFixtures.rawImageDraw("Im2", x: 72, y: 300, width: 150, height: 60),
+                       DocumentFixtures.rawText("BELOWFIG", x: 72, y: 100)].joined(separator: "\n"), rotate: 0),
+            (content: DocumentFixtures.rawImageDraw("Im1", x: 100, y: 400, width: 180, height: 90), rotate: 0),
+            (content: DocumentFixtures.rawText("LASTPAGE", x: 72, y: 700), rotate: 0),
+        ], images: [jpeg, rgb], to: url)
+
+        let (markdown, index, package) = try await convert(url, .agent)
+        // One file per distinct image; the repeated placement only adds page references.
+        #expect(index.assets.count == 2, "\(index.assets)")
+        let repeated = try #require(index.assets.first { $0.file.hasSuffix(".jpg") })
+        #expect(repeated.pages == [1, 2])
+        #expect(repeated.kind == .raster)
+        // A JPEG stream without masks is copied through byte for byte.
+        #expect(try Data(contentsOf: package.appending(path: repeated.file)) == jpeg.data)
+
+        let rendered = try #require(index.assets.first { $0.file.hasSuffix(".png") })
+        #expect(rendered.kind == .raster)
+        #expect(rendered.width >= 48 && rendered.height >= 32)
+
+        // Reading order: the first page's image sits between its neighbours; the repeat on page 2
+        // references the same file.
+        #expect(markdown.contains("ABOVEFIG"))
+        #expect(markdown.range(of: "ABOVEFIG")!.lowerBound < markdown.range(of: "assets/")!.lowerBound)
+        #expect(markdown.range(of: "assets/")!.lowerBound < markdown.range(of: "BELOWFIG")!.lowerBound)
+        let references = try assetReferencesResolve(markdown, in: package)
+        #expect(references.filter { $0 == repeated.file }.count == 2, "\(references)")
+
+        // The manifest lists every asset with its real hash.
+        let manifest = try JSONDecoder().decode(DocumentPackage.Manifest.self, from: Data(contentsOf: package.appending(path: "manifest.json")))
+        for asset in index.assets {
+            let entry = try #require(manifest.outputs.first { $0.path == asset.file })
+            #expect(entry.sha256 == asset.sha256 && entry.bytes == asset.bytes)
+        }
+        // No dangling asset files: everything in assets/ is referenced or at least listed.
+        let onDisk = try FileManager.default.contentsOfDirectory(atPath: package.appending(path: "assets").path)
+        #expect(onDisk.count == index.assets.count)
+    }
+
+    @Test func fullPageScansAndTinyIconsAreNotAssets() async throws {
+        let url = scratch.appending(path: "scan.pdf")
+        let pages = [NSAttributedString(string: "Страница с текстом для скана.", attributes: [.font: NSFont(name: "Times New Roman", size: 14)!])]
+        DocumentFixtures.scannedPDF(pages, to: url)
+        let scanned = try await convert(url, .agent)
+        #expect(scanned.index.assets.isEmpty, "a full-page scan is the page, not an asset: \(scanned.index.assets)")
+
+        let icon = scratch.appending(path: "icon.pdf")
+        DocumentFixtures.rawPDF(pages: [(content: DocumentFixtures.rawImageDraw("Im1", x: 72, y: 700, width: 12, height: 12), rotate: 0)],
+                                images: [DocumentFixtures.RawImage.rgb("Im1", width: 8, height: 8)], to: icon)
+        let tiny = try await convert(icon, .agent)
+        #expect(tiny.index.assets.isEmpty, "an 8×8 icon is decoration: \(tiny.index.assets)")
+    }
+
+    @Test func vectorDrawingRegionsBecomeAssets() async throws {
+        let url = scratch.appending(path: "vector.pdf")
+        let diagram = """
+            q 0 0 1 rg 100 480 60 40 re f
+            1 0 0 rg 200 500 50 30 re f
+            0 0 0 RG 100 560 m 300 560 l 100 480 m 100 560 l S Q
+            """
+        // A header rule alone must not become a figure.
+        let rule = "0.5 w 72 740 m 540 740 l S"
+        DocumentFixtures.rawPDF(pages: [
+            (content: [DocumentFixtures.rawText("TOPTEXT", x: 72, y: 700), diagram, DocumentFixtures.rawText("BOTTOMTEXT", x: 72, y: 200), rule].joined(separator: "\n"), rotate: 0),
+        ], images: [], to: url)
+
+        let (markdown, index, package) = try await convert(url, .agent)
+        #expect(index.assets.count == 1, "\(index.assets)")
+        let figure = try #require(index.assets.first)
+        #expect(figure.kind == .vector && figure.file.hasSuffix(".png"))
+        #expect(figure.width >= 400, "rendered at a controlled scale: \(figure)")
+        _ = try assetReferencesResolve(markdown, in: package)
+        #expect(markdown.range(of: "TOPTEXT")!.lowerBound < markdown.range(of: "assets/")!.lowerBound)
+        #expect(markdown.range(of: "assets/")!.lowerBound < markdown.range(of: "BOTTOMTEXT")!.lowerBound)
+    }
+
+    @Test func rotatedPagesKeepCitationsAndExtractFigures() async throws {
+        let url = scratch.appending(path: "rotated.pdf")
+        DocumentFixtures.rawPDF(pages: [
+            (content: [DocumentFixtures.rawText("ROTSENTINEL", x: 72, y: 700),
+                       DocumentFixtures.rawImageDraw("Im1", x: 72, y: 400, width: 200, height: 100)].joined(separator: "\n"), rotate: 90),
+        ], images: [DocumentFixtures.RawImage.jpeg("Im1", width: 96, height: 64)], to: url)
+
+        let (markdown, index, package) = try await convert(url, .agent)
+        #expect(index.assets.count == 1, "\(index.assets)")
+        _ = try assetReferencesResolve(markdown, in: package)
+        #expect(markedPage(of: "ROTSENTINEL", in: markdown) == truePage(of: "ROTSENTINEL", in: url))
+    }
+
+    @Test func runningImageDecorationIsKeptButNotReferenced() async throws {
+        let url = scratch.appending(path: "banner.pdf")
+        let banner = DocumentFixtures.RawImage.jpeg("Im1", width: 200, height: 40)
+        // A banner on every page of a 20-page document: one file in the package, no per-page noise.
+        let pages = (0..<20).map { index in
+            (content: [DocumentFixtures.rawImageDraw("Im1", x: 200, y: 720, width: 212, height: 42),
+                       DocumentFixtures.rawText("PAGE\(String(format: "%02d", index))", x: 72, y: 400)].joined(separator: "\n"), rotate: 0)
+        }
+        DocumentFixtures.rawPDF(pages: pages, images: [banner], to: url)
+
+        let (markdown, index, package) = try await convert(url, .agent)
+        #expect(index.assets.count == 1)
+        #expect(index.assets[0].pages.count == 20)
+        #expect(!markdown.contains("](assets/"), "decoration references should be suppressed: \(markdown.prefix(400))")
+        #expect(FileManager.default.fileExists(atPath: package.appending(path: index.assets[0].file).path))
+    }
+
+    @Test func fastAndBalancedPresetsExtractNoAssets() async throws {
+        let url = scratch.appending(path: "plain.pdf")
+        DocumentFixtures.rawPDF(pages: [(content: [DocumentFixtures.rawText("JUSTTEXT", x: 72, y: 700),
+                                                   DocumentFixtures.rawImageDraw("Im1", x: 72, y: 400, width: 200, height: 100)].joined(separator: "\n"), rotate: 0)],
+                                images: [DocumentFixtures.RawImage.jpeg("Im1", width: 96, height: 64)], to: url)
+        for preset in [DocumentOptions.Preset.fast, .balanced] {
+            let (markdown, index, package) = try await convert(url, preset)
+            #expect(index.assets.isEmpty)
+            #expect(!markdown.contains("assets/"))
+            #expect(!FileManager.default.fileExists(atPath: package.appending(path: "assets").path))
+        }
     }
 }
 

@@ -35,7 +35,7 @@ Result paths go to stdout, one per line; progress and errors go to stderr. Exit 
 `nokren doc` converts PDFs on-device and lets agents read them in parts:
 
 ```sh
-nokren doc convert --preset agent --to ~/Notes manual.pdf   # → "manual Markdown/" with index and chunks
+nokren doc convert --preset agent --to ~/Notes manual.pdf   # → "manual Markdown/" with index, chunks and figures in assets/
 nokren doc inspect --json manual.pdf                        # pages, OCR pages, tokens, warnings
 nokren doc sections manual.pdf                              # chunk ids, pages, tokens, heading path
 nokren doc read --section s0012 manual.pdf                  # one section, starting with its page marker

@@ -22,12 +22,15 @@ public struct PDFExtractor: Sendable {
         var page: Int
         /// Set on the stand-in line for a detected table: its Markdown.
         var table: String?
+        /// Set on the stand-in line for an extracted figure: its package-relative asset path.
+        var image: String?
         /// The whole line is set in a bold face (Balanced and Agent only; Fast doesn't read fonts).
         var bold = false
         var height: CGFloat { rect.height }
     }
 
-    public func extract(_ url: URL, password: String? = nil, progress: @escaping @Sendable (JobProgress) -> Void) async throws -> ExtractedDocument {
+    public func extract(_ url: URL, password: String? = nil, writingAssetsTo assetsDirectory: URL? = nil,
+                        progress: @escaping @Sendable (JobProgress) -> Void) async throws -> ExtractedDocument {
         let name = url.lastPathComponent
         guard let document = PDFDocument(url: url) else { throw DocumentError.unreadable(name) }
         if document.isLocked {
@@ -119,6 +122,25 @@ public struct PDFExtractor: Sendable {
             warnings.append(.init(page: index + 1, message: "No text layer and OCR is off; this page is missing from the output."))
         }
 
+        // Figures: embedded images and vector regions, written to the scratch folder as they are
+        // found. Only the Agent-Ready preset extracts them (a bare .md can't carry an assets folder).
+        var assets: [DocumentAsset] = []
+        var assetPlacements: [Int: [PDFAssetExtractor.Placement]] = [:]
+        if options.extractsImages, let assetsDirectory {
+            if Self.pdfIsEncrypted(url) {
+                warnings.append(.init(page: nil, message: "Figures weren't extracted: the PDF is encrypted."))
+            } else {
+                progress(JobProgress(fraction: 0.75, phase: "Extracting Images"))
+                let scanTabular = tablePages
+                (assets, assetPlacements) = try PDFAssetExtractor(assetsDirectory: assetsDirectory)
+                    .extract(url: url, pageCount: pageCount, pageAt: pages.page(at:),
+                             lines: pageLines, tabular: { scanTabular.contains($0) }) { done, total in
+                        progress(JobProgress(fraction: 0.75 + 0.15 * Double(done) / Double(max(total, 1)),
+                                             phase: "Extracting Images", itemIndex: done + 1, itemCount: total))
+                    }
+            }
+        }
+
         // Pass 3: headers/footers, heading levels, reading order and blocks.
         progress(JobProgress(fraction: 0.92, phase: "Structuring"))
         let bodyHeight = Self.bodyLineHeight(pageLines)
@@ -129,6 +151,8 @@ public struct PDFExtractor: Sendable {
             try Task.checkCancellation()
             if let ocr = ocrBlocks[index] {
                 blocks += ocr
+                // OCR replaced the page wholesale; its figures follow the recognized text.
+                blocks += (assetPlacements[index] ?? []).map { DocumentBlock(kind: .image, text: $0.file, page: index + 1) }
                 continue
             }
             let lines = pageLines[index].filter { line in
@@ -139,6 +163,8 @@ public struct PDFExtractor: Sendable {
             let pageTables = tables[index] ?? []
             var kept = lines.filter { line in !pageTables.contains { $0.rect.insetBy(dx: -2, dy: -2).contains(CGPoint(x: line.rect.midX, y: line.rect.midY)) } }
             kept += pageTables.map { Line(text: "", rect: $0.rect, page: index + 1, table: $0.markdown) }
+            // Figures take their place in reading order like any other line.
+            kept += (assetPlacements[index] ?? []).map { Line(text: "", rect: $0.rect, page: index + 1, image: $0.file) }
             blocks += Self.blocks(from: Self.readingOrder(kept), bodyHeight: bodyHeight, levels: levels)
             if !pageTables.isEmpty {
                 warnings.append(.init(page: index + 1, message: "Table structure was detected from the rendered page; check merged or empty cells against the page."))
@@ -173,8 +199,16 @@ public struct PDFExtractor: Sendable {
             outline: Self.outline(document),
             blocks: blocks,
             links: unplaced,
-            warnings: warnings.sorted { ($0.page ?? 0, $0.message) < ($1.page ?? 0, $1.message) }
+            warnings: warnings.sorted { ($0.page ?? 0, $0.message) < ($1.page ?? 0, $1.message) },
+            assets: assets,
+            assetsDirectory: assets.isEmpty ? nil : assetsDirectory
         )
+    }
+
+    /// CGPDF (the content stream reader used for figures) has no unlock API: any /Encrypt means no
+    /// figures, even when PDFKit opened the file with a password.
+    static func pdfIsEncrypted(_ url: URL) -> Bool {
+        CGPDFDocument(url as CFURL)?.isEncrypted == true
     }
 
     /// Flags lines set entirely in bold, from the page's attributed string (fonts and traits). Lines are
@@ -525,6 +559,11 @@ public struct PDFExtractor: Sendable {
             if let table = line.table {
                 finish()
                 blocks.append(DocumentBlock(kind: .table, text: table, page: line.page))
+                continue
+            }
+            if let image = line.image {
+                finish()
+                blocks.append(DocumentBlock(kind: .image, text: image, page: line.page))
                 continue
             }
             if isHeadingCandidate(line, bodyHeight: bodyHeight) {
