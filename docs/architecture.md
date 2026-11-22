@@ -98,6 +98,73 @@ Overall progress: `before_dl` prints `format_id`; the number of `+`-separated pa
   - It records its own write's change count, so its own write is not processed again. The app's own copies (Copy Original) are marked as handled.
   - The replacement carries `org.nspasteboard.source` for clipboard managers.
 
+## Documents
+
+`DocumentConverter` (`JobSpec.convertDocument`, local lane) turns a PDF into Markdown on-device; `nokren doc` and the app use it. Decision and alternatives: research.md, PDF to Markdown.
+
+### Extraction (`PDFExtractor`)
+
+1. **Text layer.** PDFKit `selectionsByLine` gives line text and bounds per page.
+   - Runs of U+FFFD (dot leaders drawn with unmapped glyphs) collapse to a space.
+   - A page counts as garbled and is treated as having no text when unmapped runs exceed one per five letters, or private-use code points exceed a quarter of its letters.
+   - `PDFDocument` keeps every page it parsed until released. `PageReader` reopens the document every 200 pages: 1.6 GB → 110 MB on a 4,351-page manual, at the same speed.
+2. **Vision.** Pages without usable text are rendered at about 2,400 px on the long side and read by `RecognizeDocumentsRequest` (ru + en, automatic language) in Balanced and Agent-Ready. Fast reads them only with `ocr`, and otherwise reports each one as missing.
+   - Text pages that look tabular also go to Vision. That means at least three rows split into the same 3+ column starts, or into 2 starts with a short first cell (a key and its description). Two-column prose and tables of contents (title + page number) don't count.
+   - Each detected table's cells are filled with the text layer under the cell, so cell text has no OCR errors. A detected table with a mostly empty column is discarded and its text lines are kept.
+3. **Structure.**
+   - Running headers and footers are dropped: small lines in the top or bottom 8% that repeat, digits ignored, on at least 10% of pages, plus margin lines carrying the page's number or label.
+   - Heading levels come from line height. Sizes used at least three times rank, and a one-off largest size near the start is the title (level 1). In Balanced and Agent-Ready a body-size line set entirely in bold is a heading one level below the deepest size heading, unless it runs into a lowercase continuation or is longer than 160 characters.
+   - Two-column pages: a gutter with columns side by side is found in the middle 40% of the text area, tolerating a few crossing lines such as a title or the last line of an abstract. Each band is read left column first.
+   - Paragraphs join wrapped lines. A line-end hyphen is kept and joined without a space: "well-known" can't be told from a hyphenated word without a dictionary, and a kept character beats a deleted one. Soft hyphens (U+00AD) are removed. Bulleted and numbered items become list items; numbered ones keep their numbers.
+   - Link annotations become inline links when their anchor text, at least 4 characters, is found as a whole word on the page; the rest go to `index.json`. `(`, `)` and spaces in the URL are percent-encoded.
+   - Text is escaped so it never becomes Markdown structure: `\`, `*`, backticks, and `_` at word edges everywhere; `<tag`; and a leading `#`, `>`, `+`, `|`, `[`, `=`, `~`, `-` (before a space, `-` or the end) and `1.`.
+4. **Warnings, all with page numbers:**
+   - OCR pages;
+   - garbled text layers;
+   - pages missing because OCR was off;
+   - pages with no text even after OCR;
+   - detected tables (check against the page);
+   - pages with at least 4 math symbols (kept as plain Unicode text; no LaTeX is produced).
+
+Known limitations:
+- Headings set in body size without bold aren't detected, and Fast doesn't read fonts at all.
+- Pages with three or more columns are read as two or as one.
+- Formulas lose their 2D layout.
+- Images aren't extracted.
+- The heading level of a size depends on how often the size is used.
+
+### Package, cache and output
+
+- The package is `document.md` (with `<!-- page N -->` before every page, including pages without text), `index.json`, `manifest.json` and `chunks/cNNNN.md`. The formats are in `skills/nokren-pdf/references/package-format.md`.
+- Chunks split at the two top heading levels present and at block boundaries past `chunkTokens` (1,500).
+- Ids follow document order, and nothing contains a timestamp, so the same bytes, options and `engineVersion` give byte-identical files. Bump `DocumentPackage.engineVersion` when output for the same input changes.
+- Cache: `~/Library/Caches/Nokren/documents/<sha256(source sha256 | file name | options JSON | engine version)>/`, built in `.staging-<uuid>` and renamed in one step.
+  - The file name is in the key because the package records it.
+  - Staging folders older than an hour (left by a killed run) are removed on the next conversion. Packages are never evicted automatically.
+  - The cache holds plaintext. A cache hit for an encrypted PDF still requires the password (unlock check on every call), and the cache lives in the user's own Library.
+- Publishing: Fast and Balanced copy `document.md` to `<name>.md`. Agent-Ready copies the package to the `<name> Markdown/` folder. Both go through `OutputFile.commit`, so nothing is overwritten (`name 2.md`). The PDF is only read.
+- Passwords are not part of `DocumentConversionRequest`, because specs are saved in history. The CLI passes `--password` straight to the extractor. The app can't open locked PDFs yet.
+- Section ids map to a heading line plus its occurrence number (`Section.occurrence`), so repeated titles ("Example") read the right section.
+- CLI: PDFKit logs every `attributedString` call through NSLog. The `doc` commands therefore point fd 2 at /dev/null and write their own messages to a saved copy of stderr. `NOKREN_DEBUG=1` keeps library output and crash messages visible.
+- `TokenEstimate` approximates tokens from character counts per script: Latin 3.5, Cyrillic 2.4, other 1.5 characters per token, plus 0.1 per word. It was calibrated against a byte-level BPE tokenizer (Whisper's 50,257-token GPT-2-family tokenizer, already on disk). On the three test manuals the estimate was within 10% of that tokenizer. Modern LLM tokenizers have 100–200k vocabularies and produce fewer tokens, especially for Cyrillic.
+
+Measurements (release build; `DocumentTokenTests` has the token table):
+
+| Document | Mode | Time | Peak memory |
+|---|---|---|---|
+| DaVinci Resolve manual, 4,351 pages, 183 MB | Fast | 12.5 s | 604 MB |
+| DaVinci Resolve manual, 4,351 pages, 183 MB | Agent-Ready (81 table pages) | 69 s | 616 MB |
+| Fusion SDK manual, 145 pages (28 table pages) | Agent-Ready | 8.1 s | 266 MB |
+| macOS licence (RU), 20 pages | Agent-Ready | 0.3 s | 25 MB |
+
+| Document | Plain text (PDFKit) | Markdown | Section listing | Listing + one section |
+|---|---|---|---|---|
+| Fusion SDK (EN, 145 p.) | 75,132 | 69,647 (93%) | 1,859 | 2,187 (3%) |
+| macOS licence (RU, 20 p.) | 32,877 | 31,907 (97%) | 1,861 | 2,751 (8%) |
+| Xcode Acknowledgments (EN, 231 p.) | 197,959 | 191,571 (97%) | 10,862 | 11,202 (6%) |
+
+These are tokens of the byte-level BPE above. Markdown costs about the same as plain text: headers and footers go, structure markers come in. The saving comes from reading only what a task needs.
+
 ## Media conversion
 
 `MediaConverter` (`JobSpec.convertMedia`) extracts audio and converts video through the system-discovered ffmpeg/ffprobe. One operation flow, same as everything else: probe (`ffprobe -print_format json`) for duration, codecs and frame rate, then encode to a hidden temp file in the destination and publish with `OutputFile.commit`.

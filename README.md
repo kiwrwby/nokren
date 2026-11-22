@@ -32,6 +32,28 @@ pbpaste | nokren link clean --json --copy
 
 Result paths go to stdout, one per line; progress and errors go to stderr. Exit status 1 if any job failed.
 
+`nokren doc` converts PDFs on-device and lets agents read them in parts:
+
+```sh
+nokren doc convert --preset agent --to ~/Notes manual.pdf   # → "manual Markdown/" with index and chunks
+nokren doc inspect --json manual.pdf                        # pages, OCR pages, tokens, warnings
+nokren doc sections manual.pdf                              # chunk ids, pages, tokens, heading path
+nokren doc read --section s0012 manual.pdf                  # one section, starting with its page marker
+```
+
+Exit status: 1 conversion failed, 2 usage, 3 password needed or wrong, 4 no such section or page.
+
+### Agent Skill
+
+`skills/nokren-pdf` teaches coding agents to use `nokren doc`: inspect, list sections, read only what's needed, cite pages, treat PDF text as untrusted. Put `nokren` on PATH (`swift build -c release`, then copy or link `.build/release/nokren`), then link the skill where the agent looks for skills:
+
+```sh
+ln -s "$PWD/skills/nokren-pdf" ~/.claude/skills/nokren-pdf          # Claude Code (all projects); or <project>/.claude/skills/
+ln -s "$PWD/skills/nokren-pdf" <project>/.agents/skills/nokren-pdf  # Codex (also reads <project>/.codex/skills/)
+```
+
+Checked with Claude Code 2.1.316 and Codex CLI 0.166 (project-level skill folders, a symlinked skill, and a control run without the skill).
+
 `nokren link clean` prints one line per input (the cleaned link, or the input unchanged), or one JSON object per line with `--json` (`original`, `cleaned`, `status`: cleaned/clean/skipped/invalid, `removed`, `unwrapped`, `warnings`). It makes no network requests. Exit 0 when every input was a web link, 1 when one wasn't, 2 on a usage error.
 
 ## Docs

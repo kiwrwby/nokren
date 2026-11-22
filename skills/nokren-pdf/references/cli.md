@@ -25,7 +25,7 @@ Without `--json` it prints one tab-separated line per chunk: id, pages, estimate
 
 With `--json`:
 
-- `sections`: one entry per heading, `{id, title, level, page, chunk}`. `level` is 1 to 6.
+- `sections`: one entry per heading, `{id, title, level, page, chunk, occurrence}`. `level` is 1 to 6.
 - `chunks`: `{id, file, title, path, pages: [first, last], tokens, characters}`.
 
 A chunk is a run of blocks under one top-level heading, split at block boundaries near 1,500 tokens. A chunk without a heading is titled by its opening words, in quotes.
@@ -37,6 +37,8 @@ A chunk is a run of blocks under one top-level heading, split at block boundarie
 - `--pages 40-42`: everything on those source pages.
 
 Output is Markdown that starts with the page marker it begins on. With `--json` the result is `{source, selection, title, pages: [first, last], tokens, markdown}`.
+
+Set `NOKREN_DEBUG=1` to see PDFKit's own log lines and crash messages on stderr. They are hidden by default.
 
 ## `nokren doc convert [--preset fast|balanced|agent] [--ocr] [--password P] [--to DIR] [--json] FILE...`
 
