@@ -20,6 +20,9 @@ public struct DownloadOptions: Codable, Sendable, Hashable {
     /// yt-dlp `--sub-langs` syntax, e.g. "en.*,ru.*".
     public var subtitleLanguages = "en.*,ru.*"
     public var allowPlaylist = true
+    /// At most this many items from a playlist (`--playlist-items 1:N`); nil = all. MCP downloads use 1:
+    /// `--no-playlist` doesn't stop a link that is only a playlist.
+    public var maxItems: Int?
     /// yt-dlp output template, relative to the destination folder.
     public var filenameTemplate = DownloadOptions.defaultTemplate
 

@@ -2,6 +2,7 @@ import Foundation
 import NokrenBridge
 import NokrenCore
 import Synchronization
+import UniformTypeIdentifiers
 
 /// The MCP tools: thin adapters from validated arguments to the same `JobSpec`s, `JobQueue` and
 /// document cache the app and CLI use. Long operations become jobs with ids; job state lives only as
@@ -25,6 +26,7 @@ public final class NokrenTools: MCPToolHandler {
     static let maxPreparations = 4
     static let maxReadTokens = 20_000
     static let maxLinks = 100
+    static let maxTranscriptBytes = 64 * 1024
     static let sourceLimits: [String: Int64] = ["image": 1 << 30, "document": 2 << 30, "media": .max]
 
     let policy: AccessPolicy
@@ -34,6 +36,7 @@ public final class NokrenTools: MCPToolHandler {
     private var sleepers: [String: [UUID: Task<Void, Never>]] = [:]
     /// Agent-package builds for document tools, by canonical PDF path, shared by concurrent calls.
     private var preparations: [String: Task<Void, any Error>] = [:]
+    private var closing = false
 
     let converter: DocumentConverter
 
@@ -59,10 +62,15 @@ public final class NokrenTools: MCPToolHandler {
         queue.onFinish = { [weak self] job in self?.wake(job.id.uuidString) }
     }
 
-    /// Cancels every job and preparation and waits until their processes have exited.
+    /// Cancels every job and preparation and waits until their processes have exited. Calls that arrive
+    /// afterwards start nothing.
     public func shutdown() async {
-        for task in preparations.values { task.cancel() }
+        closing = true
+        let builds = Array(preparations.values)
+        for task in builds { task.cancel() }
         await queue.shutdown()
+        // A build removes its own staging folder when it stops; let it.
+        for task in builds { _ = await task.result }
     }
 
     // MARK: Tools
@@ -143,7 +151,10 @@ public final class NokrenTools: MCPToolHandler {
         options.maxHeight = try args.int("max_height")
         options.preferCompatible = try args.bool("compatible") ?? false
         options.subtitles = try args.bool("subtitles") ?? false
-        options.allowPlaylist = try args.bool("playlist") ?? false
+        // One item per call: --no-playlist alone still downloads every entry of a link that is only a playlist,
+        // and a model can't be trusted to have asked the user before fetching hundreds of videos.
+        options.allowPlaylist = false
+        options.maxItems = 1
         let destination = try policy.outputDirectory(try args.string("output_dir"), fallback: URL(filePath: policy.roots[0], directoryHint: .isDirectory))
         // Same confinement as links from the browser: the URL comes from a model that may have read a hostile
         // page, so only site extractors, public addresses and the sandboxed yt-dlp are allowed.
@@ -168,7 +179,7 @@ public final class NokrenTools: MCPToolHandler {
     }
 
     private func convertMedia(_ args: Arguments) async throws -> MCPToolResult {
-        let source = try policy.source(try args.string("path")!, maxBytes: Self.sourceLimits["media"]!)
+        let source = try mediaSource(args)
         var options = MediaConversionOptions()
         let format = try args.string("format")
         switch try args.string("target")! {
@@ -199,11 +210,30 @@ public final class NokrenTools: MCPToolHandler {
         return try await start(.convertMedia(MediaConversionRequest(source: source, destinationDirectory: destination, options: options)), args)
     }
 
+    /// An audio or video file ffmpeg may open. ffmpeg picks its demuxer from the content: an ffconcat list
+    /// (or an HLS playlist, detected by extension) makes it read the files the list names, which may sit
+    /// outside the roots or behind a symlink. Such inputs are refused here, before ffprobe sees them.
+    private func mediaSource(_ args: Arguments) throws -> URL {
+        let source = try policy.source(try args.string("path")!, maxBytes: Self.sourceLimits["media"]!)
+        let kind = InputClassifier.kind(of: source)
+        let type = UTType(filenameExtension: source.pathExtension)
+        guard kind == .audio || kind == .video, type?.conforms(to: .playlist) != true,
+              !["m3u", "m3u8", "ffconcat", "concat"].contains(source.pathExtension.lowercased()) else {
+            throw ToolError("\(source.lastPathComponent) isn't an audio or video file.")
+        }
+        let head = (try? FileHandle(forReadingFrom: source).read(upToCount: 64)) ?? Data()
+        let text = String(decoding: head, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.hasPrefix("#EXTM3U"), !text.hasPrefix("ffconcat") else {
+            throw ToolError("\(source.lastPathComponent) is a playlist, not media; this server doesn't open playlists.")
+        }
+        return source
+    }
+
     static let modelAliases = ["base": "openai_whisper-base", "small": "openai_whisper-small",
                                "large-v3-turbo": "openai_whisper-large-v3-v20240930_turbo_632MB", "large-v3": "openai_whisper-large-v3"]
 
     private func transcribe(_ args: Arguments) async throws -> MCPToolResult {
-        let source = try policy.source(try args.string("path")!, maxBytes: Self.sourceLimits["media"]!)
+        let source = try mediaSource(args)
         var options = TranscriptionOptions()
         if let model = try args.string("model") { options.model = Self.modelAliases[model]! }
         if let language = try args.string("language") {
@@ -279,8 +309,11 @@ public final class NokrenTools: MCPToolHandler {
         case (let chunk?, nil, nil): selection = .chunk(chunk)
         case (nil, let section?, nil): selection = .section(section)
         case (nil, nil, let pages?):
-            let bounds = pages.split(separator: "-").compactMap { Int($0) }
-            guard (1...2).contains(bounds.count), bounds[0] >= 1, bounds.last! >= bounds[0] else { throw ToolError("pages takes N or N-M, for example 40-42.") }
+            let parts = pages.split(separator: "-", omittingEmptySubsequences: false)
+            let bounds = parts.compactMap { Int($0) }
+            guard (1...2).contains(parts.count), bounds.count == parts.count, bounds[0] >= 1, bounds.last! >= bounds[0] else {
+                throw ToolError("pages takes N or N-M, for example 40-42.")
+            }
             selection = .pages(bounds[0]...bounds.last!)
         default:
             throw ToolError("Pass exactly one of chunk, section or pages.")
@@ -354,6 +387,8 @@ public final class NokrenTools: MCPToolHandler {
 
     private func start(_ spec: JobSpec, _ args: Arguments) async throws -> MCPToolResult {
         let wait = try waitSeconds(args, default: Self.defaultStartWait)
+        guard !closing else { throw ToolError("The server is shutting down.") }
+        try Task.checkCancellation()
         guard activeJobs < Self.maxActiveJobs else {
             throw ToolError("\(Self.maxActiveJobs) jobs are already queued or running. Wait for some to finish (nokren_job_status) or cancel some.")
         }
@@ -429,6 +464,14 @@ public final class NokrenTools: MCPToolHandler {
             fields["outputs"] = .array(outcome.outputs.map { .string($0.path) })
             if !outcome.notes.isEmpty { fields["notes"] = .array(outcome.notes.map(JSONValue.string)) }
             if let bytes = outcome.outputBytes { fields["output_bytes"] = .int(bytes) }
+            // An agent limited to these tools can't open files: hand it the transcript it asked for.
+            if case .transcribe = job.spec, let text = outcome.outputs.first(where: { $0.pathExtension == "txt" }),
+               let handle = try? FileHandle(forReadingFrom: text) {
+                defer { try? handle.close() }
+                let data = (try? handle.read(upToCount: Self.maxTranscriptBytes + 1)) ?? Data()
+                fields["text"] = .string(String(decoding: data.prefix(Self.maxTranscriptBytes), as: UTF8.self))
+                fields["text_truncated"] = .bool(data.count > Self.maxTranscriptBytes)
+            }
         case .failed(let failure):
             fields["state"] = "failed"
             fields["error"] = .string(failure.message)

@@ -17,6 +17,7 @@ Observed on 2026-11-23 with a logging stub: Claude Code 2.1.316 sends `server/di
 
 - Methods: `server/discover` (modern), `initialize` (legacy), `ping`, `tools/list`, `tools/call`. Anything else is `-32601`. No resources, prompts, subscriptions, logging or tasks extension.
 - A modern request with an unknown version gets `-32022` with `data.supported` and `data.requested`. A request with neither `_meta` nor a prior `initialize` gets `-32602` naming the supported versions.
+- `ping` is answered before `initialize` too. An id still in use is refused; the id of a cancelled request is free again at once (it never gets a response).
 - Errors: malformed JSON `-32700` (id null); a batch, a null id or a missing method `-32600`; an id still in use `-32600`; more than 32 open requests `-32603`; unknown tool `-32602`. Invalid tool arguments, refused paths and failed operations are tool results with `isError: true`, so the model can correct itself.
 - Requests run concurrently. `notifications/cancelled` cancels the request's task and no response is sent for it. A cancelled start call that hadn't returned its job id yet also cancels the job (nobody could ask for it).
 - stdout carries protocol messages only: the server writes to a private duplicate of fd 1 and points fd 1 at /dev/null, because libraries and child processes may print. stderr likewise goes to /dev/null unless `NOKREN_DEBUG=1`; the server's own lines (roots at start, the shutdown reason) go to a private duplicate. Tool arguments, URLs and file contents are never logged.
@@ -28,10 +29,10 @@ Observed on 2026-11-23 with a logging stub: Claude Code 2.1.316 sends `server/di
 |---|---|---|
 | `nokren_capabilities` | Roots, installed yt-dlp/ffmpeg/JS runtime/sandbox, downloaded models, writable image formats, limits | immediately |
 | `nokren_clean_link` | `LinkCleaner` on 1–100 links, optional host exceptions and extra parameters | immediately |
-| `nokren_download_media` | `JobSpec.download`, confined like browser links | job |
+| `nokren_download_media` | `JobSpec.download`, confined like browser links, one item per call (`--playlist-items 1:1`: `--no-playlist` alone still fetches every entry of a link that is only a playlist) | job |
 | `nokren_convert_image` | `JobSpec.convertImage` | job |
 | `nokren_convert_media` | `JobSpec.convertMedia`, `target` audio or video | job |
-| `nokren_transcribe` | `JobSpec.transcribe`; a missing model only with `allow_model_download` | job |
+| `nokren_transcribe` | `JobSpec.transcribe`; a missing model only with `allow_model_download`. The finished status carries the `.txt` text (up to 64 KB), since a client limited to these tools can't open files | job |
 | `nokren_convert_document` | `JobSpec.convertDocument`, preset fast/balanced/agent | job |
 | `nokren_document_sections` | Agent package from the cache (built on first use): pages, warnings, tokens, chunks and sections, 200 chunks per page | ready, or `status: preparing` |
 | `nokren_document_read` | `DocumentReader` on a chunk, section or page range, up to 20,000 estimated tokens | Markdown, or `preparing` |
@@ -50,20 +51,25 @@ The process that launches the server chooses the roots; the requests that follow
 - Every path argument is resolved with realpath(3) and must be inside a root. Relative paths are relative to the first root; `~` is the home folder. A symlink inside a root that points outside is refused, and so is `..` leading out.
 - Protected inside any root: `~/Library` except `~/Library/Mobile Documents` (iCloud Drive), every top-level hidden folder in the home folder (`~/.ssh`, `~/.aws`, `~/.config`, …), `/System`, `/usr`, `/bin`, `/sbin`, `/dev`, `/private/etc`, `/private/var/db`, `/Library/Keychains`. Keychains, browser profiles and cookies all live in these.
 - Sources must be regular files: at most 1 GB for images, 2 GB for PDFs; media is unbounded. Image and PDF tools also check the file type.
+- Media tools (`convert_media`, `transcribe`) accept only audio and video types and refuse playlists: `.m3u`, `.m3u8`, `.ffconcat`, and any file starting with `#EXTM3U` or `ffconcat`. ffmpeg picks its demuxer from the content, and a concat list (or an HLS playlist) makes it open the files it names, through symlinks or outside the roots, without the path policy seeing them.
 - Output folders must be inside a root. A missing folder is created one component at a time below the nearest existing ancestor, which must itself be inside a root; `.` and `..` are refused in the missing part, and each created component is checked to be a real folder, not a link. Default: next to the source; downloads default to the first root.
 - Nothing is overwritten or deleted: engines publish with exclusive rename and pick `name 2.ext` on a collision; cancelling removes only the job's own partial output. There is no delete or overwrite tool, so no operation needs a destructive-action approval beyond the client's own tool prompt.
 - Download URLs must pass `BridgeURLPolicy.webURL` (public http(s), no user info, no local names or private literals) and run with `fromBrowser: true`: site extractors only, every connection through `EgressGuard` (public addresses only), the process tree under `sandbox-exec`. See browser-extension.md, Download boundary.
+- `allow_model_download` is set by the model, so it records intent and nothing more. What stops a prompt-injected download of a 3 GB model is the client's tool approval; a user who wants no model downloads should deny `nokren_transcribe` calls that set it.
+- Downloads are one item each, but the size of that item isn't capped; 16 jobs of long 4K videos can fill a disk.
 - Remaining gap: a path is checked, then used. A process that can already write inside a root could swap a checked folder for a symlink in between. Such a process has the user's rights already.
 
 ## Jobs
 
 - Start tools enqueue a `JobSpec` on the server's own `JobQueue` (network lane 3, local lane half the cores; transcriptions one at a time inside `WhisperKitStore`) and wait up to `wait_seconds` (default 10, at most 30) for it to finish. They return the job's status: `queued`, `running` with progress, `succeeded` with output paths and notes, `failed` with the error and the last 20 log lines, or `cancelled`. Outputs are reported only from the engine's `JobOutcome`, after the files are published.
 - `nokren_job_status` with `wait_seconds` returns as soon as the job finishes: waiters sleep and are woken by `JobQueue.onFinish` or the cancel call, so nothing polls.
-- Limits: 16 queued or running jobs; the 100 most recent finished jobs are kept, older ones dropped from the list (their files stay).
+- Limits: 16 queued or running jobs; the 100 most recent finished jobs are kept, older ones dropped from the list (their files stay). A cancelled job leaves the count at once while its processes take up to 5 s to stop, so for those seconds more processes can run than the limit, and its hidden `.nokren-*` temp file may still exist when `nokren_cancel_job` returns.
 - Job ids are UUIDs, valid only in this server process. Nothing about jobs is persisted (not in the app's history either). A client that restarts the server gets "No job …" for old ids and is told to check the output folder.
 - Document tools don't use jobs. The agent package is built by a task shared per PDF path (at most 4 at once); a call that stops waiting leaves it running and the next call picks it up or finds the package in the cache.
-- Client termination: when stdin closes, or on SIGINT/SIGTERM, the server cancels every open request, every job and every package build, waits for their processes to exit (ProcessRunner: SIGINT, then SIGKILL of the tree after 5 s), and exits 0; after 15 s it exits 1 regardless. Unfinished jobs are lost and leave no partial files; finished outputs stay. A SIGKILL can't be handled: running ffmpeg/yt-dlp children may then outlive the server and leave a hidden `.nokren-*` temp file.
+- Client termination: when stdin closes, or on SIGINT/SIGTERM, the server stops accepting work, cancels every open request, every job and every package build, waits for the jobs' processes to exit and the builds to remove their staging folders (ProcessRunner: SIGINT, then SIGKILL of the tree after 5 s), and exits 0; after 15 s it exits 1 regardless. Unfinished jobs are lost and leave no partial files; finished outputs stay. A SIGKILL can't be handled: running ffmpeg/yt-dlp children may then outlive the server and leave a hidden `.nokren-*` temp file.
 - Idle: one thread blocked in read(2) on stdin; no timers.
+- A client that stops reading stdout blocks the server's writes once the pipe is full; shutdown then runs into the 15 s limit and exits 1.
+- `error` and `log_tail` of a failed job are ffmpeg's or yt-dlp's own output and can name folders outside the roots (the download staging folder, the document cache).
 
 ## Clients
 

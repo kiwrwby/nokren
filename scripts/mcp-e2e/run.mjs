@@ -160,7 +160,7 @@ async function main() {
   if (model) {
     const transcript = await modern.waitForJob(await modern.call("nokren_transcribe", { path: "speech.aiff", model, language: "en", formats: ["txt"], output_dir: "out" }), 600);
     const text = transcript.outputs ? fs.readFileSync(transcript.outputs[0], "utf8") : "";
-    record(`transcribe (${model})`, /9[.:]30/.test(text) && /room 4|room four/i.test(text), text.trim() || transcript.error);
+    record(`transcribe (${model})`, /9[.:]30/.test(text) && /room 4|room four/i.test(text) && transcript.text === text, text.trim() || transcript.error);
   } else {
     record("transcribe", null, "no small or base model downloaded");
   }

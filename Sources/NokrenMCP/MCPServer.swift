@@ -60,8 +60,9 @@ public actor MCPServer {
     private let handler: any MCPToolHandler
     private let send: @Sendable (Data) -> Void
     private var legacyVersion: String?
-    private var inFlight: [JSONValue: Task<Void, Never>] = [:]
-    private var cancelled: Set<JSONValue> = []
+    /// Open requests by id. The token tells a request apart from a later one that reuses its id after a
+    /// cancellation (the client may: a cancelled request never gets a response).
+    private var inFlight: [JSONValue: (token: UUID, task: Task<Void, Never>)] = [:]
 
     public init(handler: any MCPToolHandler, send: @escaping @Sendable (Data) -> Void) {
         self.handler = handler
@@ -95,7 +96,8 @@ public actor MCPServer {
         guard inFlight.count < Self.maxInFlight else {
             return reply(id, error: -32603, "Too many requests in progress (\(Self.maxInFlight)). Wait for some to finish.")
         }
-        inFlight[id] = Task { await self.respond(to: id, method: method, params: params) }
+        let token = UUID()
+        inFlight[id] = (token, Task { await self.respond(to: id, token: token, method: method, params: params) })
     }
 
     /// A line over the transport's size limit, discarded unread.
@@ -105,29 +107,26 @@ public actor MCPServer {
 
     /// Cancels every open request, for shutdown.
     public func cancelAll() {
-        for (id, task) in inFlight {
-            cancelled.insert(id)
-            task.cancel()
-        }
+        for request in inFlight.values { request.task.cancel() }
+        inFlight.removeAll()
     }
 
     private func notification(_ method: String, _ params: JSONValue?) {
         switch method {
         case "notifications/cancelled":
-            guard let requestID = params?["requestId"], let task = inFlight[requestID] else { return }
-            cancelled.insert(requestID)
-            task.cancel()
+            guard let requestID = params?["requestId"], let request = inFlight.removeValue(forKey: requestID) else { return }
+            request.task.cancel()
         default:
             // notifications/initialized and anything unknown: nothing to do.
             break
         }
     }
 
-    private func respond(to id: JSONValue, method: String, params: JSONValue?) async {
+    private func respond(to id: JSONValue, token: UUID, method: String, params: JSONValue?) async {
         let response = await answer(method: method, params: params)
+        // A cancelled request was already removed and gets no response at all.
+        guard inFlight[id]?.token == token else { return }
         inFlight[id] = nil
-        // A cancelled request gets no response at all.
-        guard cancelled.remove(id) == nil else { return }
         switch response {
         case .success(let result): send(JSONValue.object(["jsonrpc": "2.0", "id": id, "result": result]).line())
         case .failure(let failure): send(Self.errorMessage(id, failure.code, failure.message, data: failure.data).line())
@@ -162,6 +161,8 @@ public actor MCPServer {
             }
         }
         if method == "initialize" { return .success(initialize(params)) }
+        // Legacy clients may ping at any time, before initialize too.
+        if method == "ping" { return .success([:]) }
         guard legacyVersion != nil else {
             return .failure(Failure(code: -32602, message: "Missing io.modelcontextprotocol/protocolVersion in _meta. This server speaks "
                 + "\(Self.modernVersions.joined(separator: ", ")) per request, or \(Self.legacyVersions.joined(separator: ", ")) after initialize.",
