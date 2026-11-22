@@ -222,6 +222,17 @@ Performance (36 MP HEIC photo, M-series, profiling harness in `WebPProfileTests`
 - Moving across volumes (staging on the system disk, destination on an external drive) copies to a temp file in the destination first, then renames exclusively.
 - Download filename templates may not be absolute, start with `~`, or contain `..`.
 
+## Support reminder
+
+Nokren is free with every feature; supporting development is optional and the app works the same either way. The only prompt is one inline card at the foot of the main window's sidebar (`SupportReminderCard`): no dialog, notification, banner or menu bar entry.
+
+- `SupportReminderPolicy` (NokrenCore) holds every threshold: 21 days since the first finished operation, 10 distinct active days, 15 finished operations, at most one appearance per 90 days, 180 days after "Not now". "Never Show Again" and "Support Development" set `suppressed` for good. It is never due while a job is queued or running, and the card hides as soon as one starts.
+- `SupportUsage` counts only successfully finished jobs (downloads, conversions, transcriptions, documents); an active day is a local calendar day with one. Time the app is open counts for nothing. Link cleaning and MCP jobs aren't counted: the first is passive, the second is an agent's work.
+- Every app surface (window, menu bar, Finder Services, browser extension) runs jobs through `AppModel.queue`, whose `onFinish` records the job id once; ids already counted are ignored (the last 256 are kept). The CLI records its own successful jobs. MCP doesn't record.
+- `SupportUsageStore` is one JSON file, `~/Library/Application Support/Nokren/support.json`, shared by the app and the CLI. Each change is a read-modify-write under `flock` on `support.json.lock`, so concurrent processes don't lose counts; a damaged file starts over. `NOKREN_SUPPORT_FILE` redirects it, and every test that runs the CLI sets it to a temporary file. Nothing in it leaves the Mac.
+- The destination is the `NokrenSupportURL` Info.plist key, from the build setting `NOKREN_SUPPORT_URL` (empty in project.yml). `SupportDestination` accepts only an https URL. Without one, the card never appears and Settings → General → Support Nokren shows the free-software note without a button, so a build without a configured provider has no dead control.
+- An appearance is recorded when the card first renders; it then stays available for that launch (hidden while jobs run) and won't return for 90 days.
+
 ## Distribution
 
 Not sandboxed: Nokren runs external binaries and writes to arbitrary user-chosen folders. Target is Developer ID + notarization with the hardened runtime. Not done yet: signing identity, notarization, bundled LGPL ffmpeg.

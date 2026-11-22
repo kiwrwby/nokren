@@ -36,6 +36,7 @@ final class AppModel {
         queue.onFinish = { [history, weak self] job in
             history.record(job)
             self?.finishBackground(job)
+            self?.countForSupport(job)
             // Cache cleanup walks every package folder: never on the main thread.
             if job.spec.isDocumentConversion, let self {
                 let policy = self.settings.settings.documentCache
@@ -48,6 +49,58 @@ final class AppModel {
         Task { await loadToolVersion() }
         clipboardWatcher.onCleaned = { [weak self] in self?.linkCleaning = LinkCleaningNote(result: $0, automatic: true) }
         updateClipboardWatcher()
+        refreshSupportReminder()
+    }
+
+    // MARK: Support
+
+    /// Where "Support Development" leads; nil when the build has no destination, and then nothing offers it.
+    let supportURL = SupportDestination.url(infoValue: Bundle.main.object(forInfoDictionaryKey: "NokrenSupportURL"))
+    @ObservationIgnored private let supportStore = SupportUsageStore()
+    /// Due by `SupportReminderPolicy`, decided from the store at launch and when work finishes.
+    private(set) var supportReminderDue = false
+    /// The appearance is recorded once; the card then stays available for this launch (hidden while jobs run).
+    @ObservationIgnored private var supportReminderShown = false
+
+    /// The inline card in the sidebar: never while anything is queued or running.
+    var showsSupportReminder: Bool { supportReminderDue && supportURL != nil && activeJobCount == 0 }
+
+    /// Every surface of the app (window, menu bar, Finder, browser) runs jobs through this one queue, and a job
+    /// id counts once, so an operation is never counted twice. Idle time isn't counted.
+    private func countForSupport(_ job: Job) {
+        guard case .succeeded = job.state else { return }
+        let store = supportStore, id = job.id
+        Task.detached(priority: .background) { store.recordOperation(id) }
+        if activeJobCount == 0 { refreshSupportReminder() }
+    }
+
+    private func refreshSupportReminder() {
+        guard supportURL != nil, !supportReminderShown else { return }
+        let store = supportStore
+        Task {
+            let usage = await Task.detached(priority: .background) { store.load() }.value
+            supportReminderDue = SupportReminderPolicy.standard.isDue(usage, now: Date(), isBusy: false)
+        }
+    }
+
+    func supportReminderAppeared() {
+        guard !supportReminderShown else { return }
+        supportReminderShown = true
+        supportStore.update { $0.lastShown = Date() }
+    }
+
+    func supportDevelopment() {
+        guard let supportURL else { return }
+        NSWorkspace.shared.open(supportURL)
+        supportReminderDue = false
+        supportStore.update { $0.suppressed = true }
+    }
+
+    func dismissSupportReminder(permanently: Bool) {
+        supportReminderDue = false
+        supportStore.update { usage in
+            if permanently { usage.suppressed = true } else { usage.lastDismissed = Date() }
+        }
     }
 
     // MARK: Links

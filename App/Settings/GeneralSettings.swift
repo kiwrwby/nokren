@@ -129,6 +129,17 @@ struct GeneralSettings: View {
             } footer: {
                 Text("Completion and failure alerts for jobs started from the menu bar or Finder. Delivered quietly unless you allow banners for Nokren in System Settings.")
             }
+            Section {
+                Text("Nokren is free for everyone, with every feature included. No ads, accounts, subscriptions or tracking.")
+                    .foregroundStyle(.secondary)
+                if model.supportURL != nil {
+                    LabeledContent("If Nokren is useful to you") {
+                        Button("Support Development…") { model.supportDevelopment() }
+                    }
+                }
+            } header: {
+                Text("Support Nokren")
+            }
         }
         .formStyle(.grouped)
         // Walks every file of every model: off the main thread, once per appearance, not per render.

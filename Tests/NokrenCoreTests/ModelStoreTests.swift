@@ -82,7 +82,8 @@ struct ModelStoreTests {
 
         let profile = #"(version 1)(allow default)(deny iokit-open (iokit-user-client-class "IOSurfaceRootUserClient"))"#
         let result = try await ProcessRunner.run(BrowserDownloadSandbox.executable,
-                                                 arguments: ["-p", profile, nokren.path, "transcribe", "--to", folder.path, audio.path])
+                                                 arguments: ["-p", profile, nokren.path, "transcribe", "--to", folder.path, audio.path],
+                                                 environment: ProcessInfo.processInfo.environment.merging(["NOKREN_SUPPORT_FILE": folder.appending(path: "support.json").path]) { $1 })
         #expect(result.exitCode == 2, "\(result.stderrTail)")
         #expect(result.stderrTail.joined().contains("IOSurface"))
         #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path) == ["talk.m4a"])

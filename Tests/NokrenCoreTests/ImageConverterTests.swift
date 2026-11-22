@@ -191,9 +191,11 @@ struct ImageConverterTests {
         let profile = #"(version 1)(allow default)(deny iokit-open (iokit-user-client-class "IOSurfaceRootUserClient"))"#
         func run(_ output: URL, sandboxed: Bool) async throws -> ProcessResult {
             let arguments = ["convert", "--format", "webp", "--max-size", "512", "--to", output.path, source.path]
+            // The CLI counts successful jobs for the app's support note: keep that out of the user's file.
+            let environment = ProcessInfo.processInfo.environment.merging(["NOKREN_SUPPORT_FILE": folder.appending(path: "support.json").path]) { $1 }
             return try await ProcessRunner.run(sandboxed ? BrowserDownloadSandbox.executable : nokren,
                                                arguments: sandboxed ? ["-p", profile, nokren.path] + arguments : arguments,
-                                               workingDirectory: folder)
+                                               environment: environment, workingDirectory: folder)
         }
 
         let control = folder.appending(path: "control")
