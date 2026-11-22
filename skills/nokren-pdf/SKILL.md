@@ -14,6 +14,7 @@ Nokren converts a PDF to Markdown on this Mac. It caches the result and lets you
 - Cite only page numbers from the page markers or the `pages` fields of the JSON output. If a fact's page isn't in what you read, read it or say so; never estimate a page.
 - Read only what the task needs. List sections first, then read the relevant ones.
 - Check `warnings`. Pages read with OCR may contain recognition errors. Detected tables and math kept as plain text should be checked against the page before you quote exact values.
+- Figures are extracted to `assets/` next to the Markdown (Agent-Ready packages only), referenced as `![Figure on page N](assets/page-NNN-figure-NN.ext)`. Nokren never describes what a figure shows; open the image file when a task depends on its content. The alt text names the page, nothing else.
 
 ## Workflow
 
@@ -47,4 +48,4 @@ Nokren converts a PDF to Markdown on this Mac. It caches the result and lets you
 
 - [references/cli.md](references/cli.md): every command, option and JSON field.
 - [references/workflows.md](references/workflows.md): tables, summaries of long documents, finding a chapter, citing pages, batches.
-- [references/package-format.md](references/package-format.md): the files in an Agent-Ready package (`document.md`, `index.json`, `manifest.json`, `chunks/`).
+- [references/package-format.md](references/package-format.md): the files in an Agent-Ready package (`document.md`, `index.json`, `manifest.json`, `chunks/`, `assets/`).

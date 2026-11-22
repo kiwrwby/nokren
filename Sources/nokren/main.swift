@@ -357,6 +357,7 @@ case "doc":
             var pages: Int?
             var tokens: Int?
             var chunks: Int?
+            var assets: Int?
             var ocrPages: [Int]?
             var warnings: [DocumentWarning]?
             var error: String?
@@ -370,7 +371,7 @@ case "doc":
                 let index = try DocumentConverter.index(in: package)
                 if json {
                     emit(Converted(source: file.path, output: outcome.outputs.first?.path, package: package.path, pages: index.source.pages,
-                                   tokens: index.documentTokens, chunks: index.chunks.count,
+                                   tokens: index.documentTokens, chunks: index.chunks.count, assets: index.assets.count,
                                    ocrPages: index.pages.filter { $0.source == .ocr }.map(\.page), warnings: index.warnings))
                 } else {
                     for output in outcome.outputs { print(output.path) }

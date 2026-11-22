@@ -75,7 +75,13 @@ public struct DocumentConverter: Sendable {
         }
         removeAbandonedStaging()
 
-        let document = try await PDFExtractor(options: options).extract(source, password: password, progress: progress)
+        // Figures are extracted into a scratch folder (bounded memory on image-heavy PDFs) and copied
+        // into the package at write time; the folder goes away whatever the outcome.
+        let assetsScratch = options.extractsImages
+            ? FileManager.default.temporaryDirectory.appending(path: "nokren-assets-\(UUID().uuidString)", directoryHint: .isDirectory)
+            : nil
+        defer { if let assetsScratch { try? fileManager.removeItem(at: assetsScratch) } }
+        let document = try await PDFExtractor(options: options).extract(source, password: password, writingAssetsTo: assetsScratch, progress: progress)
         try Task.checkCancellation()
         let bytes = OutputFile.size(of: source) ?? 0
         let info = DocumentPackage.Source(name: name, sha256: hash, bytes: bytes, pages: document.pageCount)
@@ -125,6 +131,7 @@ public struct DocumentConverter: Sendable {
         if !tables.isEmpty { notes.append("Tables detected on \(pageList(tables)); check them against the pages.") }
         let math = index.warnings.filter { $0.message.hasPrefix("Mathematical") }.compactMap(\.page)
         if !math.isEmpty { notes.append("Math kept as plain text on \(pageList(math)).") }
+        if !index.assets.isEmpty { notes.append("\(index.assets.count) figures saved under assets/.") }
         notes.append("About \(index.documentTokens.formatted()) tokens in \(index.chunks.count) chunks.")
         return notes
     }

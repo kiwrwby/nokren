@@ -8,6 +8,7 @@ name Markdown/
   index.json       navigation and provenance (schema nokren.document-index/1)
   manifest.json    what was produced from what (schema nokren.document-manifest/1)
   chunks/c0001.md  sections, each starting with <!-- chunk c0001 · pages 3–5 · Heading › Path -->
+  assets/          figures: page-012-figure-01.jpg / .png, referenced from the Markdown
 ```
 
 ## index.json
@@ -21,6 +22,7 @@ name Markdown/
 | `outline[]` | PDF bookmarks: `{title, level, page}` |
 | `sections[]` | `{id, title, level, page, chunk, occurrence}`, one per heading; `occurrence` counts repeats of the same heading line |
 | `chunks[]` | `{id, file, title, path, pages: [first, last], tokens, characters}` |
+| `assets[]` | Extracted figures: `{file, kind: raster\|vector, page, pages, width, height, bytes, sha256}`. One file per distinct image; repeated placements share it. `document.md` refers to `assets/…`, chunks use `../assets/…`. Nothing describes what a figure shows — look at the file. |
 | `links[]` | Links whose anchor text couldn't be placed inline: `{page, url, text}` |
 | `warnings[]` | `{page, message}`: OCR pages, garbled text layers, detected tables, math, unreadable pages |
 

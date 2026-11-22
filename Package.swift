@@ -14,9 +14,13 @@ let package = Package(
         .package(url: "https://github.com/argmaxinc/argmax-oss-swift", from: "1.1.1"),
     ],
     targets: [
+        // C shim: re-exports the CGPDF content-stream scanner API that the CoreGraphics Swift
+        // module dropped. See Sources/CGPDFShim/include/CGPDFShim.h.
+        .target(name: "CGPDFShim"),
         .target(
             name: "NokrenCore",
             dependencies: [
+                "CGPDFShim",
                 .product(name: "libwebp", package: "libwebp"),
                 .product(name: "WhisperKit", package: "argmax-oss-swift"),
             ]

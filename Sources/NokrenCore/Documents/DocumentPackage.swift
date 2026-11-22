@@ -70,6 +70,9 @@ public struct DocumentPackage: Sendable {
         public var outline: [DocumentOutlineEntry]
         public var sections: [Section]
         public var chunks: [Chunk]
+        /// Extracted figures, one entry per file (repeated placements share a file). Empty unless the
+        /// package was built with image extraction.
+        public var assets: [DocumentAsset]
         public var links: [DocumentLink]
         public var warnings: [DocumentWarning]
     }
@@ -92,11 +95,13 @@ public struct DocumentPackage: Sendable {
 
     public static let engineName = "nokren-documents"
     /// Bump when output for the same input changes; it is part of the cache key.
-    public static let engineVersion = "1"
+    public static let engineVersion = "2"
 
     // MARK: Rendering
 
-    static func markdown(_ blocks: ArraySlice<DocumentBlock>, pageMarkers: Bool, firstPage: Int? = nil) -> String {
+    /// `assetPrefix` widens asset paths for chunks, which sit one level deeper than document.md
+    /// ("assets/x" there, "../assets/x" inside chunks/).
+    static func markdown(_ blocks: ArraySlice<DocumentBlock>, pageMarkers: Bool, firstPage: Int? = nil, assetPrefix: String = "") -> String {
         var out: [String] = []
         var page = firstPage.map { $0 - 1 } ?? 0
         var previous: DocumentBlock.Kind?
@@ -114,6 +119,7 @@ public struct DocumentPackage: Sendable {
             case .heading: line = String(repeating: "#", count: block.level ?? 2) + " " + block.text
             case .paragraph, .table: line = block.text
             case .listItem: line = block.ordered == true ? block.text : "- " + block.text
+            case .image: line = "![Figure on page \(block.page)](\(assetPrefix)\(block.text))"
             }
             let tight = previous == .listItem && block.kind == .listItem
             out.append((tight ? "" : "\n") + line + "\n")
@@ -153,7 +159,7 @@ public struct DocumentPackage: Sendable {
             guard end > start else { return }
             let blocks = document.blocks[start..<end]
             let chunkID = id(result.count + 1)
-            let text = markdown(blocks, pageMarkers: true, firstPage: blocks.first!.page)
+            let text = markdown(blocks, pageMarkers: true, firstPage: blocks.first!.page, assetPrefix: "../")
             // No heading at all: name the chunk by how it starts, marked as an excerpt.
             let opening = blocks.first.map { String($0.text.prefix(60)) + ($0.text.count > 60 ? "…" : "") } ?? "Untitled"
             let title = blocks.first(where: { $0.kind == .heading })?.text ?? trail.last?.title ?? "“\(opening)”"
@@ -191,7 +197,8 @@ public struct DocumentPackage: Sendable {
 
     // MARK: Writing
 
-    /// Writes the full package into `directory` (which must exist and be empty).
+    /// Writes the full package into `directory` (which must exist and be empty). Figure files are
+    /// copied from the extraction scratch folder; their hashes were computed when they were written.
     static func write(_ document: ExtractedDocument, source: Source, options: DocumentOptions, to directory: URL) throws {
         let fileManager = FileManager.default
         var files: [(String, Data)] = []
@@ -207,6 +214,7 @@ public struct DocumentPackage: Sendable {
                 PageEntry(page: $0, source: document.pageSources[$0 - 1], chunk: split.pageChunks[$0])
             },
             outline: document.outline, sections: split.sections, chunks: split.chunks.map(\.0),
+            assets: document.assets,
             links: document.links, warnings: document.warnings
         )
         let encoder = JSONEncoder()
@@ -215,11 +223,23 @@ public struct DocumentPackage: Sendable {
 
         try fileManager.createDirectory(at: directory.appending(path: "chunks"), withIntermediateDirectories: true)
         for (path, data) in files { try data.write(to: directory.appending(path: path)) }
+        var outputs = files.map { Manifest.Output(path: $0.0, bytes: $0.1.count, sha256: sha256($0.1)) }
+        if !document.assets.isEmpty {
+            guard let scratch = document.assetsDirectory else {
+                throw CocoaError(.fileNoSuchFile, userInfo: [NSFilePathErrorKey: "assets"])
+            }
+            try fileManager.createDirectory(at: directory.appending(path: "assets"), withIntermediateDirectories: true)
+            for asset in document.assets {
+                try fileManager.copyItem(at: scratch.appending(path: (asset.file as NSString).lastPathComponent),
+                                         to: directory.appending(path: asset.file))
+                outputs.append(Manifest.Output(path: asset.file, bytes: asset.bytes, sha256: asset.sha256))
+            }
+        }
         let manifest = Manifest(
             engine: engineName, engineVersion: engineVersion, source: source, options: options,
             ocrPages: document.pageSources.indices.filter { document.pageSources[$0] == .ocr }.map { $0 + 1 },
             warningCount: document.warnings.count,
-            outputs: files.map { Manifest.Output(path: $0.0, bytes: $0.1.count, sha256: sha256($0.1)) }
+            outputs: outputs
         )
         try encoder.encode(manifest).write(to: directory.appending(path: "manifest.json"))
     }
