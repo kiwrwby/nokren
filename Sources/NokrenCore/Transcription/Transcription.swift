@@ -102,6 +102,9 @@ public enum TranscriptionModel {
     }
 
     public static let defaultName = "openai_whisper-small"
+    /// Short names the CLI and the MCP server accept, mapped to catalog names.
+    public static let shortNames = ["base": "openai_whisper-base", "small": "openai_whisper-small",
+                                    "large-v3-turbo": "openai_whisper-large-v3-v20240930_turbo_632MB", "large-v3": "openai_whisper-large-v3"]
     // `openai_whisper-large-v3_turbo` in the repo is large-v3 with a full 32-layer decoder (3.2 GB),
     // not OpenAI's large-v3-turbo; the real turbo is the v20240930 build.
     public static let catalog: [CatalogItem] = [

@@ -405,7 +405,7 @@ struct NokrenToolsTests {
     }
 
     @Test func missingModelNeedsExplicitDownloadConsent() async throws {
-        guard let missing = NokrenTools.modelAliases.first(where: { !TranscriptionModel.isDownloaded($0.value) })?.key else { return }
+        guard let missing = TranscriptionModel.shortNames.first(where: { !TranscriptionModel.isDownloaded($0.value) })?.key else { return }
         try Data("x".utf8).write(to: URL(filePath: tree.root + "/talk.m4a"))
         let result = await call("nokren_transcribe", ["path": "talk.m4a", "model": .string(missing)])
         #expect(result.isError && text(result).contains("allow_model_download"))
