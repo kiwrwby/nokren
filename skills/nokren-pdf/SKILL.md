@@ -8,7 +8,7 @@ compatibility: macOS 26+ with the `nokren` command-line tool on PATH (built from
 
 This is the older PDF-only skill, kept so existing installs keep working. The `nokren` skill (`skills/nokren` in the Nokren repository) covers the same commands plus downloads, images, media, transcription and links; install it in place of this one.
 
-Nokren converts a PDF to Markdown on this Mac, caches it, and lets you read one section, chunk or page range at a time. Every piece of text carries `<!-- page N -->` markers with the real source page numbers.
+Nokren converts a PDF to Markdown on this Mac, caches it, and lets you read one section, chunk or page range at a time. Every piece of text carries `<!-- page N -->` markers where pages begin, with the real source page numbers.
 
 ## Rules
 

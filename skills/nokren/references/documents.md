@@ -57,7 +57,7 @@ A chunk is a run of blocks under one top-level heading, split at block boundarie
 - `--section s0012`: from that heading to the next heading of the same or a higher level. This can span several chunks.
 - `--pages 40-42`: everything on those source pages.
 
-Output is Markdown that starts with the page marker it begins on. With `--json` the result is `{source, selection, title, pages: [first, last], tokens, markdown}`. An unknown id exits with 4 and names the `sections` command to run.
+Output is Markdown with a `<!-- page N -->` marker where each page begins; a chunk read starts with a `<!-- chunk c0007 · pages 40–42 · Heading › Path -->` line before its first page marker. With `--json` the result is `{source, selection, title, pages: [first, last], tokens, markdown}`. An unknown id exits with 4 and names the `sections` command to run.
 
 ## `nokren doc convert [--preset fast|balanced|agent] [--ocr] [--password P] [--to DIR] [--json] FILE...`
 

@@ -17,6 +17,10 @@ compatibility: macOS 26+ with the `nokren` command on PATH. Downloads need yt-dl
 - In a sandboxed shell (for example Codex `workspace-write`) macOS blocks the hardware decoders and Core ML: HEIC sources came out as blank images while reporting success, and transcription fails. Run those commands with the sandbox escalation your agent offers, or outside it.
 - Verify results from the printed paths, not just the exit code. Read `note:` lines: they describe real caveats (only the first frame of a GIF converted, some playlist items failed).
 
+## MCP tools first
+
+If `nokren_*` MCP tools are available (the Nokren MCP server is connected), use them instead of the commands below: same operations, with jobs you can check and cancel and paths limited to the server's roots. See [mcp.md](references/mcp.md). The rules above apply to both.
+
 ## Commands
 
 | Task | Command | Details |
@@ -37,7 +41,7 @@ Always quote URLs and paths with spaces. Run `nokren` with no arguments for the 
 
 ## Large PDFs
 
-Don't read a large PDF whole. `inspect` gives `documentTokens`; if it's more than a few thousand, run `sections`, then `read` only the sections the task needs. Every piece of text starts with `<!-- page N -->` markers: cite those page numbers and no others.
+Don't read a large PDF whole. `inspect` gives `documentTokens`; if it's more than a few thousand, run `sections`, then `read` only the sections the task needs. Every piece of text carries `<!-- page N -->` markers where pages begin: cite those page numbers and no others.
 
 ## Exit codes and failures
 

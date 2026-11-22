@@ -37,3 +37,14 @@ ln -s "$PWD/skills/nokren" <project>/.agents/skills/nokren      # Codex and Open
 ```
 
 `skills/nokren-pdf` is the older, PDF-only skill. It still works, but don't install both: remove the `nokren-pdf` link when you add `nokren`.
+
+## The MCP server
+
+`nokren mcp serve --root DIR` exposes the same operations as MCP tools, with jobs, cancellation and an access policy limited to the given folders. Connecting it changes the client's configuration, so the user runs one of these:
+
+```bash
+claude mcp add --scope project nokren -- nokren mcp serve --root "$PWD"   # Claude Code, this project
+codex mcp add nokren -- nokren mcp serve --root "$PWD"                    # Codex
+```
+
+OpenCode: add `"mcp": {"nokren": {"type": "local", "command": ["nokren", "mcp", "serve", "--root", "/path/to/project"]}}` to `opencode.json`. Using the tools: [mcp.md](mcp.md).
