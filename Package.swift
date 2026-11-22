@@ -7,6 +7,8 @@ let package = Package(
     products: [
         .library(name: "NokrenCore", targets: ["NokrenCore"]),
         .executable(name: "nokren", targets: ["nokren"]),
+        .library(name: "NokrenBridge", targets: ["NokrenBridge"]),
+        .executable(name: "nokren-browser-host", targets: ["nokren-browser-host"]),
     ],
     dependencies: [
         // Local path dependency: see Vendored/libwebp/Package.swift for why it is vendored.
@@ -21,11 +23,16 @@ let package = Package(
             name: "NokrenCore",
             dependencies: [
                 "CGPDFShim",
+                "NokrenBridge",
                 .product(name: "libwebp", package: "libwebp"),
                 .product(name: "WhisperKit", package: "argmax-oss-swift"),
             ]
         ),
         .executableTarget(name: "nokren", dependencies: ["NokrenCore"]),
-        .testTarget(name: "NokrenCoreTests", dependencies: ["NokrenCore"]),
+        // Browser extension protocol, socket and manifests. Foundation and Security only, so the
+        // native host the browsers start stays small.
+        .target(name: "NokrenBridge"),
+        .executableTarget(name: "nokren-browser-host", dependencies: ["NokrenBridge"]),
+        .testTarget(name: "NokrenCoreTests", dependencies: ["NokrenCore", "NokrenBridge"]),
     ]
 )
