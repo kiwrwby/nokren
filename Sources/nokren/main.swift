@@ -19,16 +19,35 @@ usage:
                   [--format txt,srt,vtt,json] [--download-model] [--to DIR] FILE...
   nokren link clean [--json] [--copy] [--except HOST,...] [--strip PARAM,...] [URL...]
                   (no URL: one per line from stdin; exit 1 if any input isn't a web link)
+  nokren doc convert  [--preset fast|balanced|agent] [--ocr] [--password P] [--to DIR] [--json] FILE...
+  nokren doc inspect  [--password P] [--json] FILE
+  nokren doc sections [--password P] [--json] FILE
+  nokren doc read     (--chunk ID | --section ID | --pages N[-M]) [--password P] [--json] FILE
+                  (exit 1: conversion failed, 2: usage, 3: password needed or wrong, 4: no such section/page)
   nokren tools    [install]
 """
 
+/// Where the CLI's own messages go. Normally stderr; see `silenceLibraryLogs()`.
+nonisolated(unsafe) var messages = FileHandle.standardError
+
 func fail(_ message: String) -> Never {
-    FileHandle.standardError.write(Data((message + "\n").utf8))
+    messages.write(Data((message + "\n").utf8))
     exit(2)
 }
 
 func log(_ message: String) {
-    FileHandle.standardError.write(Data((message + "\n").utf8))
+    messages.write(Data((message + "\n").utf8))
+}
+
+/// PDFKit writes debug lines through NSLog for every page it reads fonts from. Keep the CLI's stderr
+/// meaningful: our messages go to a copy of the original stderr and fd 2 points at /dev/null.
+func silenceLibraryLogs() {
+    let saved = dup(STDERR_FILENO)
+    let null = open("/dev/null", O_WRONLY)
+    guard saved >= 0, null >= 0 else { return }
+    dup2(null, STDERR_FILENO)
+    close(null)
+    messages = FileHandle(fileDescriptor: saved, closeOnDealloc: false)
 }
 
 struct Arguments {
@@ -293,6 +312,170 @@ case "link":
         NSPasteboard.general.setString(links.map(\.cleaned).joined(separator: "\n"), forType: .string)
     }
     exit(results.contains { $0.status == .invalid } ? 1 : 0)
+
+case "doc":
+    guard argv.count >= 3 else { fail(usage) }
+    silenceLibraryLogs()
+    let args = Arguments(argv.dropFirst(3), valued: ["--preset", "--password", "--to", "--chunk", "--section", "--pages"])
+    let json = args.flags.contains("--json")
+    let password = args.values["--password"]
+    let files = args.positional.map { URL(filePath: ($0 as NSString).expandingTildeInPath) }
+    guard !files.isEmpty else { fail("no PDF given\n\(usage)") }
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+    func emit(_ value: some Encodable) {
+        print(String(decoding: (try? encoder.encode(value)) ?? Data("{}".utf8), as: UTF8.self))
+    }
+    /// Maps engine errors to the documented exit codes, with the message on stderr.
+    func exitCode(for error: any Error, file: URL) -> Int32 {
+        log("error: \(file.lastPathComponent): \(error.localizedDescription)")
+        switch error as? DocumentError {
+        case .passwordRequired, .wrongPassword: return 3
+        default: return 1
+        }
+    }
+    let interactive = isatty(STDERR_FILENO) == 1
+    let report: @Sendable (JobProgress) -> Void = { progress in
+        if interactive { log(describe(progress)) }
+    }
+    let converter = DocumentConverter()
+
+    switch argv[2] {
+    case "convert":
+        var options = DocumentOptions()
+        if let preset = args.values["--preset"] {
+            guard let parsed = DocumentOptions.Preset(rawValue: preset) else { fail("--preset must be fast, balanced or agent") }
+            options.preset = parsed
+        }
+        options.ocr = args.flags.contains("--ocr")
+        let destination = folder(args.values["--to"])
+        struct Converted: Encodable {
+            var source: String
+            var output: String?
+            var package: String?
+            var pages: Int?
+            var tokens: Int?
+            var chunks: Int?
+            var ocrPages: [Int]?
+            var warnings: [DocumentWarning]?
+            var error: String?
+        }
+        var worst: Int32 = 0
+        for file in files {
+            let request = DocumentConversionRequest(source: file, destinationDirectory: destination ?? file.deletingLastPathComponent(), options: options)
+            do {
+                let outcome = try await converter.run(request, password: password, progress: report)
+                let package = try await converter.package(for: file, options: options, password: password) { _ in }
+                let index = try DocumentConverter.index(in: package)
+                if json {
+                    emit(Converted(source: file.path, output: outcome.outputs.first?.path, package: package.path, pages: index.source.pages,
+                                   tokens: index.documentTokens, chunks: index.chunks.count,
+                                   ocrPages: index.pages.filter { $0.source == .ocr }.map(\.page), warnings: index.warnings))
+                } else {
+                    for output in outcome.outputs { print(output.path) }
+                    for note in outcome.notes { log("note: \(file.lastPathComponent): \(note)") }
+                }
+            } catch {
+                worst = max(worst, exitCode(for: error, file: file))
+                if json { emit(Converted(source: file.path, error: error.localizedDescription)) }
+            }
+        }
+        exit(worst)
+
+    case "inspect", "sections", "read":
+        guard files.count == 1, let file = files.first else { fail("\(argv[2]) takes one PDF") }
+        // Sections and reading work on the agent package (cached per file content); inspect too, so its
+        // numbers match what `read` returns.
+        let package: URL
+        do {
+            package = try await converter.package(for: file, options: DocumentOptions(preset: .agent), password: password, progress: report)
+        } catch {
+            exit(exitCode(for: error, file: file))
+        }
+        guard let index = try? DocumentConverter.index(in: package) else { fail("error: unreadable package at \(package.path)") }
+
+        if argv[2] == "inspect" {
+            struct Inspection: Encodable {
+                var source: DocumentPackage.Source
+                var title: String?
+                var metadata: [String: String]
+                var textPages: Int
+                var ocrPages: [Int]
+                var emptyPages: [Int]
+                var outlineEntries: Int
+                var sections: Int
+                var chunks: Int
+                var documentTokens: Int
+                var warnings: [DocumentWarning]
+                var package: String
+            }
+            let inspection = Inspection(
+                source: index.source, title: index.title, metadata: index.metadata,
+                textPages: index.pages.filter { $0.source == .text }.count,
+                ocrPages: index.pages.filter { $0.source == .ocr }.map(\.page),
+                emptyPages: index.pages.filter { $0.source == .empty }.map(\.page),
+                outlineEntries: index.outline.count, sections: index.sections.count, chunks: index.chunks.count,
+                documentTokens: index.documentTokens, warnings: index.warnings, package: package.path)
+            if json {
+                emit(inspection)
+            } else {
+                print("\(index.source.name): \(index.source.pages) pages, \(inspection.textPages) with text, \(inspection.ocrPages.count) OCR, \(inspection.emptyPages.count) empty")
+                if let title = index.title { print("title: \(title)") }
+                for (key, value) in index.metadata.sorted(by: { $0.key < $1.key }) where key != "title" { print("\(key): \(value)") }
+                print("sections: \(index.sections.count), chunks: \(index.chunks.count), about \(index.documentTokens) tokens")
+                print("warnings: \(index.warnings.count)")
+                print("package: \(package.path)")
+            }
+            exit(0)
+        }
+
+        if argv[2] == "sections" {
+            if json {
+                struct Listing: Encodable {
+                    var source: DocumentPackage.Source
+                    var title: String?
+                    var documentTokens: Int
+                    var sections: [DocumentPackage.Section]
+                    var chunks: [DocumentPackage.Chunk]
+                }
+                emit(Listing(source: index.source, title: index.title, documentTokens: index.documentTokens, sections: index.sections, chunks: index.chunks))
+            } else {
+                for chunk in index.chunks {
+                    let path = (chunk.path.isEmpty ? [chunk.title] : chunk.path).joined(separator: " › ")
+                    let pages = chunk.pages[0] == chunk.pages[1] ? "p. \(chunk.pages[0])" : "pp. \(chunk.pages[0])–\(chunk.pages[1])"
+                    print("\(chunk.id)\t\(pages)\t~\(chunk.tokens) tok\t\(path)")
+                }
+            }
+            exit(0)
+        }
+
+        // read
+        let selection: DocumentReader.Selection
+        if let chunk = args.values["--chunk"] {
+            selection = .chunk(chunk)
+        } else if let section = args.values["--section"] {
+            selection = .section(section)
+        } else if let pages = args.values["--pages"] {
+            let bounds = pages.split(separator: "-").compactMap { Int($0) }
+            guard (1...2).contains(bounds.count), bounds[0] >= 1, bounds.last! >= bounds[0] else { fail("--pages takes N or N-M") }
+            selection = .pages(bounds[0]...bounds.last!)
+        } else {
+            fail("read needs --chunk, --section or --pages")
+        }
+        guard let read = DocumentReader(package: package, index: index).read(selection) else {
+            log("error: no such \(selection.label) in \(file.lastPathComponent); list them with: nokren doc sections \"\(file.path)\"")
+            exit(4)
+        }
+        if json {
+            emit(read)
+        } else {
+            print(read.markdown, terminator: read.markdown.hasSuffix("\n") ? "" : "\n")
+        }
+        exit(0)
+
+    default:
+        fail(usage)
+    }
 
 case "tools":
     if argv.dropFirst(2).first == "install" {
