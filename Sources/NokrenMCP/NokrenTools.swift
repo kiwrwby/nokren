@@ -27,10 +27,14 @@ public final class NokrenTools: MCPToolHandler {
     static let maxReadTokens = 20_000
     static let maxLinks = 100
     static let maxTranscriptBytes = 64 * 1024
+    /// Default cap on a model download a call may trigger; the user raises it with `--max-model-download-mb`.
+    public static let defaultModelDownloadLimit: Int64 = 1024 * 1_000_000
     static let sourceLimits: [String: Int64] = ["image": 1 << 30, "document": 2 << 30, "media": .max]
 
     let policy: AccessPolicy
     let queue: JobQueue
+    /// Set by whoever launches the server, never by a call: the model's `allow_model_download` is intent only.
+    let modelDownloadLimit: Int64
     private let approvedModels: ModelApprovals
     /// Waiting requests, keyed by job id or document path; finishing work cancels their sleep.
     private var sleepers: [String: [UUID: Task<Void, Never>]] = [:]
@@ -40,8 +44,10 @@ public final class NokrenTools: MCPToolHandler {
 
     let converter: DocumentConverter
 
-    public init(policy: AccessPolicy, documentCache: URL = DocumentCache.defaultDirectory, runner: JobRunner? = nil) {
+    public init(policy: AccessPolicy, documentCache: URL = DocumentCache.defaultDirectory,
+                modelDownloadLimit: Int64 = NokrenTools.defaultModelDownloadLimit, runner: JobRunner? = nil) {
         self.policy = policy
+        self.modelDownloadLimit = modelDownloadLimit
         self.converter = DocumentConverter(cacheDirectory: documentCache)
         let approved = ModelApprovals()
         self.approvedModels = approved
@@ -53,7 +59,7 @@ public final class NokrenTools: MCPToolHandler {
                     throw TranscriptionError.modelMissing(request.options.model)
                 }
                 progress(JobProgress(phase: "Downloading model"))
-                _ = try await TranscriptionModel.download(request.options.model) { fraction in
+                _ = try await TranscriptionModel.download(request.options.model, maxBytes: modelDownloadLimit) { fraction in
                     progress(JobProgress(fraction: fraction, phase: "Downloading model"))
                 }
             }
@@ -121,6 +127,8 @@ public final class NokrenTools: MCPToolHandler {
             ],
             "image_output_formats": .array(ImageFormat.allCases.filter(\.isAvailable).map { .string($0.rawValue) }),
             "transcription_models": .array(models),
+            "transcription_available": .bool(SandboxProbe.canCreateIOSurface),
+            "model_download_limit_mb": .int(modelDownloadLimit / 1_000_000),
             "limits": [
                 "max_active_jobs": .int(Int64(Self.maxActiveJobs)), "max_wait_seconds": .int(Int64(Self.maxWaitSeconds)),
                 "max_read_tokens": .int(Int64(Self.maxReadTokens)), "max_links": .int(Int64(Self.maxLinks)),
@@ -231,6 +239,7 @@ public final class NokrenTools: MCPToolHandler {
 
 
     private func transcribe(_ args: Arguments) async throws -> MCPToolResult {
+        guard SandboxProbe.canCreateIOSurface else { throw ToolError(TranscriptionError.computeUnavailable.localizedDescription) }
         let source = try mediaSource(args)
         var options = TranscriptionOptions()
         if let model = try args.string("model") { options.model = TranscriptionModel.shortNames[model]! }
@@ -247,6 +256,12 @@ public final class NokrenTools: MCPToolHandler {
             guard try args.bool("allow_model_download") == true else {
                 throw ToolError("The \(item.displayName) model isn't on this Mac. Downloading it fetches about \(item.megabytes) MB from huggingface.co: "
                     + "ask the user, then call again with allow_model_download: true, or pick a downloaded model (see nokren_capabilities).")
+            }
+            // The catalog size is approximate; the download checks the Hub's exact total against the same limit.
+            guard Int64(item.megabytes) * 1_000_000 <= modelDownloadLimit else {
+                throw ToolError("The \(item.displayName) model is about \(item.megabytes) MB, over this server's model download limit of "
+                    + "\(modelDownloadLimit / 1_000_000) MB. Pick a smaller model, or ask the user to restart the server with "
+                    + "--max-model-download-mb \(item.megabytes + 100).")
             }
             approvedModels.insert(options.model)
         }

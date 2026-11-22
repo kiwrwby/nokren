@@ -1,3 +1,4 @@
+import AVFoundation
 import Foundation
 
 /// The job-facing transcription pipeline: probe the source, pull the audio out of video files with
@@ -16,6 +17,7 @@ public struct Transcriber: Sendable {
         let options = request.options
         var notes: [String] = []
 
+        try engine.checkAvailability()
         let prepared = try await extractAudioIfVideo(request.source, progress: progress)
         notes.append(contentsOf: prepared.notes)
         defer {
@@ -64,8 +66,9 @@ public struct Transcriber: Sendable {
         var notes: [String]
     }
 
-    /// ffprobe gates the input; video sources get their audio track pulled out into a scratch folder
-    /// first (WhisperKit reads audio files directly). Returns the file to transcribe and notes.
+    /// ffprobe gates the input; video sources, and audio in containers AVAudioFile can't open (audio-only
+    /// WebM, Matroska), get their audio pulled out into a scratch folder first. Other audio files go to
+    /// WhisperKit directly. Returns the file to transcribe and notes.
     private func extractAudioIfVideo(_ source: URL, progress: @escaping @Sendable (JobProgress) -> Void) async throws -> Prepared {
         guard let ffmpeg = toolchain.ffmpeg else { throw MediaConversionError.ffmpegMissing }
         let ffprobe = toolchain.ffprobe ?? MediaConverter.ffprobeNextTo(ffmpeg)
@@ -74,8 +77,9 @@ public struct Transcriber: Sendable {
             throw MediaConversionError.unreadable(source.lastPathComponent)
         }
         guard probe.audio != nil else { throw MediaConversionError.noAudioStream(source.lastPathComponent) }
-        guard probe.video != nil else { return Prepared(audioFile: source, notes: []) }
-        progress(JobProgress(phase: "Extracting Audio"))
+        let isVideo = probe.video != nil
+        guard isVideo || (try? AVAudioFile(forReading: source)) == nil else { return Prepared(audioFile: source, notes: []) }
+        progress(JobProgress(phase: isVideo ? "Extracting Audio" : "Converting Audio"))
         var options = MediaConversionOptions()
         options.purpose = .extractAudio
         options.audioFormat = .aac
@@ -89,7 +93,8 @@ public struct Transcriber: Sendable {
             guard let audio = outcome.outputs.first else {
                 throw TranscriptionError.engineFailed(source.lastPathComponent, log: ["audio extraction produced no file"])
             }
-            return Prepared(audioFile: audio, notes: ["Audio was extracted from the video before transcription."])
+            return Prepared(audioFile: audio, notes: [isVideo ? "Audio was extracted from the video before transcription."
+                                                              : "The audio was converted with ffmpeg first; WhisperKit can't read this container."])
         } catch {
             try? FileManager.default.removeItem(at: scratch)
             throw error

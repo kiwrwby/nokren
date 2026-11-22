@@ -170,9 +170,12 @@ final class AppModel {
 
     /// In-flight model downloads by model name; jobs with a missing model are blocked at the sheet instead.
     private(set) var modelDownloads: [String: ModelDownload] = [:]
+    /// Last failure per model, shown next to its Download button until the next attempt.
+    private(set) var modelDownloadFailures: [String: String] = [:]
 
     func downloadTranscriptionModel(_ name: String) {
         guard modelDownloads[name] == nil else { return }
+        modelDownloadFailures[name] = nil
         let download = ModelDownload()
         modelDownloads[name] = download
         modelDownloads[name]?.task = Task {
@@ -187,6 +190,7 @@ final class AppModel {
                 }
             } catch is CancellationError {
             } catch {
+                modelDownloadFailures[name] = error.localizedDescription
                 Notifier.notify(title: "Model download failed", body: error.localizedDescription)
             }
             if modelDownloads[name]?.id == download.id { modelDownloads[name] = nil }

@@ -17,7 +17,8 @@ usage:
   nokren video    [--format mp4|mkv|webm|mov] [--codec h264|hevc] [--quality high|balanced|compact]
                   [--max-height N] [--copy] [--to DIR] FILE...
   nokren transcribe [--model base|small|large-v3-turbo|large-v3] [--language auto|en|ru]
-                  [--format txt,srt,vtt,json] [--download-model] [--to DIR] FILE...
+                  [--format txt,srt,vtt,json] [--download-model [--max-download-mb N]] [--to DIR] FILE...
+  nokren models   (transcription models: installed, size on disk, download size)
   nokren link clean [--json] [--copy] [--except HOST,...] [--strip PARAM,...] [URL...]
                   (no URL: one per line from stdin; exit 1 if any input isn't a web link)
   nokren doc convert  [--preset fast|balanced|agent] [--ocr] [--password P] [--to DIR] [--json] FILE...
@@ -27,8 +28,9 @@ usage:
   nokren doc cache    (status | clear) [--json]
                   (exit 1: conversion failed, 2: usage, 3: password needed or wrong, 4: no such section/page)
   nokren tools    [install]
-  nokren mcp serve [--root DIR]...
-                  (MCP server on stdin/stdout for agents; tools may use only the roots, default: the current folder)
+  nokren mcp serve [--root DIR]... [--max-model-download-mb N]
+                  (MCP server on stdin/stdout for agents; tools may use only the roots, default: the current folder;
+                   a call may download a transcription model up to N MB, default 1024)
 """
 
 /// Cache leases the process holds until it exits: `exit` runs no defers, and a local would be released
@@ -253,7 +255,14 @@ case "video":
     exit(ok ? 0 : 1)
 
 case "transcribe":
-    let args = Arguments(argv.dropFirst(2), valued: ["--model", "--language", "--format", "--to"])
+    let args = Arguments(argv.dropFirst(2), valued: ["--model", "--language", "--format", "--to", "--max-download-mb"])
+    // Before any model talk: a sandbox without IOSurface can't run Core ML, downloaded model or not.
+    if !SandboxProbe.canCreateIOSurface { fail("error: \(TranscriptionError.computeUnavailable.localizedDescription)") }
+    var maxDownloadBytes: Int64?
+    if let limit = args.values["--max-download-mb"] {
+        guard let megabytes = Int64(limit), megabytes > 0 else { fail("--max-download-mb must be a positive number") }
+        maxDownloadBytes = megabytes * 1_000_000
+    }
     var options = settings.transcription
     if let model = args.values["--model"] {
         let resolved = TranscriptionModel.shortNames[model] ?? model
@@ -282,7 +291,7 @@ case "transcribe":
         log("Downloading the \(item?.displayName ?? options.model) model (~\(item?.megabytes ?? 0) MB)…")
         let reported = Mutex(-1)
         do {
-            _ = try await TranscriptionModel.download(options.model) { fraction in
+            _ = try await TranscriptionModel.download(options.model, maxBytes: maxDownloadBytes) { fraction in
                 let percent = Int(fraction * 100) / 5 * 5
                 let isNew = reported.withLock { last in
                     defer { last = max(last, percent) }
@@ -562,10 +571,16 @@ case "doc":
 case "mcp":
     guard argv.count >= 3, argv[2] == "serve" else { fail(usage) }
     var roots: [String] = []
+    var modelLimit = NokrenTools.defaultModelDownloadLimit
     var rest = argv.dropFirst(3).makeIterator()
     while let arg = rest.next() {
-        guard arg == "--root", let root = rest.next() else { fail("mcp serve takes only --root DIR (repeatable)\n\(usage)") }
-        roots.append(root)
+        switch (arg, rest.next()) {
+        case ("--root", let root?): roots.append(root)
+        case ("--max-model-download-mb", let value?):
+            guard let megabytes = Int64(value), megabytes >= 0 else { fail("--max-model-download-mb must be 0 or more") }
+            modelLimit = megabytes * 1_000_000
+        default: fail("mcp serve takes --root DIR (repeatable) and --max-model-download-mb N\n\(usage)")
+        }
     }
     let policy: AccessPolicy
     do {
@@ -573,7 +588,17 @@ case "mcp":
     } catch {
         fail("error: \(error.message)")
     }
-    await MCPStdio.serve(policy: policy)
+    await MCPStdio.serve(policy: policy, modelDownloadLimit: modelLimit)
+
+case "models":
+    for item in TranscriptionModel.catalog {
+        let short = TranscriptionModel.shortNames.first { $0.value == item.name }?.key ?? item.name
+        let state = TranscriptionModel.isDownloaded(item.name)
+            ? "installed, \(ByteCountFormatter.string(fromByteCount: TranscriptionModel.diskUsage(of: TranscriptionModel.folder(for: item.name)), countStyle: .file))"
+            : "not downloaded, ~\(item.megabytes) MB"
+        print("\(short.padding(toLength: 15, withPad: " ", startingAt: 0)) \(item.displayName.padding(toLength: 15, withPad: " ", startingAt: 0)) \(state)")
+    }
+    log("store: \(TranscriptionModel.modelsDirectory.path)")
 
 case "tools":
     if argv.dropFirst(2).first == "install" {

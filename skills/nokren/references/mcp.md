@@ -9,7 +9,7 @@ When the client has the Nokren MCP server connected (tools named `nokren_*`, oft
 | Download | `nokren_download_media` | `url`, `audio_only`, `audio_format`, `max_height` (one video per call) |
 | Image | `nokren_convert_image` | `path`, `format`, `quality`, `max_size` |
 | Audio / video | `nokren_convert_media` | `path`, `target` audio or video, `format`, `codec`, `max_height` |
-| Transcript | `nokren_transcribe` | `path`, `model`, `language`, `formats`, `allow_model_download` (ask first) |
+| Transcript | `nokren_transcribe` | `path`, `model`, `language`, `formats`, `allow_model_download` (ask first; capped by the server's `model_download_limit_mb`) |
 | PDF to files | `nokren_convert_document` | `path`, `preset` |
 | PDF overview and sections | `nokren_document_sections` | `path`, `offset`, `limit` |
 | Read part of a PDF | `nokren_document_read` | `path` and one of `chunk`, `section`, `pages` |

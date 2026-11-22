@@ -212,9 +212,10 @@ struct MediaSheet: View {
 struct ModelDownloadRow: View {
     @Environment(AppModel.self) private var model
     let name: String
+    var title = "Model Files"
 
     var body: some View {
-        LabeledContent("Model Files") {
+        LabeledContent {
             if TranscriptionModel.isDownloaded(name) {
                 Label("On this Mac", systemImage: "checkmark.circle.fill")
                     .foregroundStyle(.green)
@@ -233,6 +234,12 @@ struct ModelDownloadRow: View {
                 Button("Download \(sizeLabel)") {
                     model.downloadTranscriptionModel(name)
                 }
+            }
+        } label: {
+            Text(title)
+            if let failure = model.modelDownloadFailures[name], model.modelDownloads[name] == nil, !TranscriptionModel.isDownloaded(name) {
+                Text(failure)
+                    .foregroundStyle(.red)
             }
         }
         .help("WhisperKit Core ML models are fetched from HuggingFace on request and stored in Application Support.")
