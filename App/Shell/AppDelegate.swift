@@ -12,7 +12,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Finder Quick Actions (Services) are delivered to the running app; pbs registers the
         // NSServices entries from Info.plist.
         NSApp.servicesProvider = ServiceProvider(model: model)
-        browserBridge.start()
+        browserBridge.apply(enabled: model.settings.settings.browserExtension)
     }
 
     func applicationWillTerminate(_ notification: Notification) {

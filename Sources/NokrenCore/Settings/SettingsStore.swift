@@ -15,6 +15,9 @@ public struct NokrenSettings: Codable, Sendable, Equatable {
     public var transcriptionOutputFolder: URL?
     public var documentOutputFolder: URL?
     public var links = LinkSettings()
+    /// Serve the browser extension and keep its native host registered. On by default: the
+    /// registration does nothing until the extension is installed.
+    public var browserExtension = true
 
     public init() {}
 
@@ -34,6 +37,7 @@ public struct NokrenSettings: Codable, Sendable, Equatable {
         documentCache = try container.decodeIfPresent(DocumentCacheSettings.self, forKey: .documentCache) ?? fallback.documentCache
         documentOutputFolder = try container.decodeIfPresent(URL.self, forKey: .documentOutputFolder)
         links = try container.decodeIfPresent(LinkSettings.self, forKey: .links) ?? fallback.links
+        browserExtension = try container.decodeIfPresent(Bool.self, forKey: .browserExtension) ?? fallback.browserExtension
     }
 
     public func imageDestination(for source: URL) -> URL {
