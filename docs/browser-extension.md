@@ -31,7 +31,19 @@ Extension/ (popup, background)  ──native messaging (stdio)──▶  Nokren.
 - `NokrenBridge` (SwiftPM, Foundation and Security only): the protocol (`BridgeRequest.decode` is the single validator), `BridgeURLPolicy`, framing, `BridgeServer`, host manifests. The host links only this, so it stays about 700 KB.
 - `nokren-browser-host` (XcodeGen tool target `NokrenBrowserHost`, embedded in `Contents/Helpers` with its own signature, identifier `app.nokren.browser-host`): a dumb relay. It doesn't parse requests. Without a reachable app it answers each request `appUnavailable`.
 - `BrowserBridge` (app): starts in `applicationDidFinishLaunching`, stops on terminate (the socket is unlinked). Launched with `--background`, the app suppresses its main window (`defaultLaunchBehavior(.suppressed)`).
-- Settings → General → Browser Extension writes or removes the host manifests (`BridgeManifests`): Firefox always, plus each Chromium browser whose folder exists under `~/Library/Application Support` (Chrome, Chrome Beta/Canary/for Testing, Chromium, Edge, Brave, Vivaldi, Arc). `nokren-browser-host --install` does the same from a shell.
+- Registration (`BridgeManifests`): host manifests for Firefox always, plus each Chromium browser whose folder exists under `~/Library/Application Support` (Chrome, Chrome Beta/Canary/for Testing, Chromium, Edge, Brave, Vivaldi, Arc). They point at the helper inside the app bundle.
+  - At every launch (`BrowserBridge.apply`) the app writes manifests that are missing or point at a helper that no longer exists. A rebuilt app, an app updated in place and a moved app all keep working without user action.
+  - A working registration of another Nokren copy is left alone. Settings shows it ("Uses another copy") with **Use This Copy** to switch.
+  - A translocated app (run from a quarantined download) doesn't register and asks to be moved to Applications.
+  - Settings → General → Browser Extension → **Allow the Nokren Browser Extension** (on by default) switches serving and registration. Off removes this copy's registrations and broken ones, nothing else.
+  - If the running Nokren refuses the helper (another copy's helper, different code), the helper answers "didn't accept this browser helper" instead of dropping the port.
+  - Deleting the app leaves manifests pointing at a missing helper. Browsers then report the host as unavailable, which the extension shows as "isn't set up". The next Nokren launch repairs them.
+  - `nokren-browser-host --install` / `--uninstall` do the same from a shell.
+- Release packaging:
+  - The helper path is stable inside `/Applications/Nokren.app`.
+  - The Firefox id (`browser@nokren.app`) is set by the manifest, so the AMO listing keeps it.
+  - The Chrome Web Store and Edge Add-ons assign their own ids (the stores refuse a `key`). Each must be added to `BridgeManifests.chromiumExtensionIDs` before release.
+  - A Developer ID build must sign the helper with the team identity. The peer check then uses team + `app.nokren.browser-host`; that path is implemented but untested without a team.
 
 ## Security
 
@@ -51,11 +63,42 @@ Extension/ (popup, background)  ──native messaging (stdio)──▶  Nokren.
   - Local names are refused: `localhost`, single-label hosts, `.local`, `.lan`, `.internal`, `.home.arpa`.
   - So is any non-public IP literal in any `inet_aton` spelling (`127.1`, `0x7f000001`, `2130706433`).
   - IPv6 forms carrying a private IPv4 address are refused: mapped, compatible, NAT64 and 6to4. Teredo and local NAT64 are refused outright.
-  - Before Nokren itself connects (downloads, PDF links), the host name is resolved on a GCD thread and refused if any address is non-public. Every redirect of the PDF fetch is checked the same way.
-  - Not covered:
-    - DNS rebinding between the check and the connection;
-    - redirects, embedded players and generic-extractor URLs that yt-dlp follows on its own.
-  - A hostile page the user chose to download from could therefore make yt-dlp send blind GET requests into the LAN. Closing that needs yt-dlp behind a filtering proxy, or giving up its generic extractor, which direct media links rely on.
+  - The host name is resolved up front and refused if any address is non-public. This is only for a clear early error; the boundary is the next section.
+### Downloads and fetches started from the browser
+
+Checking the first URL can't protect what yt-dlp does next: redirects, extractor API calls, CDN segments, embedded players, a second DNS answer, ffmpeg opening rtmp:// or rtsp:// directly. So every request Nokren makes for the browser passes three layers.
+
+1. Site-specific extractors only. `--use-extractors default,-generic` makes yt-dlp refuse a page that isn't a site it knows ("Nokren downloads from the browser only on sites yt-dlp supports directly"). Direct media links and arbitrary pages work only when pasted into Nokren itself.
+2. `EgressGuard`, a loopback HTTP proxy in the app (`127.0.0.1`, ephemeral port, local connections only).
+   - It admits a request only with a live per-job token (`Proxy-Authorization`, 192 random bits, released when the job ends). yt-dlp gets the proxy URL through `http(s)_proxy` in its environment: other users can read any process's arguments with `ps`, but not its environment.
+   - A connection must present its head within 10 s. At most 16 may be waiting to authorize, and tunnels idle for 120 s are closed. Silent connections can't lock the guard up for jobs.
+   - Checked addresses are tried in order, so a dual-stack host with unreachable IPv6 falls back to IPv4.
+   - It resolves the destination itself, refuses it if any address is non-public, and connects to the address it checked. A rebinding DNS answer never reaches a socket.
+   - Plain HTTP is rewritten to one request per connection, so each request is checked on its own.
+   - The PDF fetcher (`URLSession`) and yt-dlp (`--proxy`) both go through it.
+3. A Seatbelt profile (`sandbox-exec`, `BrowserDownloadSandbox`) around yt-dlp and everything it starts (ffmpeg, deno).
+   - Network access only to the guard's port. Direct connections and DNS fail.
+   - Writes only to the job's staging folder and the temporary folder.
+   - Nothing in the home folder is readable except staging and the folders of yt-dlp, ffmpeg and the JavaScript runtime; `/Library/Keychains` isn't readable either. File names and sizes stay visible.
+   - `open`, `osascript`, `security`, `automator` and `shortcuts` can't be started: they hand work to unconfined processes.
+   - `sandbox-exec` is deprecated by Apple but enforced. If it is missing, browser downloads are refused, not run unconfined.
+
+Tested: `EgressGuardTests` covers tokens, rebinding and mixed answers, mapped IPv6, the metadata address, tunnelling and request rewriting. `BrowserDownloadSandboxTests` runs the real yt-dlp against a local server:
+- the unconfined control run reaches it;
+- confined runs don't, whether through the guard with the generic extractor on, with no proxy at all, or in the shipped configuration;
+- writes outside staging, reads of a fake `~/.ssh` and `~/Documents`, and starting `osascript` or `open` fail.
+
+A real YouTube download works under this profile; it was verified with the token in the environment and the home folder closed.
+
+What remains:
+- Same-user processes can read the job's environment, token included. Such a process could already run the CLI.
+- yt-dlp can still reach any public host, which is what downloading needs.
+- YouTube intermittently answers a media request with HTTP 403: 1 of about 15 confined downloads on 2026-11-22. Two immediate retries and an unconfined CLI download of the same video succeeded. The message ("site refused", not "tried to reach this Mac") shows the 403 came from the server through the tunnel, not from the guard.
+- A supported extractor that is itself buggy runs inside the same confinement.
+- The guard relays bytes inside the app process, so CPU cost scales with download speed.
+
+### Limits
+
 - Limits:
   - 16 MB per request;
   - 1 MB per reply (the browsers' limit; larger events are dropped, not sent);
@@ -126,10 +169,43 @@ Covered outside the browsers:
 - With the app quit, the first browser request starts it in the background, with no window.
 - Without a host manifest, Firefox reports "isn't set up" with the Settings path.
 
-Not exercised automatically:
-- The toolbar click and its `activeTab` grant. Headless browsers can't open the popup, so the tests open `popup.html?tab=<id>` and give the test profile host access instead.
-- Context-menu clicks (their requests are the same ops, tested through the popup).
-- Keyboard and VoiceOver in the popup.
+Real popup and menus in a visible Firefox (`node scripts/extension-e2e/ux-firefox.mjs`). The extension is installed exactly as shipped, with no test host permissions. 5/5:
+- The toolbar popup opens through the action's own trigger, the path a click takes; Firefox grants `activeTab`.
+- Only the four web actions are visible.
+- Enter copies the clean link, with Nokren quit beforehand and started by the request.
+- Three ArrowDown reach Save Page as Markdown, and Enter saves the article (`activeTab` covers the capture).
+- Link context menu → Nokren › Copy Clean Link. Firefox folds the extension's items into a "Nokren" submenu when more than one applies.
+- Selection context menu → Copy Clean Links from Selection.
+- Light and dark render differently, and the real popup follows the dark scheme.
+
+This found the `[hidden]` bug: Convert PDF was showing on every page.
+
+Regression runs outside the browsers:
+- 6 parallel connections: 120 link cleans, 6 articles, plus a video and an audio download of the same page at once through the guard.
+- A request whose port closes before the answer still completes, once.
+- `kill -9` of the app mid-download: the confined yt-dlp exits within 20 s (its proxy is gone). The next browser request relaunches Nokren, which takes over the stale socket.
+- A moved copy repairs a broken registration and leaves another copy's working one.
+- A foreign helper gets the "didn't accept" message.
+
+Not automatable here:
+- In Chrome, neither a real toolbar click nor the `_execute_action` shortcut can be triggered from automation. `chrome.action.openPopup()` opens the popup without the `activeTab` grant (verified), and synthetic DevTools key events don't reach browser shortcuts (verified).
+- Chrome's context menus can't be opened through DevTools.
+- VoiceOver wasn't checked anywhere.
+
+Manual checks before a release (about 5 minutes per browser):
+1. Install Nokren in `/Applications` and launch it once. In Settings → General → Browser Extension, every installed browser shows "Ready".
+2. Load the extension: Firefox `about:debugging` → This Firefox → Load Temporary Add-on → `Extension/manifest.json`; Chrome `chrome://extensions` → Developer mode → Load unpacked → `Extension/`.
+3. Quit Nokren. On a YouTube video page, click the toolbar button.
+   - The popup shows the site host and four actions.
+   - Copy Clean Link: the status says Copied and the clipboard has the link.
+   - Nokren is running afterwards, without a window.
+4. Press ⌥⇧N on another page: the popup opens with the actions enabled. Tab, the arrow keys, Enter and Esc work.
+5. Download Video: a row appears under Recent with progress, then Open and Show.
+6. Right-click a link → (Nokren ›) Copy Clean Link. Select text with two links → Copy Clean Links from Selection. Right-click the page → Save Page as Markdown. Each flashes ✓ on the toolbar button.
+7. On a PDF tab, the popup shows Convert PDF to Markdown and not Save Page.
+8. Switch macOS to Dark: the popup follows.
+9. Turn VoiceOver on and walk the popup. Each action and job button is announced by name, and status changes are read.
+10. Turn off "Allow the Nokren Browser Extension": the popup says it isn't set up. Turn it on again.
 
 ## Not done
 
