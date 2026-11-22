@@ -17,6 +17,15 @@ final class AppModel {
     @ObservationIgnored var openMainWindow: (() -> Void)?
     /// Jobs started from the menu bar or Finder: the user isn't looking at the table, so tell them when it's done.
     @ObservationIgnored private var backgroundJobs: Set<Job.ID> = []
+    /// Last link cleaned by hand or from the clipboard, shown in the menu bar until dismissed.
+    var linkCleaning: LinkCleaningNote?
+
+    struct LinkCleaningNote: Equatable {
+        var result: LinkCleaning
+        /// Cleaned by the clipboard watcher rather than by a click.
+        var automatic: Bool
+    }
+    @ObservationIgnored private let clipboardWatcher = ClipboardWatcher()
 
     enum ToolInstallState: Equatable {
         case idle, installing
@@ -30,6 +39,31 @@ final class AppModel {
         }
         Task.detached(priority: .background) { Downloader.removeStaleStaging() }
         Task { await loadToolVersion() }
+        clipboardWatcher.onCleaned = { [weak self] in self?.linkCleaning = LinkCleaningNote(result: $0, automatic: true) }
+        updateClipboardWatcher()
+    }
+
+    // MARK: Links
+
+    /// Cleans `text` and, when it is a web link, puts the result on the clipboard.
+    @discardableResult
+    func cleanAndCopyLink(_ text: String) -> LinkCleaning {
+        let result = settings.settings.links.cleaner.clean(text)
+        if result.status != .invalid { copyToClipboard(result.cleaned) }
+        linkCleaning = LinkCleaningNote(result: result, automatic: false)
+        return result
+    }
+
+    func copyToClipboard(_ text: String) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
+        clipboardWatcher.skipCurrentChange()
+    }
+
+    /// Call after the link settings change.
+    func updateClipboardWatcher() {
+        let links = settings.settings.links
+        clipboardWatcher.update(enabled: links.cleansClipboard, cleaner: links.cleaner)
     }
 
     // MARK: Intake

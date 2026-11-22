@@ -70,6 +70,7 @@ struct GeneralSettings: View {
             } footer: {
                 Text("Models download only when you ask for them in the Transcribe options.")
             }
+            LinkSettingsSection()
             Section {
                 Toggle("Show in menu bar", isOn: $showsMenuBarExtra)
             } header: {

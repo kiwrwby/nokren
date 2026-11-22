@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import NokrenCore
 import Synchronization
@@ -16,6 +17,8 @@ usage:
                   [--max-height N] [--copy] [--to DIR] FILE...
   nokren transcribe [--model base|small|large-v3-turbo|large-v3] [--language auto|en|ru]
                   [--format txt,srt,vtt,json] [--download-model] [--to DIR] FILE...
+  nokren link clean [--json] [--copy] [--except HOST,...] [--strip PARAM,...] [URL...]
+                  (no URL: one per line from stdin; exit 1 if any input isn't a web link)
   nokren tools    [install]
 """
 
@@ -256,6 +259,40 @@ case "transcribe":
     }
     let ok = await run(specs, concurrency: 1)
     exit(ok ? 0 : 1)
+
+case "link":
+    guard argv.count >= 3, argv[2] == "clean" else { fail(usage) }
+    let args = Arguments(argv.dropFirst(3), valued: ["--except", "--strip"])
+    let list: (String) -> [String] = { args.values[$0]?.split(separator: ",").map(String.init) ?? [] }
+    let cleaner = LinkCleaner(rules: LinkRules.standard.adding(exceptions: list("--except"), parameters: list("--strip")))
+    var inputs = args.positional
+    if inputs.isEmpty {
+        while let line = readLine() {
+            if !line.trimmingCharacters(in: .whitespaces).isEmpty { inputs.append(line) }
+        }
+    }
+    guard !inputs.isEmpty else { fail("no link given\n\(usage)") }
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+    var results: [LinkCleaning] = []
+    for input in inputs {
+        let result = cleaner.clean(input)
+        results.append(result)
+        // One line per input either way, so pipelines stay aligned; invalid input passes through.
+        if args.flags.contains("--json") {
+            print(String(decoding: try encoder.encode(result), as: UTF8.self))
+        } else {
+            print(result.cleaned)
+            for warning in result.warnings { log("note: \(warning)") }
+            if result.status == .invalid { log("error: not a web link: \(result.original)") }
+        }
+    }
+    let links = results.filter { $0.status != .invalid }
+    if args.flags.contains("--copy"), !links.isEmpty {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(links.map(\.cleaned).joined(separator: "\n"), forType: .string)
+    }
+    exit(results.contains { $0.status == .invalid } ? 1 : 0)
 
 case "tools":
     if argv.dropFirst(2).first == "install" {
