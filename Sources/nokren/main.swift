@@ -23,9 +23,14 @@ usage:
   nokren doc inspect  [--password P] [--json] FILE
   nokren doc sections [--password P] [--json] FILE
   nokren doc read     (--chunk ID | --section ID | --pages N[-M]) [--password P] [--json] FILE
+  nokren doc cache    (status | clear) [--json]
                   (exit 1: conversion failed, 2: usage, 3: password needed or wrong, 4: no such section/page)
   nokren tools    [install]
 """
+
+/// Cache leases the process holds until it exits: `exit` runs no defers, and a local would be released
+/// after its last use.
+nonisolated(unsafe) var heldLeases: [DocumentCache.Lease] = []
 
 /// Where the CLI's own messages go. Normally stderr; see `silenceLibraryLogs()`.
 nonisolated(unsafe) var messages = FileHandle.standardError
@@ -321,13 +326,62 @@ case "doc":
     let args = Arguments(argv.dropFirst(3), valued: ["--preset", "--password", "--to", "--chunk", "--section", "--pages"])
     let json = args.flags.contains("--json")
     let password = args.values["--password"]
-    let files = args.positional.map { URL(filePath: ($0 as NSString).expandingTildeInPath) }
-    guard !files.isEmpty else { fail("no PDF given\n\(usage)") }
     let encoder = JSONEncoder()
     encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
     func emit(_ value: some Encodable) {
         print(String(decoding: (try? encoder.encode(value)) ?? Data("{}".utf8), as: UTF8.self))
     }
+    // The app's limits (Settings › General), so the CLI evicts by the same rules; defaults if the app
+    // never saved settings.
+    let cachePolicy = UserDefaults(suiteName: "app.nokren.Nokren")?.data(forKey: "settings.v1")
+        .flatMap { try? JSONDecoder().decode(NokrenSettings.self, from: $0) }?.documentCache ?? DocumentCacheSettings()
+
+    if argv[2] == "cache" {
+        // Reads only the cache folder: never hashes or converts a PDF.
+        struct CacheReport: Encodable {
+            var directory: String
+            var packages: Int
+            var bytes: Int64
+            var incomplete: Int
+            var limitBytes: Int
+            var maxAgeDays: Int
+            var removed: Int?
+            var freedBytes: Int64?
+            var skippedInUse: Int?
+        }
+        func report(_ cleanup: DocumentCache.Cleanup?) -> CacheReport {
+            let entries = DocumentCache.entries()
+            return CacheReport(directory: DocumentCache.defaultDirectory.path, packages: entries.count,
+                               bytes: entries.reduce(0) { $0 + $1.bytes }, incomplete: entries.filter(\.isIncomplete).count,
+                               limitBytes: cachePolicy.limitBytes, maxAgeDays: cachePolicy.maxAgeDays,
+                               removed: cleanup?.removed, freedBytes: cleanup?.freedBytes, skippedInUse: cleanup?.skipped)
+        }
+        let size = { ByteCountFormatter.string(fromByteCount: $0, countStyle: .file) }
+        switch args.positional.first ?? "status" {
+        case "status" where args.positional.count <= 1:
+            let status = report(nil)
+            if json {
+                emit(status)
+            } else {
+                print("\(status.packages) packages, \(size(status.bytes)) in \(status.directory)")
+                print("limit: \(status.limitBytes > 0 ? size(Int64(status.limitBytes)) : "none"), unused after: \(status.maxAgeDays > 0 ? "\(status.maxAgeDays) days" : "never")")
+            }
+        case "clear" where args.positional.count == 1:
+            let cleanup = DocumentCache.clear()
+            if json {
+                emit(report(cleanup))
+            } else {
+                log("Removed \(cleanup.removed) package\(cleanup.removed == 1 ? "" : "s") (\(size(cleanup.freedBytes))) from \(DocumentCache.defaultDirectory.path)")
+                if cleanup.skipped > 0 { log("\(cleanup.skipped) in use, left in place") }
+            }
+        default:
+            fail("doc cache takes status or clear\n\(usage)")
+        }
+        exit(0)
+    }
+
+    let files = args.positional.map { URL(filePath: ($0 as NSString).expandingTildeInPath) }
+    guard !files.isEmpty else { fail("no PDF given\n\(usage)") }
     /// Maps engine errors to the documented exit codes, with the message on stderr.
     func exitCode(for error: any Error, file: URL) -> Int32 {
         log("error: \(file.lastPathComponent): \(error.localizedDescription)")
@@ -366,11 +420,14 @@ case "doc":
         for file in files {
             let request = DocumentConversionRequest(source: file, destinationDirectory: destination ?? file.deletingLastPathComponent(), options: options)
             do {
-                let outcome = try await converter.run(request, password: password, progress: report)
-                let package = try await converter.package(for: file, options: options, password: password) { _ in }
-                let index = try DocumentConverter.index(in: package)
+                // Leased first and kept to exit: `run` then publishes from a cache hit, and neither another
+                // process nor the cleanup below can remove a package whose path was printed.
+                let cached = try await converter.packageWithLease(for: file, options: options, password: password, progress: report)
+                heldLeases.append(cached.lease)
+                let outcome = try await converter.run(request, password: password) { _ in }
+                let index = try DocumentConverter.index(in: cached.package)
                 if json {
-                    emit(Converted(source: file.path, output: outcome.outputs.first?.path, package: package.path, pages: index.source.pages,
+                    emit(Converted(source: file.path, output: outcome.outputs.first?.path, package: cached.package.path, pages: index.source.pages,
                                    tokens: index.documentTokens, chunks: index.chunks.count, assets: index.assets.count,
                                    ocrPages: index.pages.filter { $0.source == .ocr }.map(\.page), warnings: index.warnings))
                 } else {
@@ -382,18 +439,22 @@ case "doc":
                 if json { emit(Converted(source: file.path, error: error.localizedDescription)) }
             }
         }
+        DocumentCache.applyPolicy(cachePolicy)
         exit(worst)
 
     case "inspect", "sections", "read":
         guard files.count == 1, let file = files.first else { fail("\(argv[2]) takes one PDF") }
         // Sections and reading work on the agent package (cached per file content); inspect too, so its
         // numbers match what `read` returns.
-        let package: URL
+        let cached: DocumentConverter.CachedPackage
         do {
-            package = try await converter.package(for: file, options: DocumentOptions(preset: .agent), password: password, progress: report)
+            cached = try await converter.packageWithLease(for: file, options: DocumentOptions(preset: .agent), password: password, progress: report)
         } catch {
             exit(exitCode(for: error, file: file))
         }
+        // Every branch below ends in exit: the lease lasts as long as the process reads the package.
+        heldLeases.append(cached.lease)
+        let package = cached.package
         guard let index = try? DocumentConverter.index(in: package) else { fail("error: unreadable package at \(package.path)") }
 
         if argv[2] == "inspect" {

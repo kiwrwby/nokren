@@ -36,8 +36,15 @@ final class AppModel {
         queue.onFinish = { [history, weak self] job in
             history.record(job)
             self?.finishBackground(job)
+            // Cache cleanup walks every package folder: never on the main thread.
+            if job.spec.isDocumentConversion, let self {
+                let policy = self.settings.settings.documentCache
+                Task.detached(priority: .background) { DocumentCache.applyPolicy(policy) }
+            }
         }
         Task.detached(priority: .background) { Downloader.removeStaleStaging() }
+        let cachePolicy = settings.settings.documentCache
+        Task.detached(priority: .background) { DocumentCache.applyPolicy(cachePolicy) }
         Task { await loadToolVersion() }
         clipboardWatcher.onCleaned = { [weak self] in self?.linkCleaning = LinkCleaningNote(result: $0, automatic: true) }
         updateClipboardWatcher()

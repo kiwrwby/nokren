@@ -6,6 +6,9 @@ struct GeneralSettings: View {
     @AppStorage("showsMenuBarExtra") private var showsMenuBarExtra = true
     @AppStorage("notifiesOnBackground") private var notifiesOnBackground = true
     @State private var modelBytes: Int64 = 0
+    @State private var cacheBytes: Int64 = -1
+    @State private var cachePackages = 0
+    @State private var confirmClearCache = false
 
     var body: some View {
         @Bindable var store = model.settings
@@ -76,10 +79,33 @@ struct GeneralSettings: View {
                         store.settings.documentOutputFolder = $0
                     }
                 }
+                LabeledContent("Cache", value: cacheLabel)
+                Picker("Keep At Most", selection: $store.settings.documentCache.limitBytes) {
+                    Text("500 MB").tag(500_000_000)
+                    Text("1 GB").tag(1_000_000_000)
+                    Text("2 GB").tag(2_000_000_000)
+                    Text("5 GB").tag(5_000_000_000)
+                    Text("Unlimited").tag(0)
+                }
+                Picker("Remove Unused After", selection: $store.settings.documentCache.maxAgeDays) {
+                    Text("1 Week").tag(7)
+                    Text("30 Days").tag(30)
+                    Text("90 Days").tag(90)
+                    Text("Never").tag(0)
+                }
+                HStack {
+                    Spacer()
+                    Button("Clear Now", role: .destructive) { confirmClearCache = true }
+                        .disabled(cachePackages == 0)
+                }
+                .confirmationDialog("Clear the converted document cache? Originals and converted files are never touched.", isPresented: $confirmClearCache, titleVisibility: .visible) {
+                    Button("Clear Cache", role: .destructive) { Task { await clearCache() } }
+                    Button("Cancel", role: .cancel) {}
+                }
             } header: {
                 Text("Documents")
             } footer: {
-                Text("PDF to Markdown runs on this Mac. Converted packages are cached in ~/Library/Caches/Nokren/documents.")
+                Text("PDF to Markdown runs on this Mac. Converted packages are cached in ~/Library/Caches/Nokren/documents. The least recently used are removed to stay under the limit; documents in use are never removed.")
             }
             LinkSettingsSection()
             Section {
@@ -103,6 +129,30 @@ struct GeneralSettings: View {
         .formStyle(.grouped)
         // Walks every file of every model: off the main thread, once per appearance, not per render.
         .task { modelBytes = await Task.detached { TranscriptionModel.diskUsage() }.value }
+        .task { await refreshCache() }
+        // A lower limit takes effect now, not after the next conversion.
+        .onChange(of: store.settings.documentCache) { _, policy in
+            Task {
+                _ = await Task.detached(priority: .utility) { DocumentCache.applyPolicy(policy) }.value
+                await refreshCache()
+            }
+        }
+    }
+
+    private var cacheLabel: String {
+        cacheBytes < 0 ? "…" : cachePackages == 0 ? "Empty" : "\(Formatting.bytes(cacheBytes)) · \(cachePackages) \(cachePackages == 1 ? "document" : "documents")"
+    }
+
+    /// Cache stats walk every package folder: off the main thread.
+    private func refreshCache() async {
+        let entries = await Task.detached { DocumentCache.entries() }.value
+        cacheBytes = entries.reduce(0) { $0 + $1.bytes }
+        cachePackages = entries.count
+    }
+
+    private func clearCache() async {
+        _ = await Task.detached { DocumentCache.clear() }.value
+        await refreshCache()
     }
 
     private func resetTemplate() {

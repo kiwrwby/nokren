@@ -17,7 +17,7 @@ Converts the PDF to the cached Agent-Ready package if needed, then reports on it
 | `sections`, `chunks` | How many the index has |
 | `documentTokens` | Estimated tokens of the whole Markdown (±15%) |
 | `warnings` | `[{page, message}]`; `page` is null for document-wide warnings |
-| `package` | Path of the cached package |
+| `package` | Path of the cached package. Valid while the cache keeps it: cleanup removes packages unused for a while or over the size limit. Run `inspect` again to get it back. |
 
 ## `nokren doc sections [--password P] [--json] FILE`
 
@@ -51,6 +51,10 @@ Writes the result next to each PDF, or into `--to`. Existing files are never ove
 | `agent` | `name Markdown/` folder | The full package (see package-format.md) |
 
 `--json` prints `{source, output, package, pages, tokens, chunks, ocrPages, warnings}` per file, or `{source, error}` for a file that failed.
+
+## `nokren doc cache (status | clear) [--json]`
+
+Reads or empties the cache folder; never converts. `--json` prints `{directory, packages, bytes, incomplete, limitBytes, maxAgeDays}`, and `clear` adds `removed`, `freedBytes` and `skippedInUse` (packages another Nokren process is reading right now are left in place).
 
 ## Markdown conventions
 
