@@ -108,6 +108,7 @@ struct GeneralSettings: View {
                 Text("PDF to Markdown runs on this Mac. Converted packages are cached in ~/Library/Caches/Nokren/documents. The least recently used are removed to stay under the limit; documents in use are never removed.")
             }
             LinkSettingsSection()
+            BrowserExtensionSettingsSection()
             Section {
                 Toggle("Show in menu bar", isOn: $showsMenuBarExtra)
             } header: {
