@@ -256,8 +256,7 @@ case "transcribe":
     let args = Arguments(argv.dropFirst(2), valued: ["--model", "--language", "--format", "--to"])
     var options = settings.transcription
     if let model = args.values["--model"] {
-        let resolved = ["base": "openai_whisper-base", "small": "openai_whisper-small",
-                        "large-v3-turbo": "openai_whisper-large-v3-v20240930_turbo_632MB", "large-v3": "openai_whisper-large-v3"][model] ?? model
+        let resolved = TranscriptionModel.shortNames[model] ?? model
         guard TranscriptionModel.catalog.contains(where: { $0.name == resolved }) else {
             fail("unknown model \(model); choose one of \(TranscriptionModel.catalog.map(\.displayName).joined(separator: ", "))")
         }

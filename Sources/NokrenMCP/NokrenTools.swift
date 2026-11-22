@@ -109,7 +109,7 @@ public final class NokrenTools: MCPToolHandler {
     private func capabilities() -> MCPToolResult {
         let tools = Toolchain.discover()
         let models: [JSONValue] = TranscriptionModel.catalog.map { item in
-            ["name": .string(Self.modelAliases.first { $0.value == item.name }?.key ?? item.name),
+            ["name": .string(TranscriptionModel.shortNames.first { $0.value == item.name }?.key ?? item.name),
              "downloaded": .bool(TranscriptionModel.isDownloaded(item.name)), "megabytes": .int(Int64(item.megabytes))]
         }
         return .structured([
@@ -229,13 +229,11 @@ public final class NokrenTools: MCPToolHandler {
         return source
     }
 
-    static let modelAliases = ["base": "openai_whisper-base", "small": "openai_whisper-small",
-                               "large-v3-turbo": "openai_whisper-large-v3-v20240930_turbo_632MB", "large-v3": "openai_whisper-large-v3"]
 
     private func transcribe(_ args: Arguments) async throws -> MCPToolResult {
         let source = try mediaSource(args)
         var options = TranscriptionOptions()
-        if let model = try args.string("model") { options.model = Self.modelAliases[model]! }
+        if let model = try args.string("model") { options.model = TranscriptionModel.shortNames[model]! }
         if let language = try args.string("language") {
             options.language = ["auto": .auto, "en": .english, "ru": .russian][language]!
         }
