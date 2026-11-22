@@ -7,7 +7,7 @@ import Testing
 /// PDF → Markdown against PDFs built at test time (see DocumentFixtures). OCR and table tests use the
 /// on-device Vision framework: no network, no model download.
 @Suite(.serialized)
-struct DocumentTests {
+final class DocumentTests {
     let scratch: URL
     let converter: DocumentConverter
 
@@ -15,6 +15,10 @@ struct DocumentTests {
         scratch = FileManager.default.temporaryDirectory.appending(path: "nokren-doc-tests-\(UUID().uuidString)", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
         converter = DocumentConverter(cacheDirectory: scratch.appending(path: "cache", directoryHint: .isDirectory))
+    }
+
+    deinit {
+        try? FileManager.default.removeItem(at: scratch)
     }
 
     func convert(_ url: URL, _ preset: DocumentOptions.Preset = .balanced, password: String? = nil) async throws -> (markdown: String, index: DocumentPackage.Index, package: URL) {
