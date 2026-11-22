@@ -315,7 +315,9 @@ case "link":
 
 case "doc":
     guard argv.count >= 3 else { fail(usage) }
-    silenceLibraryLogs()
+    let interactive = isatty(STDERR_FILENO) == 1
+    // NOKREN_DEBUG=1 keeps library output (and crash messages) on stderr.
+    if ProcessInfo.processInfo.environment["NOKREN_DEBUG"] != "1" { silenceLibraryLogs() }
     let args = Arguments(argv.dropFirst(3), valued: ["--preset", "--password", "--to", "--chunk", "--section", "--pages"])
     let json = args.flags.contains("--json")
     let password = args.values["--password"]
@@ -334,7 +336,6 @@ case "doc":
         default: return 1
         }
     }
-    let interactive = isatty(STDERR_FILENO) == 1
     let report: @Sendable (JobProgress) -> Void = { progress in
         if interactive { log(describe(progress)) }
     }

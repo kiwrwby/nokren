@@ -1,4 +1,5 @@
 import Foundation
+import PDFKit
 
 /// The job-facing document pipeline: extract (or reuse the cached package for the same bytes, options
 /// and engine version), then publish into the destination without replacing anything. The source PDF is
@@ -61,10 +62,18 @@ public struct DocumentConverter: Sendable {
         } catch {
             throw DocumentError.unreadable(name)
         }
-        let key = Self.cacheKey(sourceHash: hash, options: options)
+        let key = Self.cacheKey(sourceHash: hash, name: name, options: options)
         let target = cacheDirectory.appending(path: key, directoryHint: .isDirectory)
         let fileManager = FileManager.default
-        if fileManager.fileExists(atPath: target.appending(path: "manifest.json").path) { return target }
+        if fileManager.fileExists(atPath: target.appending(path: "manifest.json").path) {
+            // The cache holds plaintext; an encrypted PDF must still be unlocked to read it.
+            if let document = PDFDocument(url: source), document.isLocked {
+                guard let password else { throw DocumentError.passwordRequired(name) }
+                guard document.unlock(withPassword: password) else { throw DocumentError.wrongPassword(name) }
+            }
+            return target
+        }
+        removeAbandonedStaging()
 
         let document = try await PDFExtractor(options: options).extract(source, password: password, progress: progress)
         try Task.checkCancellation()
@@ -82,12 +91,23 @@ public struct DocumentConverter: Sendable {
         return target
     }
 
-    /// Same bytes + same options + same engine version → same key, on any machine.
-    static func cacheKey(sourceHash: String, options: DocumentOptions) -> String {
+    /// Same bytes, file name, options and engine version → same key, on any machine. The name is part of
+    /// it because the package records it (`source.name`, the document.md header).
+    static func cacheKey(sourceHash: String, name: String, options: DocumentOptions) -> String {
         let encoder = JSONEncoder()
         encoder.outputFormatting = .sortedKeys
         let optionsJSON = (try? encoder.encode(options)).map { String(decoding: $0, as: UTF8.self) } ?? ""
-        return DocumentPackage.sha256(Data("\(sourceHash)|\(optionsJSON)|\(DocumentPackage.engineVersion)".utf8))
+        return DocumentPackage.sha256(Data("\(sourceHash)|\(name)|\(optionsJSON)|\(DocumentPackage.engineVersion)".utf8))
+    }
+
+    /// Staging folders of runs that were killed (a cancelled run removes its own). Older than an hour is never live.
+    private func removeAbandonedStaging() {
+        let fileManager = FileManager.default
+        guard let entries = try? fileManager.contentsOfDirectory(at: cacheDirectory, includingPropertiesForKeys: [.contentModificationDateKey]) else { return }
+        for entry in entries where entry.lastPathComponent.hasPrefix(".staging-") {
+            let modified = (try? entry.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
+            if modified < Date(timeIntervalSinceNow: -3600) { try? fileManager.removeItem(at: entry) }
+        }
     }
 
     public static func index(in package: URL) throws -> DocumentPackage.Index {
