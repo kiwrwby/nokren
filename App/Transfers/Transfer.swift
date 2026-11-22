@@ -34,6 +34,7 @@ struct Transfer: Identifiable {
         case .convertImage(let request): request.source.path
         case .convertMedia(let request): request.source.path
         case .transcribe(let request): request.source.path
+        case .convertDocument(let request): request.source.path
         }
     }
 

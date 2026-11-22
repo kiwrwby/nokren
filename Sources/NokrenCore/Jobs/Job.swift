@@ -7,11 +7,12 @@ public enum JobSpec: Codable, Sendable, Hashable {
     case convertImage(ImageConversionRequest)
     case convertMedia(MediaConversionRequest)
     case transcribe(TranscriptionRequest)
+    case convertDocument(DocumentConversionRequest)
 
     public var lane: JobLane {
         switch self {
         case .download: .network
-        case .convertImage, .convertMedia, .transcribe: .local
+        case .convertImage, .convertMedia, .transcribe, .convertDocument: .local
         }
     }
 
@@ -21,6 +22,7 @@ public enum JobSpec: Codable, Sendable, Hashable {
         case .convertImage(let request): request.source.lastPathComponent
         case .convertMedia(let request): request.source.lastPathComponent
         case .transcribe(let request): request.source.lastPathComponent
+        case .convertDocument(let request): request.source.lastPathComponent
         }
     }
 
@@ -34,6 +36,10 @@ public enum JobSpec: Codable, Sendable, Hashable {
 
     public var isTranscription: Bool {
         if case .transcribe = self { true } else { false }
+    }
+
+    public var isDocumentConversion: Bool {
+        if case .convertDocument = self { true } else { false }
     }
 }
 

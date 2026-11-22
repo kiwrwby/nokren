@@ -16,6 +16,7 @@ struct InputClassifierTests {
         #expect(InputClassifier.kind(of: URL(filePath: "/x/a.mov")) == .video)
         #expect(InputClassifier.kind(of: URL(filePath: "/x/a.flac")) == .audio)
         #expect(InputClassifier.kind(of: URL(filePath: "/x/a.zip")) == .other)
+        #expect(InputClassifier.kind(of: URL(filePath: "/x/Report.PDF")) == .document)
     }
 }
 

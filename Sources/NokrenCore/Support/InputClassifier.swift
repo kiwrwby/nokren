@@ -2,7 +2,7 @@ import Foundation
 import UniformTypeIdentifiers
 
 public enum FileKind: String, Sendable, Codable {
-    case image, video, audio, other
+    case image, video, audio, document, other
 }
 
 /// Decides what the user handed us: links to download or local files to process.
@@ -28,6 +28,7 @@ public enum InputClassifier {
         if type.conforms(to: .image) { return .image }
         if type.conforms(to: .movie) || type.conforms(to: .video) { return .video }
         if type.conforms(to: .audio) { return .audio }
+        if type.conforms(to: .pdf) { return .document }
         return .other
     }
 }

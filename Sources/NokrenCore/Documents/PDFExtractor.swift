@@ -1,0 +1,727 @@
+import Foundation
+import PDFKit
+import Vision
+
+/// PDF → blocks, on-device. The text layer (PDFKit lines with their geometry) is the source of truth;
+/// Vision's document recognizer reads pages that have no text layer and finds table structure on pages
+/// that look tabular. Nothing is inferred that isn't on the page: what can't be read is reported as a
+/// warning with its page number.
+public struct PDFExtractor: Sendable {
+    public var options: DocumentOptions
+
+    public init(options: DocumentOptions) {
+        self.options = options
+    }
+
+    /// Text lines from one page, in page space (origin bottom-left).
+    struct Line {
+        var text: String
+        /// Runs of U+FFFD (unmapped glyphs) removed from `text`; dot leaders in tables of contents are often drawn this way.
+        var unmappedRuns = 0
+        var rect: CGRect
+        var page: Int
+        /// Set on the stand-in line for a detected table: its Markdown.
+        var table: String?
+        /// The whole line is set in a bold face (Balanced and Agent only; Fast doesn't read fonts).
+        var bold = false
+        var height: CGFloat { rect.height }
+    }
+
+    public func extract(_ url: URL, password: String? = nil, progress: @escaping @Sendable (JobProgress) -> Void) async throws -> ExtractedDocument {
+        let name = url.lastPathComponent
+        guard let document = PDFDocument(url: url) else { throw DocumentError.unreadable(name) }
+        if document.isLocked {
+            guard let password else { throw DocumentError.passwordRequired(name) }
+            guard document.unlock(withPassword: password) else { throw DocumentError.wrongPassword(name) }
+        }
+        let pageCount = document.pageCount
+        guard pageCount > 0 else { throw DocumentError.unreadable(name) }
+        let pages = PageReader(url: url, password: password, document: document)
+        var pageHeights: [CGFloat] = []
+        var pageLabels: [String] = []
+
+        var warnings: [DocumentWarning] = []
+        var pageLines: [[Line]] = []
+        var sources: [ExtractedDocument.PageSource] = []
+        var links: [(page: Int, url: String, anchor: String?)] = []
+        var mathPages: [Int] = []
+
+        // Pass 1: text layer of every page. Fast (≈1–2 ms per page), so it runs before any OCR.
+        for index in 0..<pageCount {
+            try Task.checkCancellation()
+            progress(JobProgress(fraction: Double(index) / Double(pageCount) * (options.runsOCR ? 0.3 : 0.9), phase: "Reading Text"))
+            autoreleasepool {
+                guard let page = pages.page(at: index) else {
+                    pageLines.append([])
+                    sources.append(.empty)
+                    pageHeights.append(0)
+                    pageLabels.append(String(index + 1))
+                    return
+                }
+                pageHeights.append(page.bounds(for: .mediaBox).height)
+                pageLabels.append(page.label ?? String(index + 1))
+                var lines = Self.lines(of: page, number: index + 1)
+                if options.detectsTables { Self.markBold(&lines, on: page) }
+                let letters = lines.reduce(0) { $0 + $1.text.unicodeScalars.filter(CharacterSet.letters.contains).count }
+                let garbled = Self.looksGarbled(lines)
+                if letters >= 8, !garbled {
+                    pageLines.append(lines)
+                    sources.append(.text)
+                } else {
+                    if garbled {
+                        warnings.append(.init(page: index + 1, message: "The text layer looks garbled (unmapped font encoding)."))
+                    }
+                    pageLines.append([])
+                    sources.append(.empty)
+                }
+                links += Self.links(on: page, number: index + 1)
+                if Self.mathSymbolCount(lines) >= 4 { mathPages.append(index + 1) }
+            }
+        }
+
+        // Pass 2: OCR pages without a usable text layer; look for tables on tabular-looking text pages.
+        let ocrPages = sources.indices.filter { sources[$0] == .empty }
+        let tablePages = options.detectsTables ? sources.indices.filter { sources[$0] == .text && Self.looksTabular(pageLines[$0]) } : []
+        var ocrBlocks: [Int: [DocumentBlock]] = [:]
+        var tables: [Int: [(rect: CGRect, markdown: String)]] = [:]
+        let visionPages = (options.runsOCR ? ocrPages : []) + tablePages
+        for (done, index) in visionPages.enumerated() {
+            try Task.checkCancellation()
+            progress(JobProgress(fraction: 0.3 + 0.6 * Double(done) / Double(max(visionPages.count, 1)),
+                                 phase: sources[index] == .empty ? "Recognizing Text" : "Finding Tables",
+                                 itemIndex: done + 1, itemCount: visionPages.count))
+            guard let page = pages.page(at: index), let image = Self.render(page) else { continue }
+            let recognized: DocumentObservation?
+            do {
+                var request = RecognizeDocumentsRequest()
+                request.textRecognitionOptions.automaticallyDetectLanguage = true
+                request.textRecognitionOptions.recognitionLanguages = [Locale.Language(identifier: "ru"), Locale.Language(identifier: "en")]
+                recognized = try await request.perform(on: image).first
+            } catch {
+                warnings.append(.init(page: index + 1, message: "Page recognition failed: \(error.localizedDescription)"))
+                continue
+            }
+            guard let observation = recognized else { continue }
+            if sources[index] == .empty {
+                let blocks = Self.blocks(fromOCR: observation, page: index + 1)
+                if blocks.isEmpty {
+                    warnings.append(.init(page: index + 1, message: "No text found on this page, not even with OCR."))
+                } else {
+                    ocrBlocks[index] = blocks
+                    sources[index] = .ocr
+                    warnings.append(.init(page: index + 1, message: "Read with OCR; recognition errors are possible."))
+                }
+            } else {
+                tables[index] = observation.document.tables.compactMap { Self.nativeTable($0, page: page) }
+            }
+        }
+        for index in ocrPages where !options.runsOCR {
+            warnings.append(.init(page: index + 1, message: "No text layer and OCR is off; this page is missing from the output."))
+        }
+
+        // Pass 3: headers/footers, heading levels, reading order and blocks.
+        progress(JobProgress(fraction: 0.92, phase: "Structuring"))
+        let bodyHeight = Self.bodyLineHeight(pageLines)
+        let repeated = Self.runningHeadersAndFooters(pageLines, pageHeights: pageHeights, bodyHeight: bodyHeight)
+        let levels = Self.headingLevels(pageLines, bodyHeight: bodyHeight)
+        var blocks: [DocumentBlock] = []
+        for index in 0..<pageCount {
+            try Task.checkCancellation()
+            if let ocr = ocrBlocks[index] {
+                blocks += ocr
+                continue
+            }
+            let lines = pageLines[index].filter { line in
+                !repeated.contains(Self.repeatKey(line)) && !Self.isPageNumber(line.text)
+                    && !Self.isFolio(line, pageNumber: index + 1, label: pageLabels[index], pageHeight: pageHeights[index], bodyHeight: bodyHeight)
+            }
+            // A table replaces the text lines under it and takes their place in reading order.
+            let pageTables = tables[index] ?? []
+            var kept = lines.filter { line in !pageTables.contains { $0.rect.insetBy(dx: -2, dy: -2).contains(CGPoint(x: line.rect.midX, y: line.rect.midY)) } }
+            kept += pageTables.map { Line(text: "", rect: $0.rect, page: index + 1, table: $0.markdown) }
+            blocks += Self.blocks(from: Self.readingOrder(kept), bodyHeight: bodyHeight, levels: levels)
+            if !pageTables.isEmpty {
+                warnings.append(.init(page: index + 1, message: "Table structure was detected from the rendered page; check merged or empty cells against the page."))
+            }
+        }
+
+        var unplaced: [DocumentLink] = []
+        for link in links {
+            if let anchor = link.anchor, let at = blocks.firstIndex(where: { $0.page == link.page && $0.kind != .table && $0.text.contains(anchor) && !$0.text.contains("](\(link.url))") }) {
+                blocks[at].text = blocks[at].text.replacing(anchor, with: "[\(anchor)](\(link.url))", maxReplacements: 1)
+            } else {
+                unplaced.append(DocumentLink(page: link.page, url: link.url, text: link.anchor))
+            }
+        }
+        for page in mathPages {
+            warnings.append(.init(page: page, message: "Mathematical notation is kept as extracted text; sub- and superscripts and layout may be flattened."))
+        }
+        if blocks.isEmpty {
+            if !options.runsOCR, !ocrPages.isEmpty { throw DocumentError.noTextLayer(name) }
+            warnings.append(.init(page: nil, message: "No text was found in the document."))
+        }
+
+        let metadata = Self.metadata(document)
+        return ExtractedDocument(
+            title: metadata["title"],
+            metadata: metadata,
+            pageCount: pageCount,
+            pageSources: sources,
+            outline: Self.outline(document),
+            blocks: blocks,
+            links: unplaced,
+            warnings: warnings.sorted { ($0.page ?? 0, $0.message) < ($1.page ?? 0, $1.message) }
+        )
+    }
+
+    /// Flags lines set entirely in bold, from the page's attributed string (fonts and traits). Lines are
+    /// found in the page text in order, so repeated phrases map to the right occurrence.
+    static func markBold(_ lines: inout [Line], on page: PDFPage) {
+        guard let attributed = page.attributedString, attributed.length > 0 else { return }
+        var text = ""
+        var bold: [Bool] = []
+        var lastWasSpace = true
+        attributed.enumerateAttribute(.font, in: NSRange(location: 0, length: attributed.length)) { value, range, _ in
+            let isBold = (value as? NSFont)?.fontDescriptor.symbolicTraits.contains(.bold) ?? false
+            for character in (attributed.string as NSString).substring(with: range) {
+                if character.isWhitespace || character.isNewline {
+                    if !lastWasSpace { text.append(" "); bold.append(isBold) }
+                    lastWasSpace = true
+                } else if character != "\u{FFFD}", character != "\u{00AD}" {
+                    text.append(character)
+                    bold.append(isBold)
+                    lastWasSpace = false
+                }
+            }
+        }
+        let characters = Array(text)
+        var cursor = 0
+        for index in lines.indices {
+            let needle = Array(lines[index].text)
+            guard needle.count >= 2, let start = find(needle, in: characters, from: cursor) ?? find(needle, in: characters, from: 0) else { continue }
+            let flags = bold[start..<(start + needle.count)]
+            lines[index].bold = flags.filter { $0 }.count >= needle.count * 9 / 10
+            cursor = start + needle.count
+        }
+    }
+
+    private static func find(_ needle: [Character], in haystack: [Character], from start: Int) -> Int? {
+        guard needle.count <= haystack.count, start <= haystack.count - needle.count else { return nil }
+        var position = start
+        while position <= haystack.count - needle.count {
+            if haystack[position] == needle[0], haystack[position..<(position + needle.count)].elementsEqual(needle) { return position }
+            position += 1
+        }
+        return nil
+    }
+
+    /// PDFDocument keeps every page it has parsed until it is released: 1.6 GB for a 4,351-page manual.
+    /// Reopening it every 200 pages keeps the peak near 110 MB and is no slower.
+    final class PageReader {
+        private let url: URL
+        private let password: String?
+        private var document: PDFDocument
+        private var served = 0
+
+        init(url: URL, password: String?, document: PDFDocument) {
+            self.url = url
+            self.password = password
+            self.document = document
+        }
+
+        func page(at index: Int) -> PDFPage? {
+            served += 1
+            if served % 200 == 0, let fresh = PDFDocument(url: url) {
+                if fresh.isLocked, let password { _ = fresh.unlock(withPassword: password) }
+                document = fresh
+            }
+            return document.page(at: index)
+        }
+    }
+
+    // MARK: Text layer
+
+    static func lines(of page: PDFPage, number: Int) -> [Line] {
+        guard let selection = page.selection(for: page.bounds(for: .mediaBox)) else { return [] }
+        return selection.selectionsByLine().compactMap { line in
+            let text = (line.string ?? "").replacing("\u{00AD}", with: "").trimmingCharacters(in: .whitespacesAndNewlines)
+            let rect = line.bounds(for: page)
+            guard !text.isEmpty, rect.height > 0 else { return nil }
+            let (clean, runs) = removingUnmappedRuns(text)
+            return Line(text: collapsingWhitespace(clean), unmappedRuns: runs, rect: rect, page: number)
+        }
+    }
+
+    // Hot paths run per line (200k+ lines in a 4,000-page manual); Swift regex literals are compiled on
+    // every evaluation, so these use plain string code or a cheap first-character check before any regex.
+
+    static func collapsingWhitespace(_ text: String) -> String {
+        text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    }
+
+    static func removingUnmappedRuns(_ text: String) -> (String, Int) {
+        guard text.contains("\u{FFFD}") else { return (text, 0) }
+        var result = ""
+        var runs = 0
+        var inRun = false
+        for character in text {
+            if character == "\u{FFFD}" {
+                if !inRun { runs += 1; result.append(" ") }
+                inRun = true
+            } else {
+                result.append(character)
+                inRun = false
+            }
+        }
+        return (result, runs)
+    }
+
+    /// A text layer from fonts without a Unicode map: U+FFFD for every word, or private-use code points.
+    /// One unmapped run per line (a dot leader) is fine; one per few letters means the text is lost.
+    static func looksGarbled(_ lines: [Line]) -> Bool {
+        var privateUse = 0, letters = 0, runs = 0
+        for line in lines {
+            runs += line.unmappedRuns
+            for scalar in line.text.unicodeScalars where !scalar.properties.isWhitespace {
+                if (0xE000...0xF8FF).contains(scalar.value) { privateUse += 1 } else if scalar.properties.isAlphabetic { letters += 1 }
+            }
+        }
+        return Double(privateUse) > Double(letters) * 0.25 || Double(runs) > Double(letters) / 5
+    }
+
+    static func mathSymbolCount(_ lines: [Line]) -> Int {
+        let math = Set("∑∏∫∮√∞≤≥≈≠±∓∂∇∈∉⊂⊆⊃∪∩∀∃→⇒⇔×÷∝")
+        return lines.reduce(0) { $0 + $1.text.filter(math.contains).count }
+    }
+
+    static func links(on page: PDFPage, number: Int) -> [(page: Int, url: String, anchor: String?)] {
+        page.annotations.compactMap { annotation in
+            guard let url = annotation.url ?? (annotation.action as? PDFActionURL)?.url,
+                  let scheme = url.scheme?.lowercased(), ["http", "https", "mailto"].contains(scheme) else { return nil }
+            let anchor = page.selection(for: annotation.bounds)?.string.map(collapsingWhitespace)
+            return (number, url.absoluteString, anchor?.isEmpty == false ? anchor : nil)
+        }
+    }
+
+    // MARK: Running headers and footers
+
+    static func repeatKey(_ line: Line) -> String {
+        var key = ""
+        var inDigits = false
+        for character in line.text.lowercased() {
+            if character.isNumber {
+                if !inDigits { key.append("#") }
+                inDigits = true
+            } else {
+                key.append(character)
+                inDigits = false
+            }
+        }
+        return key
+    }
+
+    /// Small lines in the top or bottom 8% of the page whose text (digits ignored) repeats on many pages.
+    /// Headings ("Chapter 3" at the top of each chapter's first page) are larger and never count.
+    static func isMarginLine(_ line: Line, pageHeight: CGFloat, bodyHeight: CGFloat) -> Bool {
+        line.height <= bodyHeight * 1.15 && (line.rect.minY < pageHeight * 0.08 || line.rect.maxY > pageHeight * 0.92)
+    }
+
+    static func runningHeadersAndFooters(_ pages: [[Line]], pageHeights: [CGFloat], bodyHeight: CGFloat) -> Set<String> {
+        let textPages = pages.filter { !$0.isEmpty }.count
+        guard textPages >= 3 else { return [] }
+        var counts: [String: Int] = [:]
+        for (index, lines) in pages.enumerated() {
+            let height = pageHeights[index]
+            var seen = Set<String>()
+            for line in lines where isMarginLine(line, pageHeight: height, bodyHeight: bodyHeight) {
+                seen.insert(repeatKey(line))
+            }
+            for key in seen { counts[key, default: 0] += 1 }
+        }
+        let threshold = max(3, Int(Double(textPages) * 0.1))
+        return Set(counts.filter { $0.value >= threshold }.keys)
+    }
+
+    /// A short margin line that carries this page's number or label ("Creation Fuse Reference 46"):
+    /// a running footer whose chapter part changes too often to count as repeated.
+    static func isFolio(_ line: Line, pageNumber: Int, label: String, pageHeight: CGFloat, bodyHeight: CGFloat) -> Bool {
+        guard isMarginLine(line, pageHeight: pageHeight, bodyHeight: bodyHeight), line.text.count <= 80 else { return false }
+        let tokens = line.text.split(whereSeparator: { $0.isWhitespace || $0 == "|" || $0 == "·" })
+        guard let first = tokens.first, let last = tokens.last else { return false }
+        return [String(pageNumber), label].contains { $0 == first || $0 == last }
+    }
+
+    static func isPageNumber(_ text: String) -> Bool {
+        guard text.count <= 24, text.contains(where: \.isNumber) else { return false }
+        return text.wholeMatch(of: /(?i)(page|стр\.?|страница)?\s*[-–—]?\s*\d{1,5}\s*([-–—]|(of|из|\/)\s*\d{1,5})?\s*/) != nil
+    }
+
+    // MARK: Headings
+
+    /// Character-weighted median line height: the body text size.
+    static func bodyLineHeight(_ pages: [[Line]]) -> CGFloat {
+        var weighted: [(CGFloat, Int)] = pages.flatMap { $0.map { (($0.height * 2).rounded() / 2, $0.text.count) } }
+        guard !weighted.isEmpty else { return 12 }
+        weighted.sort { $0.0 < $1.0 }
+        let half = weighted.reduce(0) { $0 + $1.1 } / 2
+        var running = 0
+        for (height, count) in weighted {
+            running += count
+            if running >= half { return height }
+        }
+        return weighted.last!.0
+    }
+
+    static func isHeadingCandidate(_ line: Line, bodyHeight: CGFloat) -> Bool {
+        line.height >= bodyHeight * 1.3 && line.text.count <= 150 && line.text.contains(where: \.isLetter)
+            && !line.text.hasSuffix(",") && bulletMarker(line.text) == nil
+    }
+
+    /// Heading sizes mapped to Markdown levels 1...6. Only sizes used at least three times rank; one-off sizes (a
+    /// cover title, a chapter-opening flourish) take the level of the nearest ranked size below them, so
+    /// a cover doesn't push every real section down to level 4.
+    static func headingLevels(_ pages: [[Line]], bodyHeight: CGFloat) -> [CGFloat: Int] {
+        var counts: [CGFloat: Int] = [:]
+        var firstPage: [CGFloat: Int] = [:]
+        for line in pages.joined() where isHeadingCandidate(line, bodyHeight: bodyHeight) {
+            let size = line.height.rounded()
+            counts[size, default: 0] += 1
+            firstPage[size] = min(firstPage[size] ?? line.page, line.page)
+        }
+        // The largest size, used once near the start, is the document's title: level 1 on its own.
+        var title: CGFloat?
+        if let largest = counts.keys.max(), counts[largest] == 1, firstPage[largest]! <= 2, counts.count > 1 { title = largest }
+        let rest = counts.filter { $0.key != title }
+        // Short documents use each heading size once or twice; then every size ranks.
+        let threshold = min(3, rest.values.max() ?? 1)
+        let ranked = rest.filter { $0.value >= threshold }.keys.sorted(by: >)
+        let offset = title == nil ? 0 : 1
+        var levels: [CGFloat: Int] = [:]
+        if let title { levels[title] = 1 }
+        for size in rest.keys {
+            levels[size] = min(max(ranked.count { $0 > size } + (ranked.contains(size) ? 1 : 0), 1) + offset, 6)
+        }
+        return levels
+    }
+
+    // MARK: Reading order
+
+    /// Top-to-bottom, with two-column regions read left column first. A line that crosses the gutter
+    /// (a title, a full-width figure caption) ends a band; each band's columns are emitted in order.
+    static func readingOrder(_ lines: [Line]) -> [Line] {
+        let sorted = lines.sorted { abs($0.rect.maxY - $1.rect.maxY) > 1 ? $0.rect.maxY > $1.rect.maxY : $0.rect.minX < $1.rect.minX }
+        guard let gutter = gutter(sorted) else { return sorted }
+        var ordered: [Line] = [], left: [Line] = [], right: [Line] = []
+        func flush() {
+            ordered += left + right
+            left.removeAll()
+            right.removeAll()
+        }
+        for line in sorted {
+            if line.rect.maxX <= gutter + 1 {
+                left.append(line)
+            } else if line.rect.minX >= gutter - 1 {
+                right.append(line)
+            } else {
+                flush()
+                ordered.append(line)
+            }
+        }
+        flush()
+        return ordered
+    }
+
+    /// An x position in the middle of the text area that (almost) no narrow line crosses, with columns of
+    /// text side by side on both sides. A few crossing lines are allowed: a title or the last line of an
+    /// abstract above the columns; they become band breaks in `readingOrder`.
+    static func gutter(_ lines: [Line]) -> CGFloat? {
+        guard let left = lines.map(\.rect.minX).min(), let right = lines.map(\.rect.maxX).max(), right - left > 100 else { return nil }
+        let width = right - left
+        let narrow = lines.filter { $0.rect.width < width * 0.6 }
+        guard narrow.count >= 6 else { return nil }
+        let tolerated = max(2, narrow.count / 15)
+        var best: (x: CGFloat, run: CGFloat)?
+        var runStart: CGFloat?
+        var x = left + width * 0.3
+        while x <= left + width * 0.7 {
+            let crossing = narrow.count { $0.rect.minX < x && $0.rect.maxX > x } > tolerated
+            if !crossing {
+                if runStart == nil { runStart = x }
+                let run = x - runStart!
+                if best == nil || run > best!.run { best = ((runStart! + x) / 2, run) }
+            } else {
+                runStart = nil
+            }
+            x += 2
+        }
+        guard let best, best.run >= 4 else { return nil }
+        let leftSide = narrow.filter { $0.rect.maxX <= best.x }
+        let rightSide = narrow.filter { $0.rect.minX >= best.x }
+        guard leftSide.count >= 3, rightSide.count >= 3,
+              let top = leftSide.map(\.rect.maxY).max(), let bottom = leftSide.map(\.rect.minY).min() else { return nil }
+        // Side by side, not a margin note or a right-aligned date: most right-side lines sit level with left-side text.
+        let level = rightSide.count { $0.rect.midY <= top && $0.rect.midY >= bottom }
+        return level * 2 >= rightSide.count ? best.x : nil
+    }
+
+    // MARK: Blocks
+
+    static func bulletMarker(_ text: String) -> (ordered: Bool, body: String)? {
+        guard let first = text.first, "•◦▪▫●○■□‣⁃∙·–—-*".contains(first) || first.isNumber || first.isLetter else { return nil }
+        if first.isLetter, text.dropFirst().first.map({ ".)".contains($0) }) != true { return nil }
+        if let match = text.prefixMatch(of: /[•◦▪▫●○■□‣⁃∙·–—\-\*]\s+/) {
+            return (false, String(text[match.range.upperBound...]))
+        }
+        // Ordered items keep their own number ("3)", "b."): renumbering would change the reference.
+        if let match = text.prefixMatch(of: /(\d{1,3}|[a-zа-я])[.)]\s+/), text.count > match.0.count + 1 {
+            return (true, text)
+        }
+        return nil
+    }
+
+    /// A body-size line set entirely in bold, short and not a sentence fragment: a run-in section title
+    /// ("2. Разрешенное использование", "Summary").
+    static func isBoldHeading(_ line: Line, bodyHeight: CGFloat) -> Bool {
+        line.bold && line.height < bodyHeight * 1.3 && line.text.count <= 120 && line.text.contains(where: \.isLetter)
+            && !line.text.hasSuffix(",") && !line.text.hasSuffix(":") && line.text.first.map({ !"•◦▪●–—-*".contains($0) }) ?? false
+    }
+
+    static func blocks(from lines: [Line], bodyHeight: CGFloat, levels: [CGFloat: Int]) -> [DocumentBlock] {
+        let boldLevel = min((levels.values.max() ?? 1) + 1, 6)
+        var blocks: [DocumentBlock] = []
+        var current: (kind: DocumentBlock.Kind, level: Int?, ordered: Bool?, text: String, last: Line, indent: CGFloat)?
+
+        func finish() {
+            if let item = current {
+                // A run of bold lines that long is an emphasized paragraph (a licence disclaimer), not a title.
+                let kind: DocumentBlock.Kind = item.kind == .heading && item.text.count > 160 ? .paragraph : item.kind
+                blocks.append(DocumentBlock(kind: kind, level: kind == .heading ? item.level : nil, ordered: item.ordered,
+                                            text: escape(item.text, kind: kind), page: item.last.page))
+            }
+            current = nil
+        }
+
+        for line in lines {
+            if let table = line.table {
+                finish()
+                blocks.append(DocumentBlock(kind: .table, text: table, page: line.page))
+                continue
+            }
+            if isHeadingCandidate(line, bodyHeight: bodyHeight) {
+                let level = levels[line.height.rounded()] ?? 6
+                if let item = current, item.kind == .heading, item.level == level, line.rect.maxY > item.last.rect.minY - line.height {
+                    current!.text += " " + line.text
+                    current!.last = line
+                } else {
+                    finish()
+                    current = (.heading, level, nil, line.text, line, line.rect.minX)
+                }
+                continue
+            }
+            if isBoldHeading(line, bodyHeight: bodyHeight) {
+                if let item = current, item.kind == .heading, item.level == boldLevel, line.rect.maxY > item.last.rect.minY - line.height * 1.2 {
+                    current!.text += " " + line.text
+                    current!.last = line
+                } else {
+                    finish()
+                    current = (.heading, boldLevel, nil, line.text, line, line.rect.minX)
+                }
+                continue
+            }
+            if let bullet = bulletMarker(line.text) {
+                finish()
+                current = (.listItem, nil, bullet.ordered, bullet.body, line, line.rect.minX)
+                continue
+            }
+            if var item = current, item.kind != .heading, continues(item.last, with: line, kind: item.kind, indent: item.indent) {
+                item.text = join(item.text, line.text)
+                item.last = line
+                current = item
+                continue
+            }
+            finish()
+            current = (.paragraph, nil, nil, line.text, line, line.rect.minX)
+        }
+        finish()
+        // Bold that runs into a lowercase continuation was emphasis inside a sentence, not a heading.
+        var merged: [DocumentBlock] = []
+        for block in blocks {
+            if block.kind == .paragraph, block.text.first?.isLowercase == true, let last = merged.last,
+               last.kind == .heading, last.level == boldLevel, last.page == block.page {
+                merged[merged.count - 1] = DocumentBlock(kind: .paragraph, text: last.text + " " + block.text, page: block.page)
+            } else {
+                merged.append(block)
+            }
+        }
+        return merged
+    }
+
+    /// Same paragraph (or list item) when the next line follows closely in the same column without a
+    /// first-line indent, or flows on in the next column mid-sentence.
+    static func continues(_ previous: Line, with line: Line, kind: DocumentBlock.Kind, indent: CGFloat) -> Bool {
+        let sameColumn = line.rect.minX < previous.rect.maxX && line.rect.maxX > previous.rect.minX
+        let gap = previous.rect.minY - line.rect.maxY
+        if sameColumn, gap >= -line.height * 0.5, gap <= max(previous.height, line.height) * 0.9 {
+            if kind == .listItem { return line.rect.minX > indent + 2 }
+            let firstLineIndent = line.rect.minX - previous.rect.minX > line.height * 0.8
+            let ended = previous.text.last.map { ".!?:;".contains($0) } ?? false
+            let short = previous.rect.width < line.rect.width * 0.7
+            return !firstLineIndent && !(ended && short)
+        }
+        if !sameColumn, kind == .paragraph, let last = previous.text.last, !".!?:;".contains(last), line.text.first?.isLowercase == true {
+            return true
+        }
+        return false
+    }
+
+    /// Joins wrapped lines; a hyphen at the end of a line before a lowercase letter was a line-break hyphen.
+    static func join(_ text: String, _ next: String) -> String {
+        if text.hasSuffix("-"), text.dropLast().last?.isLetter == true, next.first?.isLowercase == true {
+            return String(text.dropLast()) + next
+        }
+        return text + " " + next
+    }
+
+    /// Keeps extracted text from turning into Markdown it never was.
+    static func escape(_ text: String, kind: DocumentBlock.Kind) -> String {
+        var text = text.contains("*") ? text.replacing("*", with: "\\*") : text
+        if text.contains("<") { text = text.replacing(/<(?=[A-Za-z\/!])/, with: "&lt;") }
+        if kind == .paragraph, let first = text.first, "#>-+0123456789".contains(first),
+           text.prefixMatch(of: /(#|>|[-+]\s|\d+[.)]\s)/) != nil {
+            text = "\\" + text
+        }
+        return text
+    }
+
+    // MARK: Vision
+
+    static func render(_ page: PDFPage) -> CGImage? {
+        let box = page.bounds(for: .mediaBox)
+        // ~2400 px on the long side: enough for 8 pt text, bounded memory for poster-sized pages.
+        let scale = min(4, 2400 / max(box.width, box.height, 1))
+        let width = Int(box.width * scale), height = Int(box.height * scale)
+        guard width > 0, height > 0,
+              let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                                      space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
+        else { return nil }
+        context.setFillColor(CGColor(gray: 1, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        context.scaleBy(x: scale, y: scale)
+        context.translateBy(x: -box.minX, y: -box.minY)
+        page.draw(with: .mediaBox, to: context)
+        return context.makeImage()
+    }
+
+    /// Tabular text pages: at least three rows where PDFKit reports two or more separate fragments on the same baseline.
+    static func looksTabular(_ lines: [Line]) -> Bool {
+        var rows: [CGFloat: Int] = [:]
+        for line in lines { rows[(line.rect.midY / 3).rounded(), default: 0] += 1 }
+        return rows.values.filter { $0 >= 2 }.count >= 3
+    }
+
+    /// A Vision table on a text page, with each cell's text taken from the text layer under the cell.
+    static func nativeTable(_ table: DocumentObservation.Container.Table, page: PDFPage) -> (rect: CGRect, markdown: String)? {
+        let box = page.bounds(for: .mediaBox)
+        func pageRect(_ region: NormalizedRegion) -> CGRect {
+            let r = region.boundingBox.cgRect
+            return CGRect(x: box.minX + r.minX * box.width, y: box.minY + r.minY * box.height, width: r.width * box.width, height: r.height * box.height)
+        }
+        let grid = table.rows.map { row in
+            row.map { cell -> String in
+                let text = page.selection(for: pageRect(cell.content.boundingRegion))?.string ?? cell.content.text.transcript
+                return text.trimmingCharacters(in: .whitespacesAndNewlines).replacing(/\s+/, with: " ")
+            }
+        }
+        guard let markdown = markdownTable(grid) else { return nil }
+        return (pageRect(table.boundingRegion), markdown)
+    }
+
+    static func markdownTable(_ grid: [[String]]) -> String? {
+        let width = grid.map(\.count).max() ?? 0
+        guard grid.count >= 2, width >= 2 else { return nil }
+        let rows = grid.map { row in
+            (row + Array(repeating: "", count: width - row.count)).map { $0.replacing("|", with: "\\|") }
+        }
+        var lines = ["| " + rows[0].joined(separator: " | ") + " |", "|" + Array(repeating: " --- |", count: width).joined()]
+        lines += rows.dropFirst().map { "| " + $0.joined(separator: " | ") + " |" }
+        return lines.joined(separator: "\n")
+    }
+
+    static func blocks(fromOCR observation: DocumentObservation, page: Int) -> [DocumentBlock] {
+        let document = observation.document
+        let tableRegions = document.tables.map(\.boundingRegion.boundingBox.cgRect)
+        let listRegions = document.lists.map(\.boundingRegion.boundingBox.cgRect)
+        func inside(_ rect: CGRect, _ regions: [CGRect]) -> Bool {
+            regions.contains { $0.insetBy(dx: -0.005, dy: -0.005).contains(CGPoint(x: rect.midX, y: rect.midY)) }
+        }
+        // (top edge, block) pairs, sorted top-down at the end; Vision's paragraphs are already in reading order.
+        var placed: [(top: CGFloat, block: DocumentBlock)] = []
+        let titleText = document.title?.transcript
+        for paragraph in document.paragraphs {
+            let rect = paragraph.boundingRegion.boundingBox.cgRect
+            guard !inside(rect, tableRegions), !inside(rect, listRegions) else { continue }
+            let text = paragraph.transcript.replacing(/\s*\n\s*/, with: " ").trimmingCharacters(in: .whitespaces)
+            guard !text.isEmpty else { continue }
+            let kind: DocumentBlock.Kind = text == titleText ? .heading : .paragraph
+            placed.append((rect.maxY, DocumentBlock(kind: kind, level: kind == .heading ? 2 : nil, text: escape(text, kind: kind), page: page)))
+        }
+        for list in document.lists {
+            let top = list.boundingRegion.boundingBox.cgRect.maxY
+            for (offset, item) in list.items.enumerated() {
+                let text = item.itemString.replacing(/\s*\n\s*/, with: " ").trimmingCharacters(in: .whitespaces)
+                let ordered = item.markerString.contains(where: \.isNumber)
+                placed.append((top - CGFloat(offset) * 1e-6, DocumentBlock(kind: .listItem, ordered: ordered, text: escape(text, kind: .listItem), page: page)))
+            }
+        }
+        for table in document.tables {
+            let grid = table.rows.map { $0.map { $0.content.text.transcript.trimmingCharacters(in: .whitespacesAndNewlines).replacing(/\s+/, with: " ") } }
+            if let markdown = markdownTable(grid) {
+                placed.append((table.boundingRegion.boundingBox.cgRect.maxY, DocumentBlock(kind: .table, text: markdown, page: page)))
+            }
+        }
+        // Stable sort keeps Vision's paragraph order where tops tie (columns).
+        return placed.enumerated().sorted { a, b in
+            abs(a.element.top - b.element.top) > 0.002 && !(a.element.block.kind == .paragraph && b.element.block.kind == .paragraph)
+                ? a.element.top > b.element.top : a.offset < b.offset
+        }.map(\.element.block)
+    }
+
+    // MARK: Metadata
+
+    static func metadata(_ document: PDFDocument) -> [String: String] {
+        var metadata: [String: String] = [:]
+        let keys: [(PDFDocumentAttribute, String)] = [
+            (.titleAttribute, "title"), (.authorAttribute, "author"), (.subjectAttribute, "subject"),
+            (.creatorAttribute, "creator"), (.producerAttribute, "producer"), (.keywordsAttribute, "keywords"),
+        ]
+        let attributes = document.documentAttributes ?? [:]
+        for (key, name) in keys {
+            if let value = attributes[key] as? String, !value.trimmingCharacters(in: .whitespaces).isEmpty {
+                metadata[name] = value.trimmingCharacters(in: .whitespacesAndNewlines)
+            } else if let values = attributes[key] as? [String], !values.isEmpty {
+                metadata[name] = values.joined(separator: ", ")
+            }
+        }
+        let formatter = ISO8601DateFormatter()
+        if let date = attributes[PDFDocumentAttribute.creationDateAttribute] as? Date { metadata["created"] = formatter.string(from: date) }
+        if let date = attributes[PDFDocumentAttribute.modificationDateAttribute] as? Date { metadata["modified"] = formatter.string(from: date) }
+        return metadata
+    }
+
+    /// The PDF's own bookmarks: authoritative section titles and pages when present.
+    static func outline(_ document: PDFDocument) -> [DocumentOutlineEntry] {
+        var entries: [DocumentOutlineEntry] = []
+        func walk(_ node: PDFOutline, level: Int) {
+            for index in 0..<node.numberOfChildren {
+                guard let child = node.child(at: index) else { continue }
+                if let label = child.label?.trimmingCharacters(in: .whitespacesAndNewlines), !label.isEmpty {
+                    let page = child.destination?.page.map { document.index(for: $0) + 1 }
+                    entries.append(DocumentOutlineEntry(title: label, level: level, page: page))
+                }
+                if entries.count < 5_000 { walk(child, level: level + 1) }
+            }
+        }
+        if let root = document.outlineRoot { walk(root, level: 1) }
+        return entries
+    }
+}

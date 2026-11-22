@@ -28,6 +28,10 @@ targets:
             CFBundleTypeRole: Viewer
             LSHandlerRank: Alternate
             LSItemContentTypes: [public.image]
+          - CFBundleTypeName: PDF Document
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [com.adobe.pdf]
           - CFBundleTypeName: Folder
             CFBundleTypeRole: Viewer
             LSHandlerRank: Alternate
@@ -43,6 +47,10 @@ targets:
               default: Convert with Nokren…
             NSMessage: convertImagesWithOptions
             NSSendFileTypes: [public.image]
+          - NSMenuItem:
+              default: Convert to Markdown with Nokren
+            NSMessage: convertDocuments
+            NSSendFileTypes: [com.adobe.pdf]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.nokren.Nokren

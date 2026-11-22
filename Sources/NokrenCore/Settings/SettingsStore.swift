@@ -7,10 +7,12 @@ public struct NokrenSettings: Codable, Sendable, Equatable {
     public var image = ImageConversionOptions()
     public var media = MediaConversionOptions()
     public var transcription = TranscriptionOptions()
+    public var document = DocumentOptions()
     /// nil = write next to the original file.
     public var imageOutputFolder: URL?
     public var mediaOutputFolder: URL?
     public var transcriptionOutputFolder: URL?
+    public var documentOutputFolder: URL?
     public var links = LinkSettings()
 
     public init() {}
@@ -27,6 +29,8 @@ public struct NokrenSettings: Codable, Sendable, Equatable {
         imageOutputFolder = try container.decodeIfPresent(URL.self, forKey: .imageOutputFolder)
         mediaOutputFolder = try container.decodeIfPresent(URL.self, forKey: .mediaOutputFolder)
         transcriptionOutputFolder = try container.decodeIfPresent(URL.self, forKey: .transcriptionOutputFolder)
+        document = try container.decodeIfPresent(DocumentOptions.self, forKey: .document) ?? fallback.document
+        documentOutputFolder = try container.decodeIfPresent(URL.self, forKey: .documentOutputFolder)
         links = try container.decodeIfPresent(LinkSettings.self, forKey: .links) ?? fallback.links
     }
 

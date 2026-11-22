@@ -84,11 +84,18 @@ final class AppModel {
         let expanded = files.flatMap(expandFolder)
         let images = expanded.filter { InputClassifier.kind(of: $0) == .image }
         let media = expanded.filter { kind in [.video, .audio].contains(InputClassifier.kind(of: kind)) }
+        let documents = expanded.filter { InputClassifier.kind(of: $0) == .document }
         if !images.isEmpty {
             if case .images(let existing) = intake {
                 intake = .images(existing + images.filter { !existing.contains($0) })
             } else {
                 intake = .images(images)
+            }
+        } else if !documents.isEmpty, media.isEmpty || documents.count >= media.count {
+            if case .documents(let existing) = intake {
+                intake = .documents(existing + documents.filter { !existing.contains($0) })
+            } else {
+                intake = .documents(documents)
             }
         } else if !media.isEmpty {
             if case .media(let existing) = intake {
@@ -181,6 +188,25 @@ final class AppModel {
 
     func cancelModelDownload(_ name: String) {
         modelDownloads[name]?.task?.cancel()
+    }
+
+    // MARK: Documents
+
+    func startDocumentConversions(_ files: [URL]) {
+        for file in files { enqueueDocument(file) }
+        intake = nil
+    }
+
+    /// Finder quick action: converts with the saved document options and reports through a notification.
+    func startQuickDocumentConversions(_ files: [URL]) {
+        for file in files { markBackground(enqueueDocument(file)) }
+    }
+
+    @discardableResult
+    private func enqueueDocument(_ file: URL) -> Job {
+        let current = settings.settings
+        let destination = current.documentOutputFolder ?? file.deletingLastPathComponent()
+        return queue.enqueue(.convertDocument(DocumentConversionRequest(source: file, destinationDirectory: destination, options: current.document)))
     }
 
     func startTranscriptions(_ files: [URL]) {
