@@ -1,5 +1,5 @@
 import Foundation
-import NokrenCore
+@testable import NokrenCore
 import XCTest
 
 /// End-to-end transcription against the real WhisperKit backend and real speech synthesized with `say`.
@@ -27,11 +27,11 @@ final class TranscriptionTests: XCTestCase {
 
     // MARK: Fixtures
 
-    private func say(_ text: String, voice: String, name: String) throws -> URL {
+    private func say(_ text: String, voice: String, rate: Int? = nil, name: String) throws -> URL {
         let url = scratch.appending(path: name)
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/say")
-        process.arguments = ["-v", voice, "-o", url.path, text]
+        process.arguments = ["-v", voice] + (rate.map { ["-r", String($0)] } ?? []) + ["-o", url.path, text]
         process.standardInput = FileHandle.nullDevice
         try process.run()
         process.waitUntilExit()
@@ -103,6 +103,25 @@ final class TranscriptionTests: XCTestCase {
         XCTAssertLessThanOrEqual(previousEnd, 60, "timestamps ran past the audio")
     }
 
+    func testContinuousSpeechLosesNoChunk() async throws {
+        // ~100 s of speech without pauses: VAD has to cut chunks mid-sentence. With WhisperKit's default
+        // first-token threshold such chunks came back empty and 25+ s of speech vanished from the result.
+        let phrase = "и вот мы снова обсуждаем как правильно настроить канал чтобы видео набирали просмотры а зрители возвращались каждый день потому что алгоритм любит регулярность и понятную тему без лишних отвлечений"
+        let speech = try say(Array(repeating: phrase, count: 10).joined(separator: " "), voice: "Milena", rate: 210, name: "flow.aiff")
+        var russian = options
+        russian.language = .russian
+        russian.exports = [.json]
+        let outcome = try await transcriber.run(TranscriptionRequest(source: speech, destinationDirectory: scratch, options: russian)) { _ in }
+        struct Export: Codable { struct Segment: Codable { let start: Double; let end: Double }; let segments: [Segment] }
+        let segments = try JSONDecoder().decode(Export.self, from: Data(contentsOf: XCTUnwrap(outcome.outputs.first))).segments
+        let ffmpeg = try XCTUnwrap(Toolchain.discover().ffmpeg)
+        let probe = try await MediaConverter.probe(speech, ffprobe: MediaConverter.ffprobeNextTo(ffmpeg))
+        let duration = try XCTUnwrap(probe.duration)
+        let gaps = zip(segments, segments.dropFirst()).map { $1.start - $0.end }
+        XCTAssertLessThan(gaps.max() ?? 0, 5, "a chunk of continuous speech is missing")
+        XCTAssertGreaterThan(segments.map { $0.end - $0.start }.reduce(0, +), duration * 0.9, "transcript covers too little of \(duration) s")
+    }
+
     func testCancellationLeavesNoFiles() async throws {
         // ~2 minutes of speech: base transcribes several times faster than realtime, so the decode
         // loop must still be running when we cancel right after the first progress report.
@@ -130,6 +149,11 @@ final class TranscriptionTests: XCTestCase {
         }
         let leftovers = (try? FileManager.default.contentsOfDirectory(atPath: scratch.path)) ?? []
         XCTAssertEqual(leftovers, ["cancel.aiff"], "stray files after cancellation: \(leftovers)")
+
+        // The next job must not inherit the cancelled run's progress.
+        let first = FirstFraction()
+        _ = try await transcriber.run(request) { update in if let fraction = update.fraction { first.record(fraction) } }
+        XCTAssertLessThan(try XCTUnwrap(first.value), 0.5, "progress after a cancelled run started from stale units")
     }
 
     func testQueuedJobCancelsWithoutWaitingForTheRunningOne() async throws {
@@ -189,6 +213,28 @@ final class TranscriptionExporterTests: XCTestCase {
         let vtt = TranscriptionExporter.subtitles(segments, format: .vtt)
         XCTAssertEqual(vtt, "WEBVTT\n\n01:02:05.500 --> 01:02:07.250\nFish &amp; &lt;chips&gt;\n--&gt; next\n")
     }
+}
+
+/// Segment text cleanup: no model, always run.
+final class TranscriptionTextFilterTests: XCTestCase {
+    func testControlTokensAndHallucinatedCreditsAreDropped() {
+        XCTAssertEqual(WhisperKitStore.visibleText("<|startoftranscript|><|ru|><|0.00|> Привет, мир.<|2.40|>"), "Привет, мир.")
+        XCTAssertEqual(WhisperKitStore.visibleText(" [BLANK_AUDIO] "), "")
+        XCTAssertEqual(WhisperKitStore.visibleText("Корректор А.Егорова"), "")
+        XCTAssertEqual(WhisperKitStore.visibleText("Редактор субтитров А.Семкин Корректор А.Егорова"), "")
+        XCTAssertEqual(WhisperKitStore.visibleText("Редактор субтитров Н.Закомолдина"), "")
+        // Real speech that merely mentions the words stays.
+        XCTAssertEqual(WhisperKitStore.visibleText("Корректор А.Егорова сказала, что всё готово."), "Корректор А.Егорова сказала, что всё готово.")
+        XCTAssertEqual(WhisperKitStore.visibleText("Наш корректор уже в отпуске."), "Наш корректор уже в отпуске.")
+    }
+}
+
+/// First progress fraction a run reports.
+private final class FirstFraction: @unchecked Sendable {
+    private let lock = NSLock()
+    private var first: Double?
+    var value: Double? { lock.withLock { first } }
+    func record(_ fraction: Double) { lock.withLock { if first == nil { first = fraction } } }
 }
 
 /// Progress seen flag shared with the @Sendable progress callback.

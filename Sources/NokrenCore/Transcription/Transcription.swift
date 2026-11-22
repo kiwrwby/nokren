@@ -143,7 +143,8 @@ public enum TranscriptionModel {
     /// Explicit-consent download of a catalog model plus its tokenizer into Nokren's model store.
     /// Nothing is downloaded unless this is called. Files land in a system-managed staging folder on the
     /// same volume and the finished model folder is swapped in with one rename, so an interrupted or
-    /// cancelled download never leaves a half-installed model. `progress` reports Hub byte progress.
+    /// cancelled download never leaves a half-installed model. `progress` is the Hub's file-count
+    /// progress (each file weighs the same, partial files count by their bytes), so it advances unevenly.
     @discardableResult
     public static func download(_ name: String, progress: (@Sendable (Double) -> Void)? = nil) async throws -> URL {
         guard let item = catalog.first(where: { $0.name == name }) else {

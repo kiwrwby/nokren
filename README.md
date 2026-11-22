@@ -9,6 +9,7 @@ Requires macOS 26+. Development: Xcode 27, Swift 6, [XcodeGen](https://github.co
 ```sh
 swift test                      # engine tests
 NOKREN_TRANSCRIBE=1 swift test  # + transcription tests (network: downloads the base model once)
+NOKREN_NETWORK_TESTS=1 swift test --filter NetworkTests  # network: yt-dlp against YouTube, cancelled model download
 swift build                     # builds the nokren CLI
 xcodegen generate               # creates Nokren.xcodeproj from project.yml
 xcodebuild -project Nokren.xcodeproj -scheme Nokren -derivedDataPath build/DerivedData build

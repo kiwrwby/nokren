@@ -40,6 +40,8 @@ actor WhisperKitStore {
         do {
             try Task.checkCancellation()
             let engine = try await engine(named: model, progress: progress)
+            // Loading has no cancellation points; a large model can take a while to load cold.
+            try Task.checkCancellation()
             return try await run(engine: engine, audioFile: audioFile, language: language, progress: progress)
         } catch let error as TranscriptionError {
             throw error
@@ -128,7 +130,7 @@ actor WhisperKitStore {
         // Sequential long-form decoding silently dropped whole windows of speech (77 s in one 22-min
         // episode); VAD chunking keeps them. 4 workers instead of the macOS default 16: ~20% slower,
         // ~130 MB less peak memory with `small`.
-        let options = DecodingOptions(
+        var options = DecodingOptions(
             language: language,
             temperature: 0,
             detectLanguage: language == nil,
@@ -136,6 +138,11 @@ actor WhisperKitStore {
             concurrentWorkerCount: 4,
             chunkingStrategy: .vad
         )
+        // WhisperKit-only check (not in OpenAI Whisper): a VAD chunk that starts mid-sentence has an
+        // unlikely first token, the fallback climbs to temperature 1.0 and samples <|endoftext|>, and the
+        // whole ~30 s chunk comes back empty (51 s of speech lost in one 14-min lecture). The no-speech,
+        // log-prob and compression-ratio checks still apply.
+        options.firstTokenLogProbThreshold = nil
         let results = try await withTaskCancellationHandler {
             let outcome = try await engine.transcribe(
                 audioPath: audioFile.path,
@@ -163,10 +170,14 @@ actor WhisperKitStore {
 
     /// `skipSpecialTokens` covers decoding, but timestamp/control tokens (`<|0.00|>`, `<|en|>`) have
     /// leaked into segment text in some WhisperKit paths; strip any that remain. `[BLANK_AUDIO]` is
-    /// Whisper's marker for a window without speech, not content.
+    /// Whisper's marker for a window without speech, not content. Russian Whisper learned subtitle
+    /// credits from its training data and emits them over music and effects ("Корректор А.Егорова");
+    /// a segment that is nothing but such credits is dropped.
     static func visibleText(_ text: String) -> String {
         let visible = text.replacing(/<\|[^|]*\|>/, with: "").trimmingCharacters(in: .whitespacesAndNewlines)
-        return visible == "[BLANK_AUDIO]" ? "" : visible
+        let credits = /(?:(?:Редактор субтитров|Корректор)\s+\p{Lu}\.\s?\p{Lu}[\p{L}-]+\.?\s*)+/
+        if visible == "[BLANK_AUDIO]" || visible.wholeMatch(of: credits) != nil { return "" }
+        return visible
     }
 }
 

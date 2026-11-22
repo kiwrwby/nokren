@@ -33,7 +33,7 @@ Checked on 2026-11-21 via the GitHub API and source reading. Only findings that 
 
 Apple `SpeechTranscriber` (macOS 26+) needs no shipped model; Russian support is unclear and must be checked at runtime with `SpeechTranscriber.supportedLocales`.
 
-Decision: WhisperKit is the engine behind `TranscriptionEngine` (see architecture.md, Transcription). Measured on a 22-minute Russian-dubbed episode (M-series Mac, debug build, VAD chunking, 4 workers): `base` 45 s wall, `small` 116 s wall. Parakeet and SpeechTranscriber are not benchmarked.
+Decision: WhisperKit is the engine behind `TranscriptionEngine` (see architecture.md, Transcription). Measured on a 22-minute Russian-dubbed episode (M-series Mac, debug build, VAD chunking, 4 workers): `base` 45 s wall, `small` 116 s wall; `small` is 77 s wall after `firstTokenLogProbThreshold` was disabled (fewer temperature fallbacks), and a 14-minute lecture takes 62 s (79 s with the old threshold, including audio extraction). Parakeet and SpeechTranscriber are not benchmarked.
 
 ## Launcher integration
 
