@@ -125,6 +125,8 @@ func runJobs(_ specs: [JobSpec], concurrency: Int) async -> Bool {
                         if interactive { log("\(progress.title ?? name)  \(describe(progress))") }
                     }
                     for output in outcome.outputs { print(output.path) }
+                    // Local-only count behind the app's optional support note (never sent anywhere).
+                    SupportUsageStore().recordOperation(UUID())
                     for note in outcome.notes { log("note: \(name): \(note)") }
                     if let input = outcome.inputBytes, let output = outcome.outputBytes {
                         log("\(name): \(ByteCountFormatter.string(fromByteCount: input, countStyle: .file)) → \(ByteCountFormatter.string(fromByteCount: output, countStyle: .file))")
