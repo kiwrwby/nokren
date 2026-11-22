@@ -33,8 +33,18 @@ public final class EgressGuard: @unchecked Sendable {
     private var listener: NWListener?
     private var port: UInt16 = 0
     private var tokens: Set<String> = []
-    /// Open client connections and the upstream each one was connected to.
-    private var clients: [ObjectIdentifier: NWConnection?] = [:]
+    /// Open client connections: the upstream once connected, whether the client proved a token,
+    /// and when bytes last moved (idle tunnels are closed).
+    private struct Client {
+        var connection: NWConnection
+        var upstream: NWConnection?
+        var authorized = false
+        var lastActivity = Date()
+    }
+    private var clients: [ObjectIdentifier: Client] = [:]
+    private var sweeper: DispatchSourceTimer?
+    /// Refusals per token, so a caller can tell its own refused connection from a network error.
+    private var refusedTokens: Set<String> = []
     private var starting: [CheckedContinuation<UInt16, Error>] = []
     private let resolve: @Sendable (String) -> [String]?
     private let allows: @Sendable (String) -> Bool
@@ -42,16 +52,24 @@ public final class EgressGuard: @unchecked Sendable {
     private(set) var refusals: [Refusal] = []
 
     static let maxConnections = 64
+    /// Connections that haven't presented a valid token yet: a few silent ones must not crowd out jobs.
+    static let maxPending = 16
     /// Marks the guard's own refusals, so callers can tell them from a server's 403.
     public static let refusalHeader = "X-Nokren-Egress"
     static let maxHeadBytes = 16 << 10
 
     /// `resolve` and `allows` are replaceable for tests only; production uses the system resolver
     /// and `BridgeURLPolicy.isPublicAddress`.
+    private let headTimeout: TimeInterval
+    private let idleTimeout: TimeInterval
+
     init(resolve: @escaping @Sendable (String) -> [String]? = BridgeURLPolicy.resolve,
-         allows: @escaping @Sendable (String) -> Bool = BridgeURLPolicy.isPublicAddress) {
+         allows: @escaping @Sendable (String) -> Bool = BridgeURLPolicy.isPublicAddress,
+         headTimeout: TimeInterval = 10, idleTimeout: TimeInterval = 120) {
         self.resolve = resolve
         self.allows = allows
+        self.headTimeout = headTimeout
+        self.idleTimeout = idleTimeout
     }
 
     /// A token valid until `release`. Starts the listener on first use.
@@ -66,7 +84,16 @@ public final class EgressGuard: @unchecked Sendable {
 
     /// Ends the token: new requests with it are refused. Open tunnels end with their job's process.
     public func release(_ lease: Lease) {
-        queue.sync { _ = tokens.remove(lease.token) }
+        queue.sync {
+            _ = tokens.remove(lease.token)
+            _ = refusedTokens.remove(lease.token)
+        }
+    }
+
+    /// Whether the guard refused a destination for this lease (a CONNECT refusal reaches URLSession
+    /// as a connection error, not as a response).
+    public func refusedDestination(for lease: Lease) -> Bool {
+        queue.sync { refusedTokens.contains(lease.token) }
     }
 
     func recentRefusals() -> [Refusal] { queue.sync { refusals } }
@@ -116,14 +143,15 @@ public final class EgressGuard: @unchecked Sendable {
     // MARK: Connections
 
     private func accept(_ client: NWConnection) {
-        guard clients.count < Self.maxConnections else { return client.cancel() }
+        let pending = clients.values.filter { !$0.authorized }.count
+        guard clients.count < Self.maxConnections, pending < Self.maxPending else { return client.cancel() }
         let key = ObjectIdentifier(client)
-        clients[key] = .some(nil)
+        clients[key] = Client(connection: client)
         client.stateUpdateHandler = { [weak self] state in
             switch state {
             case .cancelled, .failed:
                 // Closing either end closes the other.
-                if let upstream = self?.clients.removeValue(forKey: key) { upstream?.cancel() }
+                self?.clients.removeValue(forKey: key)?.upstream?.cancel()
                 client.cancel()
             default:
                 break
@@ -131,6 +159,34 @@ public final class EgressGuard: @unchecked Sendable {
         }
         client.start(queue: queue)
         readHead(client, buffer: Data())
+        // A head that doesn't arrive (or never authorizes) in time closes the connection.
+        queue.asyncAfter(deadline: .now() + headTimeout) { [weak self] in
+            if let entry = self?.clients[key], !entry.authorized { entry.connection.cancel() }
+        }
+        startSweeper()
+    }
+
+    /// Closes tunnels with no traffic for `idleTimeout`; runs only while connections are open.
+    private func startSweeper() {
+        guard sweeper == nil else { return }
+        let timer = DispatchSource.makeTimerSource(queue: queue)
+        let interval = min(30, idleTimeout / 2)
+        timer.schedule(deadline: .now() + interval, repeating: interval)
+        timer.setEventHandler { [weak self] in
+            guard let self else { return }
+            let cutoff = Date(timeIntervalSinceNow: -self.idleTimeout)
+            for entry in self.clients.values where entry.authorized && entry.lastActivity < cutoff { entry.connection.cancel() }
+            if self.clients.isEmpty {
+                self.sweeper?.cancel()
+                self.sweeper = nil
+            }
+        }
+        sweeper = timer
+        timer.resume()
+    }
+
+    private func touched(_ client: NWConnection) {
+        clients[ObjectIdentifier(client)]?.lastActivity = Date()
     }
 
     private func readHead(_ client: NWConnection, buffer: Data) {
@@ -166,9 +222,10 @@ public final class EgressGuard: @unchecked Sendable {
             headers.append((String(line[..<colon]).trimmingCharacters(in: .whitespaces), String(line[line.index(after: colon)...]).trimmingCharacters(in: .whitespaces)))
         }
         let authorization = headers.first { $0.name.lowercased() == "proxy-authorization" }?.value ?? ""
-        guard authorized(authorization) else {
+        guard let token = token(in: authorization) else {
             return refuse(client, .unauthorized, status: "407 Proxy Authentication Required", extra: "Proxy-Authenticate: Basic realm=\"Nokren\"\r\n")
         }
+        clients[ObjectIdentifier(client)]?.authorized = true
         let (method, target, version) = (requestLine[0], requestLine[1], requestLine[2])
         let destination: Target
         if method.uppercased() == "CONNECT" {
@@ -197,35 +254,41 @@ public final class EgressGuard: @unchecked Sendable {
             let addresses = resolve(host)
             self?.queue.async {
                 guard let self else { return client.cancel() }
-                guard let addresses, let first = addresses.first else {
+                guard let addresses, !addresses.isEmpty else {
                     return self.refuse(client, .unresolved(host), status: "502 Bad Gateway")
                 }
                 // Any private answer refuses the name: a mixed answer is how rebinding starts.
                 if let blocked = addresses.first(where: { !allows($0) }) {
+                    self.refusedTokens.insert(token)
                     return self.refuse(client, .nonPublic(blocked), status: "403 Forbidden")
                 }
-                self.connect(client, to: first, destination: destination, rest: rest)
+                self.connect(client, to: addresses[...], destination: destination, rest: rest)
             }
         }
     }
 
-    private func authorized(_ header: String) -> Bool {
+    /// The live token a Basic `Proxy-Authorization` carries, if any.
+    private func token(in header: String) -> String? {
         guard header.lowercased().hasPrefix("basic "),
               let decoded = Data(base64Encoded: String(header.dropFirst(6)).trimmingCharacters(in: .whitespaces)),
               let credentials = String(data: decoded, encoding: .utf8),
               let colon = credentials.firstIndex(of: ":"),
-              credentials[..<colon] == Self.user else { return false }
-        return tokens.contains(String(credentials[credentials.index(after: colon)...]))
+              credentials[..<colon] == Self.user else { return nil }
+        let token = String(credentials[credentials.index(after: colon)...])
+        return tokens.contains(token) ? token : nil
     }
 
-    private func connect(_ client: NWConnection, to address: String, destination: Target, rest: Data) {
-        guard let host = IPv4Address(address).map(NWEndpoint.Host.ipv4) ?? IPv6Address(address).map(NWEndpoint.Host.ipv6),
+    /// Connects to the checked addresses in order: a dual-stack name whose IPv6 address is
+    /// unreachable on this network falls back to IPv4.
+    private func connect(_ client: NWConnection, to addresses: ArraySlice<String>, destination: Target, rest: Data) {
+        guard let address = addresses.first,
+              let host = IPv4Address(address).map(NWEndpoint.Host.ipv4) ?? IPv6Address(address).map(NWEndpoint.Host.ipv6),
               let port = NWEndpoint.Port(rawValue: destination.port) else {
             return refuse(client, .malformed, status: "400 Bad Request")
         }
         let upstream = NWConnection(host: host, port: port, using: .tcp)
         guard clients[ObjectIdentifier(client)] != nil else { return upstream.cancel() }
-        clients[ObjectIdentifier(client)] = upstream
+        clients[ObjectIdentifier(client)]?.upstream = upstream
         // Handlers run on `queue`, one at a time.
         let opened = Box(false)
         upstream.stateUpdateHandler = { [weak self] state in
@@ -242,13 +305,19 @@ public final class EgressGuard: @unchecked Sendable {
                 self.splice(from: client, to: upstream)
                 self.splice(from: upstream, to: client)
             case .failed(let error), .waiting(let error):
-                if !opened.value {
-                    opened.value = true
+                upstream.cancel()
+                guard !opened.value else { return }
+                opened.value = true
+                if addresses.count > 1, self.clients[ObjectIdentifier(client)] != nil {
+                    self.clients[ObjectIdentifier(client)]?.upstream = nil
+                    self.connect(client, to: addresses.dropFirst(), destination: destination, rest: rest)
+                } else {
                     self.refuse(client, .upstream(error.localizedDescription), status: "502 Bad Gateway")
                 }
-                upstream.cancel()
             case .cancelled:
-                client.cancel()
+                // Only the current upstream takes the client down; one abandoned for the next
+                // address doesn't.
+                if self.clients[ObjectIdentifier(client)]?.upstream === upstream { client.cancel() }
             default:
                 break
             }
@@ -259,6 +328,8 @@ public final class EgressGuard: @unchecked Sendable {
     private func splice(from source: NWConnection, to sink: NWConnection) {
         source.receive(minimumIncompleteLength: 1, maximumLength: 256 << 10) { [weak self] data, _, complete, error in
             if let data, !data.isEmpty {
+                self?.touched(source)
+                self?.touched(sink)
                 sink.send(content: data, completion: .contentProcessed { [weak self] sendError in
                     if sendError != nil {
                         source.cancel()

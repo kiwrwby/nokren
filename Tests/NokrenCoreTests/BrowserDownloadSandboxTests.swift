@@ -38,12 +38,14 @@ struct BrowserDownloadSandboxTests {
         let profile = BrowserDownloadSandbox.profile(proxyPort: lease.port, writable: [folder, FileManager.default.temporaryDirectory])
         let sandbox = BrowserDownloadSandbox.executable
 
+        let base = Toolchain.discover().childEnvironment
+        let proxiedEnvironment = BrowserDownloadSandbox.environment(base, proxy: lease.url, denoDirectory: folder.appending(path: "deno"))
         // Through the guard, even with the generic extractor on (as if a redirect had led here).
-        let proxied = try await run(sandbox, ["-p", profile, ytdlp.path] + ytdlpArguments(target, extra: ["--proxy", lease.url]))
+        let proxied = try await run(sandbox, ["-p", profile, ytdlp.path] + ytdlpArguments(target), environment: proxiedEnvironment)
         // Around the guard: no proxy, direct connection.
-        let direct = try await run(sandbox, ["-p", profile, ytdlp.path] + ytdlpArguments(target))
+        let direct = try await run(sandbox, ["-p", profile, ytdlp.path] + ytdlpArguments(target), environment: base.filter { !$0.key.lowercased().hasSuffix("_proxy") })
         // The real configuration: generic extractor off, so the page is refused before any request.
-        let restricted = try await run(sandbox, ["-p", profile, ytdlp.path] + BrowserDownloadSandbox.restrict(ytdlpArguments(target), proxy: lease.url))
+        let restricted = try await run(sandbox, ["-p", profile, ytdlp.path] + BrowserDownloadSandbox.restrict(ytdlpArguments(target)), environment: proxiedEnvironment)
 
         #expect(proxied != 0 && direct != 0 && restricted != 0)
         #expect(server.received.count == baseline, "a confined run reached the local server: \(server.received.dropFirst(baseline))")
@@ -52,27 +54,39 @@ struct BrowserDownloadSandboxTests {
     @Test func confinedRunsWriteOnlyWhereAllowedAndCantReadSecrets() async throws {
         let home = folder.appending(path: "home", directoryHint: .isDirectory)
         let secret = home.appending(path: ".ssh/id_ed25519")
+        let notes = home.appending(path: "Documents/notes.txt")
+        let tool = home.appending(path: "tools/data.txt")
         let outside = folder.appending(path: "outside", directoryHint: .isDirectory)
-        let staging = folder.appending(path: "staging", directoryHint: .isDirectory)
-        for directory in [secret.deletingLastPathComponent(), outside, staging] {
+        let staging = home.appending(path: "Library/Caches/staging", directoryHint: .isDirectory)
+        for directory in [secret.deletingLastPathComponent(), notes.deletingLastPathComponent(), tool.deletingLastPathComponent(), outside, staging] {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         }
-        try Data("PRIVATE KEY".utf8).write(to: secret)
+        for file in [secret, notes, tool] { try Data("content".utf8).write(to: file) }
         defer { try? FileManager.default.removeItem(at: folder) }
-        let profile = BrowserDownloadSandbox.profile(proxyPort: 1, writable: [staging], home: home)
+        let profile = BrowserDownloadSandbox.profile(proxyPort: 1, writable: [staging], readable: [tool.deletingLastPathComponent()], home: home)
         let sandbox = BrowserDownloadSandbox.executable
 
         #expect(try await run(sandbox, ["-p", profile, "/usr/bin/touch", staging.appending(path: "ok").path]) == 0)
         #expect(try await run(sandbox, ["-p", profile, "/usr/bin/touch", outside.appending(path: "no").path]) != 0)
         #expect(!FileManager.default.fileExists(atPath: outside.appending(path: "no").path))
+        // Nothing in the home folder is readable except the tools' folders and staging.
         #expect(try await run(sandbox, ["-p", profile, "/bin/cat", secret.path]) != 0)
+        #expect(try await run(sandbox, ["-p", profile, "/bin/cat", notes.path]) != 0)
+        #expect(try await run(sandbox, ["-p", profile, "/bin/cat", tool.path]) == 0)
+        #expect(try await run(sandbox, ["-p", profile, "/bin/cat", staging.appending(path: "ok").path]) == 0)
+        // Programs that would hand work to an unconfined process can't be started.
+        #expect(try await run(sandbox, ["-p", profile, "/usr/bin/osascript", "-e", "return 1"]) != 0)
+        #expect(try await run(sandbox, ["-p", profile, "/usr/bin/open", "-g", "-a", "Calculator"]) != 0)
     }
 
     @Test func restrictionsSitBeforeTheURLAndTheTokenStaysOutOfLogs() {
-        let restricted = BrowserDownloadSandbox.restrict(["--newline", "--", "https://a.example/v"], proxy: "http://nokren:abc@127.0.0.1:9")
-        #expect(restricted == ["--newline", "--use-extractors", "default,-generic", "--proxy", "http://nokren:abc@127.0.0.1:9", "--no-cache-dir", "--", "https://a.example/v"])
+        let restricted = BrowserDownloadSandbox.restrict(["--newline", "--", "https://a.example/v"])
+        #expect(restricted == ["--newline", "--use-extractors", "default,-generic", "--no-cache-dir", "--", "https://a.example/v"])
+        #expect(!restricted.joined().contains("nokren:"), "the token must not appear in arguments (ps shows them to other users)")
         #expect(BrowserDownloadSandbox.scrub(["ERROR: Unable to connect to proxy http://nokren:abc@127.0.0.1:9"], token: "abc") == ["ERROR: Unable to connect to proxy http://nokren:…@127.0.0.1:9"])
-        let environment = BrowserDownloadSandbox.environment(["HTTPS_PROXY": "http://evil", "all_proxy": "x", "PATH": "/bin"], denoDirectory: URL(filePath: "/tmp/d"))
-        #expect(environment == ["PATH": "/bin", "DENO_DIR": "/tmp/d"])
+        let environment = BrowserDownloadSandbox.environment(["HTTPS_PROXY": "http://evil", "all_proxy": "x", "no_proxy": "*", "PATH": "/bin"],
+                                                             proxy: "http://nokren:abc@127.0.0.1:9", denoDirectory: URL(filePath: "/tmp/d"))
+        #expect(environment == ["PATH": "/bin", "DENO_DIR": "/tmp/d", "http_proxy": "http://nokren:abc@127.0.0.1:9", "https_proxy": "http://nokren:abc@127.0.0.1:9",
+                                "HTTP_PROXY": "http://nokren:abc@127.0.0.1:9", "HTTPS_PROXY": "http://nokren:abc@127.0.0.1:9"])
     }
 }

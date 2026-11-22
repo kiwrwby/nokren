@@ -111,6 +111,7 @@ struct EgressGuardTests {
         let plain = exchange(lease.port, "GET http://rebind.example/admin HTTP/1.1\r\nHost: rebind.example\r\n\(auth(lease.token))\r\n")
         #expect(plain.hasPrefix("HTTP/1.1 403"))
         #expect(egress.recentRefusals().contains(.nonPublic("10.0.0.1")))
+        #expect(egress.refusedDestination(for: lease))
     }
 
     @Test func tunnelsAndRewritesForAllowedDestinations() async throws {
@@ -132,6 +133,46 @@ struct EgressGuardTests {
         #expect(!forwarded.lowercased().contains("proxy-authorization") && !forwarded.contains(lease.token))
         #expect(forwarded.contains("Connection: close") && !forwarded.contains("keep-alive"))
         #expect(server.received.contains { $0.hasPrefix("GET /through-tunnel") })
+    }
+
+    @Test func fallsBackToTheNextCheckedAddress() async throws {
+        let server = try RecordingServer()
+        defer { server.stop() }
+        // The server listens on IPv4 only, so ::1 refuses and 127.0.0.1 answers.
+        let egress = EgressGuard(resolve: { _ in ["::1", "127.0.0.1"] }, allows: { _ in true })
+        let lease = try await egress.lease()
+        defer { egress.release(lease) }
+        let answer = exchange(lease.port, "GET http://dual.example:\(server.port)/x HTTP/1.1\r\nHost: dual.example\r\n\(auth(lease.token))\r\n")
+        #expect(answer.hasSuffix("ok"), "\(answer) \(egress.recentRefusals())")
+    }
+
+    @Test func silentConnectionsAreDroppedAndCantCrowdOutJobs() async throws {
+        let egress = EgressGuard(resolve: { [$0] }, headTimeout: 1)
+        let lease = try await egress.lease()
+        defer { egress.release(lease) }
+        // More silent connections than the pending limit: the extra ones are closed at once, and
+        // after the head deadline all of them are.
+        var silent: [Int32] = []
+        for _ in 0..<(EgressGuard.maxPending + 4) {
+            let descriptor = socket(AF_INET, SOCK_STREAM, 0)
+            var address = sockaddr_in()
+            address.sin_family = sa_family_t(AF_INET)
+            address.sin_addr.s_addr = inet_addr("127.0.0.1")
+            address.sin_port = lease.port.bigEndian
+            _ = withUnsafePointer(to: &address) { $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { connect(descriptor, $0, socklen_t(MemoryLayout<sockaddr_in>.size)) } }
+            silent.append(descriptor)
+        }
+        defer { silent.forEach { close($0) } }
+        try await Task.sleep(for: .milliseconds(1800))
+        var buffer = [UInt8](repeating: 0, count: 16)
+        var timeout = timeval(tv_sec: 1, tv_usec: 0)
+        let closed = silent.filter { descriptor in
+            setsockopt(descriptor, SOL_SOCKET, SO_RCVTIMEO, &timeout, socklen_t(MemoryLayout<timeval>.size))
+            return read(descriptor, &buffer, buffer.count) == 0
+        }.count
+        #expect(closed == silent.count, "\(closed) of \(silent.count) silent connections closed")
+        // A job's connection still gets through afterwards.
+        #expect(exchange(lease.port, "CONNECT 127.0.0.1:443 HTTP/1.1\r\n\(auth(lease.token))\r\n").hasPrefix("HTTP/1.1 403"))
     }
 }
 

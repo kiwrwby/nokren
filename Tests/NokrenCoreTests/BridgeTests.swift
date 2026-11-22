@@ -63,7 +63,8 @@ final class BridgeTests {
                     "http://0x7f000001/", "http://0/", "http://[::1]/", "http://[::ffff:192.168.1.1]/", "http://[fe80::1]/",
                     "http://[fd00::1]/", "http://10.0.0.5/", "http://172.20.1.1/", "http://192.168.1.1/", "http://169.254.169.254/latest/",
                     "http://100.64.0.1/", "http://[::127.0.0.1]/", "http://[2002:c0a8:0101::1]/", "http://[2001:0:4136:e378::1]/",
-                    "http://[64:ff9b:1::a00:1]/", "http://[64:ff9b::c0a8:101]/", "http://router/", "http://printer.local/", "http://nas.lan/", "http://user:pass@example.com/",
+                    "http://[64:ff9b:1::a00:1]/", "http://[64:ff9b::c0a8:101]/", "http://[fec0::1]/", "http://[100::1]/",
+                    "http://[2001:db8::1]/", "http://[::ffff:0:a00:1]/", "http://router/", "http://printer.local/", "http://nas.lan/", "http://user:pass@example.com/",
                     "https://", "", String(repeating: "a", count: 9000)] {
             #expect((try? BridgeURLPolicy.webURL(bad)) == nil, "\(bad)")
         }

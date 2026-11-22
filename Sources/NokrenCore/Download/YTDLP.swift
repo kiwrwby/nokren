@@ -250,9 +250,10 @@ public struct Downloader: Sendable {
             let lease = try await EgressGuard.shared.lease()
             egress = lease
             try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
-            let profile = BrowserDownloadSandbox.profile(proxyPort: lease.port, writable: [staging, FileManager.default.temporaryDirectory])
-            arguments = ["-p", profile, ytdlp.path] + BrowserDownloadSandbox.restrict(arguments, proxy: lease.url)
-            environment = BrowserDownloadSandbox.environment(environment, denoDirectory: scratch.appending(path: "deno"))
+            let tools = [ytdlp, toolchain.ffmpeg, toolchain.jsRuntime?.url].compactMap { $0?.resolvingSymlinksInPath().deletingLastPathComponent() }
+            let profile = BrowserDownloadSandbox.profile(proxyPort: lease.port, writable: [staging, FileManager.default.temporaryDirectory], readable: tools)
+            arguments = ["-p", profile, ytdlp.path] + BrowserDownloadSandbox.restrict(arguments)
+            environment = BrowserDownloadSandbox.environment(environment, proxy: lease.url, denoDirectory: scratch.appending(path: "deno"))
             executable = BrowserDownloadSandbox.executable
         }
 
@@ -275,26 +276,26 @@ public struct Downloader: Sendable {
             if error is CancellationError { try? FileManager.default.removeItem(at: staging) }
             throw error
         }
+        let stderrTail = egress.map { BrowserDownloadSandbox.scrub(result.stderrTail, token: $0.token) } ?? result.stderrTail
         // A playlist where some items fail still exits non-zero; finished items are real results, deliver them.
         guard result.exitCode == 0 || !tracker.files.isEmpty else {
             // Keep partial files so a retry resumes; drop the folder if there is nothing to resume.
             if (try? FileManager.default.contentsOfDirectory(atPath: staging.path))?.isEmpty == true {
                 try? FileManager.default.removeItem(at: staging)
             }
-            let log = egress.map { BrowserDownloadSandbox.scrub(result.stderrTail, token: $0.token) } ?? result.stderrTail
-            throw DownloadError.failed(message: YTDLP.humanError(from: log, fromBrowser: request.fromBrowser), log: log)
+            throw DownloadError.failed(message: YTDLP.humanError(from: stderrTail, fromBrowser: request.fromBrowser), log: stderrTail)
         }
 
         let moved = try Self.publish(staging: staging, into: request.destination)
         // Map before deleting staging: realpath only resolves paths that still exist.
         let outputs = tracker.files.compactMap { Self.relativePath(of: $0, in: staging).flatMap { moved[$0] } }
         try? FileManager.default.removeItem(at: staging)
-        var notes = result.stderrTail
+        var notes = stderrTail
             .filter { $0.hasPrefix("WARNING:") }
             .suffix(3)
             .map { String($0.dropFirst("WARNING:".count)).trimmingCharacters(in: .whitespaces) }
         if result.exitCode != 0 {
-            notes.insert("Some items failed: \(YTDLP.humanError(from: result.stderrTail))", at: 0)
+            notes.insert("Some items failed: \(YTDLP.humanError(from: stderrTail, fromBrowser: request.fromBrowser))", at: 0)
         }
         let bytes = outputs.compactMap(OutputFile.size(of:)).reduce(0, +)
         return JobOutcome(outputs: outputs, outputBytes: outputs.isEmpty ? nil : bytes, notes: notes)
