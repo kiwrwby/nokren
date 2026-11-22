@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-label="Nokren mascot macOS icon, vector edition">
+  <title>Nokren: media mascot icon</title>
+  <!-- Native SVG: paths, fills, gradients, and filters; no embedded bitmap. -->
+  <defs>
+    <path id="tile" d="M302 8 C132 8 7 111 7 291 L7 741 C7 915 126 1016 307 1016 L728 1016 C897 1016 1011 915 1011 739 L1011 292 C1011 108 896 8 724 8 Z"/>
+    <clipPath id="tileClip"><use xlink:href="#tile"/></clipPath>
+    <linearGradient id="back" x1=".05" y1="0" x2=".95" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#8292a7"/><stop offset=".30" stop-color="#354858"/><stop offset=".75" stop-color="#182e3a"/><stop offset="1" stop-color="#137481"/>
+    </linearGradient>
+    <radialGradient id="cornerLight" cx="86%" cy="89%" r="61%">
+      <stop stop-color="#35adb7" stop-opacity=".66"/><stop offset=".55" stop-color="#267987" stop-opacity=".16"/><stop offset="1" stop-color="#123c4d" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="glassWave" x1=".28" y1="0" x2=".87" y2="1">
+      <stop stop-color="#dbe6f3" stop-opacity=".78"/><stop offset=".5" stop-color="#a9c0d7" stop-opacity=".42"/><stop offset="1" stop-color="#799eae" stop-opacity=".03"/>
+    </linearGradient>
+    <linearGradient id="fur" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#7e7e83"/><stop offset=".24" stop-color="#45464b"/><stop offset=".68" stop-color="#282c33"/><stop offset="1" stop-color="#131f27"/>
+    </linearGradient>
+    <linearGradient id="raisedEar" x1=".05" y1=".06" x2=".91" y2=".85">
+      <stop stop-color="#959399"/><stop offset=".16" stop-color="#50535b"/><stop offset=".57" stop-color="#2a3037"/><stop offset=".81" stop-color="#373e45"/><stop offset="1" stop-color="#1e3841"/>
+    </linearGradient>
+    <linearGradient id="rightEar" x1=".15" y1="0" x2="1" y2=".92">
+      <stop stop-color="#85868d"/><stop offset=".27" stop-color="#4b4f58"/><stop offset=".64" stop-color="#343d44"/><stop offset=".84" stop-color="#3f7681"/><stop offset="1" stop-color="#64d3d0"/>
+    </linearGradient>
+    <radialGradient id="turquoiseTip" cx=".65" cy=".7" r=".7">
+      <stop stop-color="#7ee3df"/><stop offset=".45" stop-color="#4db5b7"/><stop offset="1" stop-color="#367582" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="mask" cx=".45" cy=".27" r=".82">
+      <stop stop-color="#fff8f5"/><stop offset=".35" stop-color="#f3e9e7"/><stop offset=".71" stop-color="#dbcfcf"/><stop offset="1" stop-color="#aaabab"/>
+    </radialGradient>
+    <linearGradient id="maskRim" x1="0" y1="0" x2=".8" y2="1">
+      <stop stop-color="#fdf7f3"/><stop offset=".5" stop-color="#b6afad"/><stop offset="1" stop-color="#f5eae8"/>
+    </linearGradient>
+    <linearGradient id="eye" x1="0" y1="0" x2=".5" y2="1">
+      <stop stop-color="#070c12"/><stop offset=".58" stop-color="#101b22"/><stop offset="1" stop-color="#233d43"/>
+    </linearGradient>
+    <radialGradient id="eyeGlow"><stop stop-color="#a4faf1"/><stop offset=".44" stop-color="#77d7d7"/><stop offset=".77" stop-color="#55bfc5"/><stop offset="1" stop-color="#4cbac6" stop-opacity="0"/></radialGradient>
+    <linearGradient id="film" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#d9e1e5" stop-opacity=".98"/><stop offset=".3" stop-color="#95b4be" stop-opacity=".91"/><stop offset=".65" stop-color="#487c88" stop-opacity=".91"/><stop offset="1" stop-color="#1c6072" stop-opacity=".7"/>
+    </linearGradient>
+    <linearGradient id="filmDepth" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#eaf1f3" stop-opacity=".85"/><stop offset=".2" stop-color="#d0e1e7" stop-opacity=".25"/><stop offset="1" stop-color="#2f5d6d" stop-opacity=".4"/>
+    </linearGradient>
+    <filter id="shade" x="-30%" y="-30%" width="160%" height="165%"><feGaussianBlur in="SourceAlpha" stdDeviation="12"/><feOffset dy="13"/><feComponentTransfer><feFuncA type="linear" slope=".38"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="softShade" x="-25%" y="-25%" width="150%" height="155%"><feGaussianBlur in="SourceAlpha" stdDeviation="5"/><feOffset dy="4"/><feComponentTransfer><feFuncA type="linear" slope=".25"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="softGlow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="13"/></filter>
+    <clipPath id="leftEarClip"><path d="M290 548 C173 491 127 362 151 231 C177 101 264 53 382 47 C470 43 552 104 579 169 C603 232 570 260 543 237 C517 214 520 165 480 170 C436 175 424 228 435 291 C446 359 500 407 459 476 C428 530 355 565 290 548 Z"/></clipPath>
+    <clipPath id="rightEarClip"><path d="M577 358 C626 311 701 306 754 339 C840 391 880 513 888 647 C893 724 874 790 843 799 C811 815 791 786 773 739 C738 650 715 606 657 549 C613 507 566 430 577 358 Z"/></clipPath>
+    <path id="filmShape" d="M84 688 C97 753 218 812 399 855 C568 898 743 902 862 1016 L958 1016 C894 917 775 871 554 821 C333 771 156 730 98 652 C87 663 82 675 84 688 Z"/>
+    <clipPath id="filmClip"><use xlink:href="#filmShape"/></clipPath>
+  </defs>
+  <g clip-path="url(#tileClip)">
+    <rect width="1024" height="1024" fill="url(#back)"/>
+    <rect width="1024" height="1024" fill="url(#cornerLight)"/>
+    <path d="M442 1 H844 C953 18 1019 126 1019 275 V391 C973 244 881 197 762 168 C661 149 585 73 442 1 Z" fill="url(#glassWave)"/>
+    <path d="M10 373 Q29 116 264 27" fill="none" stroke="#e1edf5" stroke-opacity=".22" stroke-width="11"/>
+    <!-- The far segment of the analogue filmstrip wraps behind the character. -->
+    <path d="M234 616 C101 637 57 708 105 791 C141 849 225 873 306 889 L316 814 C185 788 124 738 133 699 C141 664 173 635 234 616 Z" fill="#95aebb" opacity=".77"/>
+    <path d="M233 619 C124 641 82 705 112 750" fill="none" stroke="#f4fdff" stroke-opacity=".52" stroke-width="9"/>
+    <!-- Outer fur silhouette -->
+    <path d="M276 383 C212 421 184 511 195 631 C173 674 189 722 220 744 L196 803 L268 774 C285 846 354 920 469 946 C629 969 726 861 732 723 C749 643 719 499 624 420 C531 339 373 335 276 383 Z" fill="url(#fur)" filter="url(#shade)"/>
+    <path d="M248 534 C209 591 211 645 226 676 C210 704 205 731 232 747 C265 744 276 702 275 659 Z" fill="#48494e" opacity=".75"/>
+    <!-- Signature tall hooked ear -->
+    <path d="M290 548 C173 491 127 362 151 231 C177 101 264 53 382 47 C470 43 552 104 579 169 C603 232 570 260 543 237 C517 214 520 165 480 170 C436 175 424 228 435 291 C446 359 500 407 459 476 C428 530 355 565 290 548 Z" fill="url(#raisedEar)" filter="url(#softShade)"/>
+    <g clip-path="url(#leftEarClip)">
+      <ellipse cx="570" cy="200" rx="115" ry="122" fill="url(#turquoiseTip)" opacity=".78"/>
+      <path d="M193 356 C181 198 257 85 384 63 C455 63 495 83 517 106" fill="none" stroke="#f1e9ec" stroke-opacity=".21" stroke-width="16"/>
+      <path d="M202 307 C228 178 286 110 367 84" fill="none" stroke="#cbcbd3" stroke-opacity=".10" stroke-width="31"/>
+    </g>
+    <!-- Signature drooping ear -->
+    <path d="M577 358 C626 311 701 306 754 339 C840 391 880 513 888 647 C893 724 874 790 843 799 C811 815 791 786 773 739 C738 650 715 606 657 549 C613 507 566 430 577 358 Z" fill="url(#rightEar)" filter="url(#softShade)"/>
+    <g clip-path="url(#rightEarClip)">
+      <ellipse cx="830" cy="779" rx="144" ry="187" fill="url(#turquoiseTip)" opacity=".94"/>
+      <path d="M630 340 C719 303 808 401 842 519" stroke="#f0e9ec" stroke-opacity=".19" stroke-width="17" fill="none"/>
+    </g>
+    <!-- Lower torso, largely hidden beneath the film -->
+    <path d="M308 738 C273 791 295 893 371 941 C429 978 579 987 656 928 C682 908 680 862 661 825 C616 777 555 745 490 726 Z" fill="url(#fur)"/>
+    <path d="M434 764 Q486 803 540 757 Q535 826 495 876 Q467 854 434 764 Z" fill="#b8b7b6" opacity=".52"/>
+    <!-- Ceramic face: clean, thick volume, subdued roughness -->
+    <path d="M420 332 C553 311 682 359 724 462 C769 567 746 682 647 740 C584 776 501 793 430 778 C311 761 238 704 220 621 C201 515 277 362 420 332 Z" fill="url(#mask)" stroke="#b5aaaa" stroke-width="3.2" filter="url(#softShade)"/>
+    <path d="M238 539 C260 422 345 358 431 346 C547 325 649 364 693 435" fill="none" stroke="#fffaf5" stroke-width="10" stroke-opacity=".35"/>
+    <path d="M227 611 C243 718 324 757 436 773 C521 791 603 773 667 724" fill="none" stroke="#9c9799" stroke-width="8" stroke-opacity=".16"/>
+    <!-- Insets, subtle bevel then dark recessed eye sockets -->
+    <path d="M294 503 C342 497 396 546 425 604 C460 681 454 735 418 736 C364 738 287 665 274 595 C261 540 270 510 294 503 Z" fill="url(#maskRim)" stroke="#aaa6a7" stroke-opacity=".37" stroke-width="3"/>
+    <path d="M299 511 C344 504 390 554 418 609 C451 681 445 726 415 727 C366 726 294 661 281 593 C271 546 274 517 299 511 Z" fill="url(#eye)"/>
+    <path d="M684 511 C637 504 591 551 564 610 C535 679 537 733 565 736 C616 743 694 673 712 594 C721 546 707 516 684 511 Z" fill="url(#maskRim)" stroke="#aaa6a7" stroke-opacity=".35" stroke-width="3"/>
+    <path d="M682 519 C636 510 599 556 570 614 C539 681 546 724 570 726 C620 725 689 662 705 592 C717 543 702 521 682 519 Z" fill="url(#eye)"/>
+    <!-- Glowing pupils: small, calm, distinct, never cartoon eyes -->
+    <ellipse cx="402" cy="644" rx="37" ry="64" fill="#3ee4d9" opacity=".23" filter="url(#softGlow)"/>
+    <ellipse cx="606" cy="640" rx="37" ry="62" fill="#3ee4d9" opacity=".23" filter="url(#softGlow)"/>
+    <ellipse cx="399" cy="637" rx="21" ry="47" transform="rotate(-12 399 637)" fill="#88e6de"/>
+    <ellipse cx="609" cy="638" rx="20" ry="47" transform="rotate(11 609 638)" fill="#88e6de"/>
+    <ellipse cx="392" cy="615" rx="8" ry="21" transform="rotate(-14 392 615)" fill="#c9fff2" opacity=".42"/>
+    <ellipse cx="602" cy="615" rx="8" ry="20" transform="rotate(12 602 615)" fill="#c9fff2" opacity=".37"/>
+    <!-- Very light stitch marks / ceramic patina, intentionally sparse -->
+    <g stroke="#a99c9d" stroke-opacity=".22" stroke-width="1.7" stroke-linecap="round" fill="none">
+      <path d="m382 393 8 9 m0 -9 -8 9 M464 362 l9 10 m1 -9 -11 9 M537 393 l8 9 m0 -8 -8 9 M595 431 l8 8 m0 -8 -8 8 M343 448 l8 9 m0 -8 -8 9 M480 425 l8 9 m0 -8 -8 9 M591 487 l8 8 m0 -8 -8 8 M306 668 l7 8 m0 -8 -7 8 M480 746 l8 8 m0 -8 -8 8 M571 756 l7 8 m0 -8 -7 8"/>
+    </g>
+    <!-- Film strip sweeps across the foreground as a real attached visual metaphor, not a pasted play badge -->
+    <use xlink:href="#filmShape" fill="url(#film)" filter="url(#softShade)"/>
+    <g clip-path="url(#filmClip)">
+      <path d="M80 681 C130 761 328 807 550 850 C766 892 884 962 972 1041" fill="none" stroke="#f4fcff" stroke-width="11" stroke-opacity=".66"/>
+      <path d="M96 733 C190 828 380 856 548 896 C758 941 828 982 928 1045" fill="none" stroke="#4d9ba9" stroke-width="40" stroke-opacity=".23"/>
+      <!-- top sprocket perforations, separate editable vector cuts -->
+      <g fill="#28424e" fill-opacity=".75">
+        <rect x="80" y="698" width="14" height="28" rx="4" transform="rotate(-18 80 698)"/>
+        <rect x="111" y="722" width="18" height="25" rx="4" transform="rotate(-33 111 722)"/>
+        <rect x="149" y="747" width="20" height="26" rx="4" transform="rotate(-29 149 747)"/>
+        <rect x="192" y="768" width="22" height="27" rx="4" transform="rotate(-22 192 768)"/>
+        <rect x="241" y="789" width="23" height="27" rx="4" transform="rotate(-18 241 789)"/>
+        <rect x="295" y="808" width="24" height="28" rx="4" transform="rotate(-14 295 808)"/>
+        <rect x="351" y="826" width="23" height="28" rx="4" transform="rotate(-11 351 826)"/>
+        <rect x="410" y="843" width="23" height="26" rx="4" transform="rotate(-9 410 843)"/>
+        <rect x="470" y="856" width="24" height="27" rx="4" transform="rotate(-7 470 856)"/>
+        <rect x="533" y="870" width="24" height="27" rx="4" transform="rotate(-4 533 870)"/>
+        <rect x="599" y="889" width="23" height="26" rx="4" transform="rotate(4 599 889)"/>
+        <rect x="661" y="909" width="23" height="26" rx="4" transform="rotate(13 661 909)"/>
+        <rect x="720" y="927" width="22" height="26" rx="4" transform="rotate(20 720 927)"/>
+      </g>
+      <g fill="#223d4a" fill-opacity=".50" stroke="#c2d9df" stroke-opacity=".26" stroke-width="2">
+        <rect x="92" y="759" width="65" height="99" rx="10" transform="rotate(-33 92 759)"/>
+        <rect x="191" y="824" width="161" height="100" rx="10" transform="rotate(13 191 824)"/>
+        <rect x="382" y="867" width="185" height="101" rx="10" transform="rotate(8 382 867)"/>
+        <rect x="589" y="895" width="168" height="99" rx="10" transform="rotate(18 589 895)"/>
+      </g>
+      <rect width="1024" height="1024" fill="url(#filmDepth)" opacity=".23"/>
+    </g>
+    <path d="M307 13 C142 13 13 114 13 292 L13 742 C13 910 132 1010 306 1010 L728 1010 C897 1010 1006 912 1006 738 L1006 292 C1006 113 891 13 724 13 Z" fill="none" stroke="#f0f8fa" stroke-opacity=".46" stroke-width="5"/>
+  </g>
+</svg>

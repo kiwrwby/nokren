@@ -58,3 +58,4 @@ targets:
         COMBINE_HIDPI_IMAGES: YES
         # Used only when the user picks "Multicolor"; otherwise macOS applies their own accent color.
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
