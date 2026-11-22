@@ -28,11 +28,13 @@ let package = Package(
                 .product(name: "WhisperKit", package: "argmax-oss-swift"),
             ]
         ),
-        .executableTarget(name: "nokren", dependencies: ["NokrenCore"]),
+        // Local MCP server (stdio) over NokrenCore, run by `nokren mcp serve`.
+        .target(name: "NokrenMCP", dependencies: ["NokrenCore", "NokrenBridge"]),
+        .executableTarget(name: "nokren", dependencies: ["NokrenCore", "NokrenMCP"]),
         // Browser extension protocol, socket and manifests. Foundation and Security only, so the
         // native host the browsers start stays small.
         .target(name: "NokrenBridge"),
         .executableTarget(name: "nokren-browser-host", dependencies: ["NokrenBridge"]),
-        .testTarget(name: "NokrenCoreTests", dependencies: ["NokrenCore", "NokrenBridge"]),
+        .testTarget(name: "NokrenCoreTests", dependencies: ["NokrenCore", "NokrenBridge", "NokrenMCP"]),
     ]
 )

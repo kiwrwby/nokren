@@ -1,0 +1,91 @@
+# MCP server
+
+`nokren mcp serve [--root DIR]...` runs a Model Context Protocol server on stdin/stdout for coding agents. It is the `nokren` CLI process: the same `JobSpec`s, `JobEngine`, `JobQueue`, document cache and link rules as the CLI and the app, no second implementation of any operation. Source: `Sources/NokrenMCP`.
+
+No network listener, no use of the browser bridge socket, no telemetry. The only network traffic is what a tool inherently needs: `nokren_download_media`, and a transcription model download the call explicitly allowed.
+
+## Protocol
+
+Hand-written JSON-RPC over newline-delimited stdio, no dependency. The official Swift SDK was not used: the server needs five methods, the 2026-07-28 revision changed the base protocol (stateless, per-request `_meta`, `server/discover`), and the installed clients still speak the older handshake, so the server has to serve both eras itself either way.
+
+| Era | Versions | How a client gets it |
+|---|---|---|
+| Modern | `2026-07-28` | Every request carries `_meta["io.modelcontextprotocol/protocolVersion"]` and `…/clientCapabilities`. Results carry `resultType: "complete"` and `_meta["io.modelcontextprotocol/serverInfo"]`. `server/discover` lists versions, capabilities and instructions. |
+| Legacy | `2025-11-25`, `2025-06-18`, `2025-03-26` | `initialize` (the client's version if listed, otherwise `2025-11-25`), then requests without `_meta` for the rest of the process. |
+
+Observed on 2026-11-23 with a logging stub: Claude Code 2.1.316 sends `server/discover` with `2026-07-28` first and falls back to `initialize` `2025-11-25` when that gets no answer; Codex CLI 0.166 sends only `initialize` `2025-06-18`; OpenCode 1.19.5 only `initialize` `2025-11-25`.
+
+- Methods: `server/discover` (modern), `initialize` (legacy), `ping`, `tools/list`, `tools/call`. Anything else is `-32601`. No resources, prompts, subscriptions, logging or tasks extension.
+- A modern request with an unknown version gets `-32022` with `data.supported` and `data.requested`. A request with neither `_meta` nor a prior `initialize` gets `-32602` naming the supported versions.
+- Errors: malformed JSON `-32700` (id null); a batch, a null id or a missing method `-32600`; an id still in use `-32600`; more than 32 open requests `-32603`; unknown tool `-32602`. Invalid tool arguments, refused paths and failed operations are tool results with `isError: true`, so the model can correct itself.
+- Requests run concurrently. `notifications/cancelled` cancels the request's task and no response is sent for it. A cancelled start call that hadn't returned its job id yet also cancels the job (nobody could ask for it).
+- stdout carries protocol messages only: the server writes to a private duplicate of fd 1 and points fd 1 at /dev/null, because libraries and child processes may print. stderr likewise goes to /dev/null unless `NOKREN_DEBUG=1`; the server's own lines (roots at start, the shutdown reason) go to a private duplicate. Tool arguments, URLs and file contents are never logged.
+- Lines over 4 MB are discarded without buffering and answered with `-32700`.
+
+## Tools
+
+| Tool | Does | Returns |
+|---|---|---|
+| `nokren_capabilities` | Roots, installed yt-dlp/ffmpeg/JS runtime/sandbox, downloaded models, writable image formats, limits | immediately |
+| `nokren_clean_link` | `LinkCleaner` on 1–100 links, optional host exceptions and extra parameters | immediately |
+| `nokren_download_media` | `JobSpec.download`, confined like browser links | job |
+| `nokren_convert_image` | `JobSpec.convertImage` | job |
+| `nokren_convert_media` | `JobSpec.convertMedia`, `target` audio or video | job |
+| `nokren_transcribe` | `JobSpec.transcribe`; a missing model only with `allow_model_download` | job |
+| `nokren_convert_document` | `JobSpec.convertDocument`, preset fast/balanced/agent | job |
+| `nokren_document_sections` | Agent package from the cache (built on first use): pages, warnings, tokens, chunks and sections, 200 chunks per page | ready, or `status: preparing` |
+| `nokren_document_read` | `DocumentReader` on a chunk, section or page range, up to 20,000 estimated tokens | Markdown, or `preparing` |
+| `nokren_job_status` | One job, or the latest 50 | immediately or after `wait_seconds` |
+| `nokren_cancel_job` | `JobQueue.cancel` | immediately |
+
+Each tool's `inputSchema` has `additionalProperties: false`, and the server checks arguments against it (types, enums, ranges, lengths, required keys) before anything runs. Results are `structuredContent` plus the same JSON as text; `nokren_document_read` returns a JSON header and the Markdown as two text blocks instead, so the Markdown isn't sent twice. Annotations mark the read-only tools and the one open-world tool (download); clients may use them for approval prompts and must not trust them.
+
+Not exposed: `doc cache clear`, `tools install`, `--copy` (clipboard), PDF passwords (a password would sit in the client's transcript and logs; the error tells the user to run `nokren doc … --password` themselves), articles and PDF links from the browser.
+
+## Access policy
+
+The process that launches the server chooses the roots; the requests that follow are not trusted, because a model that read a hostile page or document sends them.
+
+- Roots: each `--root DIR`, or the folder the server was started in. `/` is never a root. The home folder is a root only when named with `--root`; started there without `--root`, the server refuses to run. Roots inside protected locations are refused.
+- Every path argument is resolved with realpath(3) and must be inside a root. Relative paths are relative to the first root; `~` is the home folder. A symlink inside a root that points outside is refused, and so is `..` leading out.
+- Protected inside any root: `~/Library` except `~/Library/Mobile Documents` (iCloud Drive), every top-level hidden folder in the home folder (`~/.ssh`, `~/.aws`, `~/.config`, …), `/System`, `/usr`, `/bin`, `/sbin`, `/dev`, `/private/etc`, `/private/var/db`, `/Library/Keychains`. Keychains, browser profiles and cookies all live in these.
+- Sources must be regular files: at most 1 GB for images, 2 GB for PDFs; media is unbounded. Image and PDF tools also check the file type.
+- Output folders must be inside a root. A missing folder is created one component at a time below the nearest existing ancestor, which must itself be inside a root; `.` and `..` are refused in the missing part, and each created component is checked to be a real folder, not a link. Default: next to the source; downloads default to the first root.
+- Nothing is overwritten or deleted: engines publish with exclusive rename and pick `name 2.ext` on a collision; cancelling removes only the job's own partial output. There is no delete or overwrite tool, so no operation needs a destructive-action approval beyond the client's own tool prompt.
+- Download URLs must pass `BridgeURLPolicy.webURL` (public http(s), no user info, no local names or private literals) and run with `fromBrowser: true`: site extractors only, every connection through `EgressGuard` (public addresses only), the process tree under `sandbox-exec`. See browser-extension.md, Download boundary.
+- Remaining gap: a path is checked, then used. A process that can already write inside a root could swap a checked folder for a symlink in between. Such a process has the user's rights already.
+
+## Jobs
+
+- Start tools enqueue a `JobSpec` on the server's own `JobQueue` (network lane 3, local lane half the cores; transcriptions one at a time inside `WhisperKitStore`) and wait up to `wait_seconds` (default 10, at most 30) for it to finish. They return the job's status: `queued`, `running` with progress, `succeeded` with output paths and notes, `failed` with the error and the last 20 log lines, or `cancelled`. Outputs are reported only from the engine's `JobOutcome`, after the files are published.
+- `nokren_job_status` with `wait_seconds` returns as soon as the job finishes: waiters sleep and are woken by `JobQueue.onFinish` or the cancel call, so nothing polls.
+- Limits: 16 queued or running jobs; the 100 most recent finished jobs are kept, older ones dropped from the list (their files stay).
+- Job ids are UUIDs, valid only in this server process. Nothing about jobs is persisted (not in the app's history either). A client that restarts the server gets "No job …" for old ids and is told to check the output folder.
+- Document tools don't use jobs. The agent package is built by a task shared per PDF path (at most 4 at once); a call that stops waiting leaves it running and the next call picks it up or finds the package in the cache.
+- Client termination: when stdin closes, or on SIGINT/SIGTERM, the server cancels every open request, every job and every package build, waits for their processes to exit (ProcessRunner: SIGINT, then SIGKILL of the tree after 5 s), and exits 0; after 15 s it exits 1 regardless. Unfinished jobs are lost and leave no partial files; finished outputs stay. A SIGKILL can't be handled: running ffmpeg/yt-dlp children may then outlive the server and leave a hidden `.nokren-*` temp file.
+- Idle: one thread blocked in read(2) on stdin; no timers.
+
+## Clients
+
+None of these is configured automatically. Each command below changes the client's own configuration and is the user's to run.
+
+```sh
+# Claude Code: this project only (.mcp.json), or --scope user for all projects
+claude mcp add --scope project nokren -- nokren mcp serve --root "$PWD"
+
+# Codex CLI (~/.codex/config.toml)
+codex mcp add nokren -- nokren mcp serve --root "$PWD"
+```
+
+OpenCode, in `opencode.json`:
+
+```json
+{ "mcp": { "nokren": { "type": "local", "command": ["nokren", "mcp", "serve", "--root", "/path/to/project"] } } }
+```
+
+Pass `--root` explicitly: the folder a client starts servers in is the client's choice. Tool calls take time (a transcription can take minutes), but every call returns within 30 s plus the work of one request, so default client timeouts (Codex: 60 s) are enough.
+
+## Tests
+
+- `MCPTests.swift`: protocol eras, version errors, malformed input, cancellation without a response; the access policy (links out of a root, `..`, protected folders under a home root, folder creation); jobs with a gated runner (wake on completion, cancel, a cancelled start call, the job limit, argument validation, model download consent, PDF sections and reads).
+- `scripts/mcp-e2e/run.mjs`: an independent client (no SDK) against the real binary in a temporary root: both eras, every tool on real files with outputs checked by sips/ffprobe, collisions, missing input, bad URL, paths outside the root, concurrent jobs, cancelling a long conversion, the client closing stdin mid-job, SIGTERM mid-job, the CLI's own SIGTERM handling; `--network` adds a YouTube download.

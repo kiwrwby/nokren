@@ -32,8 +32,9 @@ public struct DownloadRequest: Codable, Sendable, Hashable {
     public var url: URL
     public var destination: URL
     public var options: DownloadOptions
-    /// Sent by the browser extension: the URL comes from a web page, so the run is confined
-    /// (`BrowserDownloadSandbox`). Kept in history so a retry is confined the same way.
+    /// Sent by the browser extension or an MCP client: the URL comes from a web page or a model, so the
+    /// run is confined (`BrowserDownloadSandbox`). Kept in history so a retry is confined the same way.
+    /// The name predates MCP; it is a stored Codable key.
     public var fromBrowser: Bool
 
     public init(url: URL, destination: URL, options: DownloadOptions = DownloadOptions(), fromBrowser: Bool = false) {

@@ -5,7 +5,8 @@
 | Target | What it is |
 |---|---|
 | `NokrenCore` (SwiftPM library) | Operations, backends, job queue, settings, history. No UI. |
-| `nokren` (SwiftPM executable) | CLI over `JobEngine`. |
+| `nokren` (SwiftPM executable) | CLI over `JobEngine`; `nokren mcp serve` runs the MCP server. |
+| `NokrenMCP` (SwiftPM library) | MCP server: stdio JSON-RPC, tools over `JobQueue`, access policy. See mcp.md. |
 | `Nokren` (Xcode app, generated from `project.yml` by XcodeGen) | SwiftUI shell over `NokrenCore`. |
 | `NokrenBridge` (SwiftPM library) | Browser extension protocol, URL policy, Unix socket server, host manifests. Foundation and Security only. See browser-extension.md. |
 | `nokren-browser-host` (SwiftPM executable; XcodeGen tool `NokrenBrowserHost`, embedded in `Contents/Helpers`) | Native messaging host: relays browser ⇄ app socket. |

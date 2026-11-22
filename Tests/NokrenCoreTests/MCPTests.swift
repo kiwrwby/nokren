@@ -1,0 +1,394 @@
+import Foundation
+import NokrenCore
+@testable import NokrenMCP
+import Synchronization
+import Testing
+
+/// Messages the server sent, in order, with a way to wait for the next one.
+final class MCPOutbox: Sendable {
+    private let lines = Mutex<[JSONValue]>([])
+
+    func append(_ data: Data) {
+        let value = (try? JSONDecoder().decode(JSONValue.self, from: data)) ?? .null
+        lines.withLock { $0.append(value) }
+    }
+
+    var all: [JSONValue] { lines.withLock { $0 } }
+
+    func response(_ id: JSONValue, timeout: Duration = .seconds(5)) async -> JSONValue? {
+        let deadline = ContinuousClock.now + timeout
+        while ContinuousClock.now < deadline {
+            if let found = all.first(where: { $0["id"] == id }) { return found }
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+        return nil
+    }
+}
+
+/// A tool that waits until cancelled, and one that echoes.
+struct MCPFakeTools: MCPToolHandler {
+    var instructions: String { "test" }
+    var tools: [MCPTool] {
+        [MCPTool(name: "echo", title: "Echo", description: "", inputSchema: ["type": "object"], annotations: [:])]
+    }
+
+    func call(_ name: String, arguments: [String: JSONValue]) async -> MCPToolResult? {
+        switch name {
+        case "echo": return .structured(.object(arguments))
+        case "hang":
+            try? await Task.sleep(for: .seconds(30))
+            return .structured("late")
+        default: return nil
+        }
+    }
+}
+
+private let modernMeta: JSONValue = [
+    "io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientCapabilities": [:],
+]
+
+private func request(_ id: JSONValue, _ method: String, _ params: [String: JSONValue] = [:], modern: Bool = true) -> Data {
+    var params = params
+    if modern { params["_meta"] = modernMeta }
+    return JSONValue.object(["jsonrpc": "2.0", "id": id, "method": .string(method), "params": .object(params)]).line()
+}
+
+struct MCPProtocolTests {
+    let outbox = MCPOutbox()
+    let server: MCPServer
+
+    init() {
+        let outbox = outbox
+        server = MCPServer(handler: MCPFakeTools()) { outbox.append($0) }
+    }
+
+    @Test func modernDiscoverNamesVersionsAndServer() async throws {
+        await server.receive(request("d", "server/discover"))
+        let result = try #require(await outbox.response("d")?["result"])
+        #expect(result["resultType"] == "complete")
+        #expect(result["supportedVersions"] == ["2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26"])
+        #expect(result["_meta"]?["io.modelcontextprotocol/serverInfo"]?["name"] == "nokren")
+        #expect(result["capabilities"]?["tools"] != nil)
+    }
+
+    @Test func unsupportedVersionListsSupportedOnes() async throws {
+        let meta: JSONValue = ["io.modelcontextprotocol/protocolVersion": "1900-01-01", "io.modelcontextprotocol/clientCapabilities": [:]]
+        await server.receive(JSONValue.object(["jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": ["_meta": meta]]).line())
+        let error = try #require(await outbox.response(1)?["error"])
+        #expect(error["code"] == .int(-32022))
+        #expect(error["data"]?["requested"] == "1900-01-01")
+    }
+
+    @Test func requestsWithoutMetadataOrHandshakeAreRejected() async throws {
+        await server.receive(request(1, "tools/list", modern: false))
+        #expect(await outbox.response(1)?["error"]?["code"] == .int(-32602))
+        // Capabilities are required with a modern version.
+        await server.receive(JSONValue.object(["jsonrpc": "2.0", "id": 2, "method": "tools/list",
+                                               "params": ["_meta": ["io.modelcontextprotocol/protocolVersion": "2026-07-28"]]]).line())
+        #expect(await outbox.response(2)?["error"]?["code"] == .int(-32602))
+    }
+
+    @Test func legacyHandshakeServesWithoutMetadata() async throws {
+        await server.receive(request(0, "initialize", ["protocolVersion": "2025-06-18", "capabilities": [:]], modern: false))
+        #expect(await outbox.response(0)?["result"]?["protocolVersion"] == "2025-06-18")
+        await server.receive(JSONValue.object(["jsonrpc": "2.0", "method": "notifications/initialized"]).line())
+        await server.receive(request(1, "tools/list", modern: false))
+        let result = try #require(await outbox.response(1)?["result"])
+        #expect(result["tools"] != nil)
+        #expect(result["resultType"] == nil)
+    }
+
+    @Test func unknownLegacyVersionGetsTheNewestLegacyOne() async throws {
+        await server.receive(request(0, "initialize", ["protocolVersion": "2024-11-05"], modern: false))
+        #expect(await outbox.response(0)?["result"]?["protocolVersion"] == "2025-11-25")
+    }
+
+    @Test func malformedInputGetsJSONRPCErrors() async throws {
+        await server.receive(Data("not json".utf8))
+        await server.receive(Data("[1,2]".utf8))
+        await server.receive(request(.null, "ping"))
+        try await Task.sleep(for: .milliseconds(50))
+        let codes = outbox.all.compactMap { $0["error"]?["code"] }
+        #expect(codes == [.int(-32700), .int(-32600), .int(-32600)])
+        #expect(outbox.all.allSatisfy { $0["id"] == .null })
+    }
+
+    @Test func unknownToolAndMethodAreProtocolErrors() async throws {
+        await server.receive(request(1, "tools/call", ["name": "nope"]))
+        await server.receive(request(2, "resources/list"))
+        #expect(await outbox.response(1)?["error"]?["code"] == .int(-32602))
+        #expect(await outbox.response(2)?["error"]?["code"] == .int(-32601))
+    }
+
+    @Test func cancelledRequestGetsNoResponseAndOthersContinue() async throws {
+        await server.receive(request("slow", "tools/call", ["name": "hang"]))
+        await server.receive(request("slow", "ping"))
+        #expect(await outbox.response("slow")?["error"]?["code"] == .int(-32600), "a second request may not reuse an open id")
+        await server.receive(JSONValue.object(["jsonrpc": "2.0", "method": "notifications/cancelled", "params": ["requestId": "slow"]]).line())
+        await server.receive(request("next", "tools/call", ["name": "echo", "arguments": ["a": 1]]))
+        #expect(await outbox.response("next")?["result"]?["structuredContent"] == ["a": 1])
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(outbox.all.filter { $0["id"] == "slow" }.count == 1)
+        #expect(await server.hasRequestsInFlight == false)
+    }
+}
+
+/// A scratch tree: root/, outside/, a fake home with protected folders.
+struct MCPTree {
+    let base: URL
+    var root: String { base.appending(path: "root").path }
+    var outside: String { base.appending(path: "outside").path }
+    var home: String { base.appending(path: "home").path }
+
+    init() throws {
+        base = URL(filePath: AccessPolicy.realPath(FileManager.default.temporaryDirectory.path)!)
+            .appending(path: "nokren-mcp-\(UUID().uuidString)", directoryHint: .isDirectory)
+        let fm = FileManager.default
+        for folder in ["root/sub", "outside", "home/.ssh", "home/Library/Mail", "home/Library/Mobile Documents/x", "home/Documents"] {
+            try fm.createDirectory(at: base.appending(path: folder), withIntermediateDirectories: true)
+        }
+        for file in ["root/a.txt", "root/sub/b.txt", "outside/secret.txt", "home/.ssh/id", "home/Library/Mail/m", "home/Library/Mobile Documents/x/doc.pdf", "home/Documents/d.txt"] {
+            try Data("x".utf8).write(to: base.appending(path: file))
+        }
+        try fm.createSymbolicLink(atPath: root + "/escape", withDestinationPath: outside)
+        try fm.createSymbolicLink(atPath: root + "/escape.txt", withDestinationPath: outside + "/secret.txt")
+        try fm.createSymbolicLink(atPath: root + "/inner.txt", withDestinationPath: root + "/sub/b.txt")
+    }
+
+    func remove() { try? FileManager.default.removeItem(at: base) }
+}
+
+struct AccessPolicyTests {
+    @Test func broadRootsAreRefused() throws {
+        let tree = try MCPTree()
+        defer { tree.remove() }
+        #expect(throws: AccessError.self) { try AccessPolicy(roots: ["/"], home: tree.home) }
+        #expect(throws: AccessError.self) { try AccessPolicy.forLaunch(roots: [], currentDirectory: tree.home, home: tree.home) }
+        #expect(throws: AccessError.self) { try AccessPolicy.forLaunch(roots: [], currentDirectory: "/", home: tree.home) }
+        #expect(throws: AccessError.self) { try AccessPolicy(roots: [tree.home + "/.ssh"], home: tree.home) }
+        #expect(throws: AccessError.self) { try AccessPolicy(roots: [tree.home + "/Library"], home: tree.home) }
+        #expect(throws: AccessError.self) { try AccessPolicy(roots: [tree.base.appending(path: "missing").path], home: tree.home) }
+        #expect(try AccessPolicy.forLaunch(roots: [], currentDirectory: tree.root, home: tree.home).roots == [tree.root])
+    }
+
+    @Test func sourcesStayInsideRootsThroughLinksAndDots() throws {
+        let tree = try MCPTree()
+        defer { tree.remove() }
+        let policy = try AccessPolicy(roots: [tree.root], home: tree.home)
+        #expect(try policy.source("a.txt", maxBytes: 10).path == tree.root + "/a.txt")
+        #expect(try policy.source("inner.txt", maxBytes: 10).path == tree.root + "/sub/b.txt")
+        #expect(try policy.source("sub/../a.txt", maxBytes: 10).path == tree.root + "/a.txt")
+        for escape in ["escape.txt", "escape/secret.txt", "../outside/secret.txt", tree.outside + "/secret.txt", "/etc/hosts"] {
+            #expect(throws: AccessError.self, "\(escape)") { try policy.source(escape, maxBytes: 10) }
+        }
+        #expect(throws: AccessError.self) { try policy.source("sub", maxBytes: 10) }
+        #expect(throws: AccessError.self) { try policy.source("missing.txt", maxBytes: 10) }
+        #expect(throws: AccessError.self) { try policy.source("a.txt", maxBytes: 0) }
+        #expect(throws: AccessError.self) { try policy.source("a\0.txt", maxBytes: 10) }
+    }
+
+    @Test func protectedLocationsStayClosedEvenUnderAHomeRoot() throws {
+        let tree = try MCPTree()
+        defer { tree.remove() }
+        let policy = try AccessPolicy(roots: [tree.home], home: tree.home)
+        #expect(throws: AccessError.self) { try policy.source(".ssh/id", maxBytes: 10) }
+        #expect(throws: AccessError.self) { try policy.source("Library/Mail/m", maxBytes: 10) }
+        #expect(throws: AccessError.self) { try policy.outputDirectory(".ssh/new", fallback: URL(filePath: tree.home)) }
+        #expect(try policy.source("Library/Mobile Documents/x/doc.pdf", maxBytes: 10).lastPathComponent == "doc.pdf")
+        #expect(try policy.source("~/Documents/d.txt", maxBytes: 10).lastPathComponent == "d.txt")
+    }
+
+    @Test func outputFoldersAreCreatedOnlyInsideRoots() throws {
+        let tree = try MCPTree()
+        defer { tree.remove() }
+        let policy = try AccessPolicy(roots: [tree.root], home: tree.home)
+        let fallback = URL(filePath: tree.root)
+        #expect(try policy.outputDirectory(nil, fallback: fallback) == fallback)
+        #expect(try policy.outputDirectory("out/deep", fallback: fallback).path == tree.root + "/out/deep")
+        #expect(FileManager.default.fileExists(atPath: tree.root + "/out/deep"))
+        #expect(throws: AccessError.self) { try policy.outputDirectory("escape/new", fallback: fallback) }
+        #expect(!FileManager.default.fileExists(atPath: tree.outside + "/new"))
+        #expect(throws: AccessError.self) { try policy.outputDirectory("new/../../outside/x", fallback: fallback) }
+        #expect(throws: AccessError.self) { try policy.outputDirectory(tree.outside + "/made", fallback: fallback) }
+        #expect(throws: AccessError.self) { try policy.outputDirectory("a.txt", fallback: fallback) }
+        #expect(!FileManager.default.fileExists(atPath: tree.outside + "/made"))
+    }
+}
+
+/// Jobs block until released, so tests control timing.
+final class MCPGate: Sendable {
+    private let state = Mutex<(open: Set<String>, waiting: [String: CheckedContinuation<Void, Never>], cancelled: Set<String>)>(([], [:], []))
+
+    var runner: JobRunner {
+        { [self] spec, progress in
+            guard case .convertImage(let request) = spec else { throw CancellationError() }
+            let name = request.source.lastPathComponent
+            progress(JobProgress(fraction: 0.5, phase: "Converting"))
+            await withTaskCancellationHandler {
+                await withCheckedContinuation { continuation in
+                    let resumeNow = state.withLock { state -> Bool in
+                        if state.open.contains(name) { return true }
+                        state.waiting[name] = continuation
+                        return false
+                    }
+                    if resumeNow { continuation.resume() }
+                }
+            } onCancel: { [self] in
+                state.withLock { $0.cancelled.insert(name) }
+                open(name)
+            }
+            try Task.checkCancellation()
+            return JobOutcome(outputs: [request.destinationDirectory.appending(path: name + ".webp")])
+        }
+    }
+
+    func open(_ name: String) {
+        let continuation = state.withLock { state in
+            state.open.insert(name)
+            return state.waiting.removeValue(forKey: name)
+        }
+        continuation?.resume()
+    }
+
+    func wasCancelled(_ name: String) -> Bool { state.withLock { $0.cancelled.contains(name) } }
+}
+
+@MainActor
+struct NokrenToolsTests {
+    let tree: MCPTree
+    let gate = MCPGate()
+    let tools: NokrenTools
+
+    init() throws {
+        tree = try MCPTree()
+        for name in ["one.png", "two.png", "three.png"] {
+            try Data("x".utf8).write(to: URL(filePath: tree.root + "/" + name))
+        }
+        tools = NokrenTools(policy: try AccessPolicy(roots: [tree.root], home: tree.home),
+                            documentCache: tree.base.appending(path: "cache", directoryHint: .isDirectory), runner: gate.runner)
+    }
+
+    func call(_ name: String, _ arguments: [String: JSONValue]) async -> MCPToolResult {
+        await tools.call(name, arguments: arguments)!
+    }
+
+    func text(_ result: MCPToolResult) -> String { result.content.first?["text"]?.stringValue ?? "" }
+
+    @Test func finishedWithinTheWaitReturnsOutputs() async throws {
+        gate.open("one.png")
+        let result = await call("nokren_convert_image", ["path": "one.png", "output_dir": "out"])
+        #expect(!result.isError, "\(text(result))")
+        #expect(result.structuredContent?["state"] == "succeeded")
+        #expect(result.structuredContent?["outputs"] == [.string(tree.root + "/out/one.png.webp")])
+        tree.remove()
+    }
+
+    @Test func longJobsReturnAnIdAndStatusWakesOnCompletion() async throws {
+        let started = await call("nokren_convert_image", ["path": "two.png", "wait_seconds": 0])
+        let id = try #require(started.structuredContent?["job_id"]?.stringValue)
+        #expect(started.structuredContent?["state"] != "succeeded")
+        Task { try? await Task.sleep(for: .milliseconds(200)); gate.open("two.png") }
+        let clock = ContinuousClock()
+        let begin = clock.now
+        let finished = await call("nokren_job_status", ["job_id": .string(id), "wait_seconds": 20])
+        #expect(finished.structuredContent?["state"] == "succeeded")
+        #expect(clock.now - begin < .seconds(5), "the wait ends when the job does, not at the timeout")
+        let listing = await call("nokren_job_status", [:])
+        #expect(listing.structuredContent?["jobs"] != nil)
+        tree.remove()
+    }
+
+    @Test func cancellingAJobStopsItsWork() async throws {
+        let started = await call("nokren_convert_image", ["path": "three.png", "wait_seconds": 0])
+        let id = try #require(started.structuredContent?["job_id"]?.stringValue)
+        try await Task.sleep(for: .milliseconds(50))
+        let cancelled = await call("nokren_cancel_job", ["job_id": .string(id)])
+        #expect(cancelled.structuredContent?["state"] == "cancelled")
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(gate.wasCancelled("three.png"))
+        let unknown = await call("nokren_job_status", ["job_id": "00000000-0000-0000-0000-000000000000"])
+        #expect(unknown.isError && text(unknown).contains("No job"))
+        tree.remove()
+    }
+
+    @Test func aStartCallCancelledBeforeAnsweringCancelsItsJob() async throws {
+        let request = Task { await call("nokren_convert_image", ["path": "one.png", "wait_seconds": 20]) }
+        try await Task.sleep(for: .milliseconds(100))
+        request.cancel()
+        _ = await request.value
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(gate.wasCancelled("one.png"))
+        #expect(tools.queue.jobs.allSatisfy { $0.state == .cancelled })
+        tree.remove()
+    }
+
+    @Test func activeJobsAreBounded() async throws {
+        for _ in 0..<NokrenTools.maxActiveJobs {
+            let result = await call("nokren_convert_image", ["path": "two.png", "wait_seconds": 0])
+            #expect(!result.isError)
+        }
+        let refused = await call("nokren_convert_image", ["path": "two.png", "wait_seconds": 0])
+        #expect(refused.isError && text(refused).contains("already queued or running"))
+        await tools.shutdown()
+        tree.remove()
+    }
+
+    @Test func argumentsAreValidated() async throws {
+        let cases: [(String, [String: JSONValue], String)] = [
+            ("nokren_convert_image", [:], "Missing required argument path"),
+            ("nokren_convert_image", ["path": "one.png", "colour": "red"], "Unknown argument colour"),
+            ("nokren_convert_image", ["path": "one.png", "format": "bmp"], "format must be one of"),
+            ("nokren_convert_image", ["path": "one.png", "quality": 101], "quality must be at most 100"),
+            ("nokren_convert_image", ["path": 5], "path must be a string"),
+            ("nokren_convert_image", ["path": "../outside/secret.txt"], "outside the folders"),
+            ("nokren_convert_image", ["path": "missing.png"], "doesn't exist"),
+            ("nokren_convert_media", ["path": "one.png", "target": "audio", "format": "mp4"], "Audio format must be"),
+            ("nokren_download_media", ["url": "http://127.0.0.1:8080/x"], "Only public http(s) links"),
+            ("nokren_download_media", ["url": "file:///etc/passwd"], "Only public http(s) links"),
+            ("nokren_download_media", ["url": "https://example.com/v", "output_dir": "../outside"], "outside the folders"),
+            ("nokren_clean_link", ["urls": []], "Pass 1 to 100 links"),
+            ("nokren_document_read", ["path": "one.png", "chunk": "c0001"], "isn't a PDF"),
+        ]
+        for (tool, arguments, expected) in cases {
+            let result = await call(tool, arguments)
+            #expect(result.isError, "\(tool) \(arguments)")
+            #expect(text(result).contains(expected), "\(tool): \(text(result))")
+        }
+        #expect(tools.queue.jobs.isEmpty, "nothing starts on invalid input")
+        tree.remove()
+    }
+
+    @Test func missingModelNeedsExplicitDownloadConsent() async throws {
+        guard let missing = NokrenTools.modelAliases.first(where: { !TranscriptionModel.isDownloaded($0.value) })?.key else { return }
+        try Data("x".utf8).write(to: URL(filePath: tree.root + "/talk.m4a"))
+        let result = await call("nokren_transcribe", ["path": "talk.m4a", "model": .string(missing)])
+        #expect(result.isError && text(result).contains("allow_model_download"))
+        #expect(tools.queue.jobs.isEmpty)
+        tree.remove()
+    }
+
+    @Test func documentSectionsAndReadsCiteRealPages() async throws {
+        let pdf = URL(filePath: tree.root + "/manual.pdf")
+        let text = NSMutableAttributedString()
+        text.append(DocumentFixtures.heading("Installation"))
+        text.append(DocumentFixtures.paragraph(DocumentFixtures.lorem(400, seed: 1)))
+        text.append(DocumentFixtures.heading("Usage"))
+        text.append(DocumentFixtures.paragraph(DocumentFixtures.lorem(200, seed: 2)))
+        text.append(DocumentFixtures.heading("Termination"))
+        text.append(DocumentFixtures.paragraph("This licence ends automatically if you break its terms."))
+        DocumentFixtures.textPDF(text, to: pdf)
+
+        let sections = await call("nokren_document_sections", ["path": "manual.pdf", "wait_seconds": 30])
+        #expect(sections.structuredContent?["status"] == "ready", "\(self.text(sections))")
+        guard case .array(let listed) = sections.structuredContent?["sections"] else { Issue.record("no sections"); return }
+        let termination = try #require(listed.first { $0["title"] == "Termination" }?["id"]?.stringValue)
+        let read = await call("nokren_document_read", ["path": "manual.pdf", "section": .string(termination)])
+        #expect(!read.isError)
+        let markdown = read.content.last?["text"]?.stringValue ?? ""
+        #expect(markdown.hasPrefix("<!-- page "))
+        #expect(markdown.contains("ends automatically"))
+        let missing = await call("nokren_document_read", ["path": "manual.pdf", "section": "s9999"])
+        #expect(missing.isError && self.text(missing).contains("nokren_document_sections"))
+        tree.remove()
+    }
+}
