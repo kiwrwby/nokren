@@ -92,7 +92,21 @@ func describe(_ progress: JobProgress) -> String {
     return parts.joined(separator: "  ")
 }
 
+/// Runs the jobs; exits with 128 + signal when SIGINT or SIGTERM cancelled them, after their child
+/// processes have stopped and their partial outputs are gone.
 func run(_ specs: [JobSpec], concurrency: Int) async -> Bool {
+    let interrupted = Mutex<Int32?>(nil)
+    let jobs = Task { await runJobs(specs, concurrency: concurrency) }
+    TerminationSignals.handle { number in
+        interrupted.withLock { $0 = $0 ?? number }
+        jobs.cancel()
+    }
+    let ok = await jobs.value
+    if let number = interrupted.withLock({ $0 }) { exit(128 + number) }
+    return ok
+}
+
+func runJobs(_ specs: [JobSpec], concurrency: Int) async -> Bool {
     let engine = JobEngine()
     let interactive = isatty(STDERR_FILENO) == 1
     return await withTaskGroup(of: Bool.self) { group in
@@ -111,6 +125,9 @@ func run(_ specs: [JobSpec], concurrency: Int) async -> Bool {
                         log("\(name): \(ByteCountFormatter.string(fromByteCount: input, countStyle: .file)) → \(ByteCountFormatter.string(fromByteCount: output, countStyle: .file))")
                     }
                     return true
+                } catch is CancellationError {
+                    log("error: \(name): cancelled")
+                    return false
                 } catch {
                     log("error: \(name): \(error.localizedDescription)")
                     return false
