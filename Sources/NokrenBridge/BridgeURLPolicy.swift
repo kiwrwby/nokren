@@ -153,6 +153,13 @@ public enum BridgeURLPolicy {
         if mapped || compatible || nat64 {
             return isNonPublic(v4: bytes[12..<16].reduce(UInt32(0)) { $0 << 8 | UInt32($1) })
         }
+        if bytes[0] == 0xFE && bytes[1] & 0xC0 == 0xC0 { return true }                      // site-local fec0::/10
+        if bytes[0..<8] == [0x01, 0x00, 0, 0, 0, 0, 0, 0] { return true }                  // discard 100::/64
+        if bytes[0..<4] == [0x20, 0x01, 0x0D, 0xB8] { return true }                         // documentation 2001:db8::/32
+        // SIIT (::ffff:0:a.b.c.d) carries an IPv4 address too.
+        if bytes[0..<8].allSatisfy({ $0 == 0 }) && bytes[8] == 0xFF && bytes[9] == 0xFF && bytes[10] == 0 && bytes[11] == 0 {
+            return isNonPublic(v4: bytes[12..<16].reduce(UInt32(0)) { $0 << 8 | UInt32($1) })
+        }
         if bytes[0] == 0x20 && bytes[1] == 0x02 {
             return isNonPublic(v4: bytes[2..<6].reduce(UInt32(0)) { $0 << 8 | UInt32($1) })
         }

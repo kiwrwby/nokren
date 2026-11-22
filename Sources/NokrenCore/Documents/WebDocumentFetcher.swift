@@ -91,6 +91,9 @@ public struct WebDocumentFetcher: Sendable {
         } catch is CancellationError {
             throw CancellationError()
         } catch {
+            if egressGuard.refusedDestination(for: lease) {
+                throw WebDocumentError.refused("The PDF link leads to this Mac or the local network.")
+            }
             throw WebDocumentError.network(error.localizedDescription)
         }
         guard let http = response as? HTTPURLResponse else { throw WebDocumentError.notPDF }
