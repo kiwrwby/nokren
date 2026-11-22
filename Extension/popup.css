@@ -29,6 +29,9 @@
 
 * { box-sizing: border-box; }
 
+/* Author `display` rules (the action rows are flex) would otherwise beat the hidden attribute. */
+[hidden] { display: none !important; }
+
 body {
   margin: 0;
   width: 320px;
