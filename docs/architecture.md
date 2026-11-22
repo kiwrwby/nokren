@@ -7,6 +7,8 @@
 | `NokrenCore` (SwiftPM library) | Operations, backends, job queue, settings, history. No UI. |
 | `nokren` (SwiftPM executable) | CLI over `JobEngine`. |
 | `Nokren` (Xcode app, generated from `project.yml` by XcodeGen) | SwiftUI shell over `NokrenCore`. |
+| `NokrenBridge` (SwiftPM library) | Browser extension protocol, URL policy, Unix socket server, host manifests. Foundation and Security only. See browser-extension.md. |
+| `nokren-browser-host` (SwiftPM executable; XcodeGen tool `NokrenBrowserHost`, embedded in `Contents/Helpers`) | Native messaging host: relays browser ⇄ app socket. |
 
 `Nokren.xcodeproj` is generated and git-ignored: run `xcodegen generate` after adding or removing app files.
 

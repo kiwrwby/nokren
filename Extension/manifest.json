@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "Nokren",
+  "version": "0.1.0",
+  "description": "Clean links, download media and save articles and PDFs as Markdown with the Nokren app on your Mac.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAp/zPQO6JINlT86ctQl/UzvNP8o9+nToBe9cqHj1SsFTxPLitNqbSURhOSI3rQl2PL3p9a/JrwTtlBa2b5rse5nWKp1IFwgreBxb7XPae4MgPBvP18KhN11vX+C4lnXGw0if+2humc2YC7qwcSdjLmRIIQDebFW121ucVj5eWKcJ1apDDRw2ZVl7Hy+Adprz3LLELJLTBl/p5ViB4nvC+EuexM0tusJBvIXATili68/u4AqK2NhF3Q2bOCFrJ6hFktI539yvNgLpocBBUviDyxEjddoCuPmqe7IAtdNmK42XDm2m4L3rBmMwsD4D5sX2kIL15nDtRpUjrVJCHvOfBJQIDAQAB",
+  "permissions": ["nativeMessaging", "contextMenus", "activeTab", "scripting"],
+  "background": {
+    "service_worker": "background.js",
+    "scripts": ["native.js", "background.js"]
+  },
+  "action": {
+    "default_title": "Nokren",
+    "default_popup": "popup.html",
+    "default_icon": { "16": "icons/16.png", "32": "icons/32.png" }
+  },
+  "commands": {
+    "_execute_action": { "suggested_key": { "default": "Alt+Shift+N" } }
+  },
+  "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
+  "browser_specific_settings": {
+    "gecko": { "id": "browser@nokren.app", "strict_min_version": "128.0" }
+  }
+}
