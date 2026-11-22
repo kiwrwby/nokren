@@ -90,12 +90,26 @@ Tested: `EgressGuardTests` covers tokens, rebinding and mixed answers, mapped IP
 
 A real YouTube download works under this profile; it was verified with the token in the environment and the home folder closed.
 
-What remains:
-- Same-user processes can read the job's environment, token included. Such a process could already run the CLI.
-- yt-dlp can still reach any public host, which is what downloading needs.
-- YouTube intermittently answers a media request with HTTP 403: 1 of about 15 confined downloads on 2026-11-22. Two immediate retries and an unconfined CLI download of the same video succeeded. The message ("site refused", not "tried to reach this Mac") shows the 403 came from the server through the tunnel, not from the guard.
-- A supported extractor that is itself buggy runs inside the same confinement.
+### Remaining security limitations
+
+- `sandbox-exec` is the only process confinement.
+  - Apple has deprecated it (it still enforces profiles on macOS 27.2.1, verified 2026-11-22). No supported replacement exists for confining a child process of a non-sandboxed app.
+  - If a macOS release removes it, browser downloads are refused (`BrowserDownloadSandbox.isAvailable`) rather than run unconfined.
+  - If a release keeps the binary but stops enforcing a rule, nothing in the app notices. `BrowserDownloadSandboxTests` would, so run them on every new macOS.
+  - Moving the guard and the extractor restriction to a separate XPC service with its own sandbox entitlements is the supported route, but it means bundling yt-dlp's runtime differently. Not started.
+- Developer ID signing is unverified.
+  - Builds so far are ad-hoc, so the peer check pins the bundled helper's cdhash.
+  - The team path (team id + identifier `app.nokren.browser-host`), the helper's own hardened-runtime signature after embedding with `codeSign: false`, notarization of the nested helper, and Gatekeeper's view of the app are all untested.
+  - The first signed build must check that the bridge starts (Settings shows no error) and that a helper from another team is refused.
+- YouTube 403s can't be diagnosed after the fact.
+  - YouTube intermittently answers a media request with HTTP 403: 1 of about 15 confined downloads on 2026-11-22. Two immediate retries and an unconfined CLI download of the same video succeeded.
+  - The message ("site refused", not "tried to reach this Mac") points at the server answering through the tunnel, not at the guard. That is an inference from the message only.
+  - yt-dlp's stderr (`JobFailure.log`) lives only in memory for the current app run (Transfer detail → log). `history.json` keeps just the message, the extension gets only the message, and the guard's refusals (`EgressGuard.recentRefusals`) aren't exposed anywhere.
+  - Until that changes, capture the log from the transfer's detail view before quitting Nokren, and retry once before treating a 403 as a defect.
+- Same-user processes can read a job's environment, token included. Such a process could already run the CLI.
+- yt-dlp can still reach any public host, which is what downloading needs. A supported extractor that is itself buggy runs inside the same confinement.
 - The guard relays bytes inside the app process, so CPU cost scales with download speed.
+- The end-to-end scripts (`scripts/extension-e2e`) write real results into Nokren's configured output folders (Downloads by default) and delete nothing. Isolating them needs a test-only output folder the app can be launched with, which doesn't exist yet. Until then, point Nokren's download and document folders at a dedicated empty folder before running them.
 
 ### Limits
 
@@ -192,20 +206,7 @@ Not automatable here:
 - Chrome's context menus can't be opened through DevTools.
 - VoiceOver wasn't checked anywhere.
 
-Manual checks before a release (about 5 minutes per browser):
-1. Install Nokren in `/Applications` and launch it once. In Settings → General → Browser Extension, every installed browser shows "Ready".
-2. Load the extension: Firefox `about:debugging` → This Firefox → Load Temporary Add-on → `Extension/manifest.json`; Chrome `chrome://extensions` → Developer mode → Load unpacked → `Extension/`.
-3. Quit Nokren. On a YouTube video page, click the toolbar button.
-   - The popup shows the site host and four actions.
-   - Copy Clean Link: the status says Copied and the clipboard has the link.
-   - Nokren is running afterwards, without a window.
-4. Press ⌥⇧N on another page: the popup opens with the actions enabled. Tab, the arrow keys, Enter and Esc work.
-5. Download Video: a row appears under Recent with progress, then Open and Show.
-6. Right-click a link → (Nokren ›) Copy Clean Link. Select text with two links → Copy Clean Links from Selection. Right-click the page → Save Page as Markdown. Each flashes ✓ on the toolbar button.
-7. On a PDF tab, the popup shows Convert PDF to Markdown and not Save Page.
-8. Switch macOS to Dark: the popup follows.
-9. Turn VoiceOver on and walk the popup. Each action and job button is announced by name, and status changes are read.
-10. Turn off "Allow the Nokren Browser Extension": the popup says it isn't set up. Turn it on again.
+The manual checks these leave open (Chrome toolbar, shortcut and menus, VoiceOver, both browsers end to end) are part of the mandatory pre-alpha gate in manual-checks.md.
 
 ## Not done
 
