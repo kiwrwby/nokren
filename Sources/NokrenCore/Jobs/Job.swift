@@ -8,11 +8,15 @@ public enum JobSpec: Codable, Sendable, Hashable {
     case convertMedia(MediaConversionRequest)
     case transcribe(TranscriptionRequest)
     case convertDocument(DocumentConversionRequest)
+    /// A PDF link from the browser: fetched, then converted like `convertDocument`.
+    case fetchDocument(WebDocumentRequest)
+    /// A web page's HTML from the browser, saved as Markdown.
+    case convertArticle(ArticleConversionRequest)
 
     public var lane: JobLane {
         switch self {
-        case .download: .network
-        case .convertImage, .convertMedia, .transcribe, .convertDocument: .local
+        case .download, .fetchDocument: .network
+        case .convertImage, .convertMedia, .transcribe, .convertDocument, .convertArticle: .local
         }
     }
 
@@ -23,6 +27,8 @@ public enum JobSpec: Codable, Sendable, Hashable {
         case .convertMedia(let request): request.source.lastPathComponent
         case .transcribe(let request): request.source.lastPathComponent
         case .convertDocument(let request): request.source.lastPathComponent
+        case .fetchDocument(let request): WebDocumentFetcher.fileName(for: request.url)
+        case .convertArticle(let request): request.title.isEmpty ? (request.pageURL.host() ?? "Article") : request.title
         }
     }
 
@@ -38,8 +44,12 @@ public enum JobSpec: Codable, Sendable, Hashable {
         if case .transcribe = self { true } else { false }
     }
 
+    /// PDF and article conversions: everything that ends as Markdown.
     public var isDocumentConversion: Bool {
-        if case .convertDocument = self { true } else { false }
+        switch self {
+        case .convertDocument, .fetchDocument, .convertArticle: true
+        default: false
+        }
     }
 }
 
