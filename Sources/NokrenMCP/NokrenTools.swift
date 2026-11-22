@@ -163,7 +163,7 @@ public final class NokrenTools: MCPToolHandler {
 
     private func convertImage(_ args: Arguments) async throws -> MCPToolResult {
         let source = try policy.source(try args.string("path")!, maxBytes: Self.sourceLimits["image"]!)
-        guard InputClassifier.kind(of: source) == .image else { throw ToolError("\(source.lastPathComponent) isn't an image file.") }
+        guard InputClassifier.kind(of: source) == .image else { throw wrongType(source, "an image file") }
         var options = ImageConversionOptions()
         if let format = try args.string("format") {
             let parsed = ImageFormat(rawValue: format == "jpg" ? "jpeg" : format)!
@@ -219,7 +219,7 @@ public final class NokrenTools: MCPToolHandler {
         let type = UTType(filenameExtension: source.pathExtension)
         guard kind == .audio || kind == .video, type?.conforms(to: .playlist) != true,
               !["m3u", "m3u8", "ffconcat", "concat"].contains(source.pathExtension.lowercased()) else {
-            throw ToolError("\(source.lastPathComponent) isn't an audio or video file.")
+            throw wrongType(source, "an audio or video file")
         }
         let head = (try? FileHandle(forReadingFrom: source).read(upToCount: 64)) ?? Data()
         let text = String(decoding: head, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
@@ -264,9 +264,16 @@ public final class NokrenTools: MCPToolHandler {
 
     // MARK: Documents
 
+    private func wrongType(_ source: URL, _ expected: String) -> ToolError {
+        InputClassifier.typeDatabaseAvailable
+            ? ToolError("\(source.lastPathComponent) isn't \(expected).")
+            : ToolError("This server can't tell file types: macOS's type database isn't reachable from its process, usually because "
+                + "an agent sandbox (such as Codex workspace-write) blocks LaunchServices. Start the server outside the sandbox.")
+    }
+
     private func pdfSource(_ args: Arguments) throws -> URL {
         let source = try policy.source(try args.string("path")!, maxBytes: Self.sourceLimits["document"]!)
-        guard InputClassifier.kind(of: source) == .document else { throw ToolError("\(source.lastPathComponent) isn't a PDF.") }
+        guard InputClassifier.kind(of: source) == .document else { throw wrongType(source, "a PDF") }
         return source
     }
 

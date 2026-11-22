@@ -135,4 +135,76 @@ struct ImageConverterTests {
         try Data("not an image".utf8).write(to: bogus)
         #expect(throws: ImageConversionError.self) { try convert(bogus, .init(format: .png)) }
     }
+
+    // MARK: Decoder returning no pixels (Codex workspace-write sandbox, 2026-11-23)
+
+    func solid(gray: CGFloat, alpha: CGFloat, width: Int = 64, height: Int = 48) throws -> CGImage {
+        let context = try #require(CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                                              space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                              bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        context.clear(CGRect(x: 0, y: 0, width: width, height: height))
+        context.setFillColor(gray: gray, alpha: alpha)
+        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        return try #require(context.makeImage())
+    }
+
+    @Test func imageWithoutPixelDataIsDetected() throws {
+        // What ImageIO hands back when the HEIF decoder can't get an IOSurface: right size, no bytes behind it.
+        var callbacks = CGDataProviderSequentialCallbacks(version: 0, getBytes: { _, _, _ in 0 }, skipForward: { _, _ in 0 },
+                                                          rewind: { _ in }, releaseInfo: nil)
+        let provider = try #require(CGDataProvider(sequentialInfo: nil, callbacks: &callbacks))
+        let empty = try #require(CGImage(width: 511, height: 510, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: 511 * 4,
+                                         space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
+                                         provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent))
+        #expect(!ImageConverter.hasPixelData(empty))
+        #expect(ImageConverter.hasPixelData(try solid(gray: 1, alpha: 1)), "white has bytes")
+        #expect(ImageConverter.hasPixelData(try solid(gray: 0, alpha: 0)), "fully transparent has bytes")
+        #expect(ImageConverter.hasPixelData(try makeImage(width: 1, height: 1)))
+    }
+
+    @Test(arguments: [(1.0, 1.0), (0.0, 1.0), (0.0, 0.0)])
+    func whiteBlackAndTransparentHEICStillConvert(gray: Double, alpha: Double) throws {
+        let source = try write(try solid(gray: gray, alpha: alpha, width: 600, height: 400), as: .heic, name: "solid-\(gray)-\(alpha).heic")
+        let outcome = try convert(source, .init(format: .webp, lossless: true, maxPixelSize: 300))
+        let decoded = try read(try #require(outcome.outputs.first)).image
+        #expect(decoded.width == 300 && decoded.height == 200)
+        let value = pixel(decoded, x: 150, y: 100)
+        if alpha == 0 {
+            #expect(value[3] < 8)
+        } else {
+            #expect(value[3] == 255 && value.prefix(3).allSatisfy { gray == 1 ? $0 > 247 : $0 < 8 })
+        }
+    }
+
+    /// The real failure, end to end: the CLI under a Seatbelt profile that denies only IOSurface, as Codex's does.
+    @Test(.enabled(if: BrowserDownloadSandbox.isAvailable))
+    func heicUnderASandboxWithoutIOSurfaceFailsInsteadOfWritingABlank() async throws {
+        // swiftpm-testing-helper loads the test bundle by path; the nokren product sits next to it.
+        let bundlePath = try #require(ProcessInfo.processInfo.arguments.first { $0.contains(".xctest/") })
+        let bundleEnd = try #require(bundlePath.range(of: ".xctest/")).lowerBound
+        let products = URL(filePath: String(bundlePath[..<bundleEnd])).deletingLastPathComponent()
+        let nokren = products.appending(path: "nokren")
+        try #require(FileManager.default.isExecutableFile(atPath: nokren.path), "build the nokren product first (swift build)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+
+        let source = try write(makeImage(width: 1200, height: 800), as: .heic, name: "sandboxed.heic")
+        let profile = #"(version 1)(allow default)(deny iokit-open (iokit-user-client-class "IOSurfaceRootUserClient"))"#
+        func run(_ output: URL, sandboxed: Bool) async throws -> ProcessResult {
+            let arguments = ["convert", "--format", "webp", "--max-size", "512", "--to", output.path, source.path]
+            return try await ProcessRunner.run(sandboxed ? BrowserDownloadSandbox.executable : nokren,
+                                               arguments: sandboxed ? ["-p", profile, nokren.path] + arguments : arguments,
+                                               workingDirectory: folder)
+        }
+
+        let control = folder.appending(path: "control")
+        #expect(try await run(control, sandboxed: false).exitCode == 0)
+        let good = try read(try #require(try FileManager.default.contentsOfDirectory(at: control, includingPropertiesForKeys: nil).first)).image
+        #expect(good.width == 512 && pixel(good, x: 100, y: 170)[0] > 200, "unsandboxed control converts correctly")
+
+        let confined = folder.appending(path: "confined")
+        let result = try await run(confined, sandboxed: true)
+        #expect(result.exitCode != 0)
+        #expect(result.stderrTail.joined().contains("IOSurface"), "the error says why: \(result.stderrTail)")
+        #expect((try? FileManager.default.contentsOfDirectory(atPath: confined.path))?.isEmpty ?? true, "no blank file published")
+    }
 }

@@ -4,6 +4,7 @@ import ImageIO
 
 public enum ImageConversionError: Error, LocalizedError {
     case unreadable(String)
+    case noPixelData(String)
     case formatUnavailable(ImageFormat)
     case tooLarge(ImageFormat, Int)
     case encodeFailed(ImageFormat)
@@ -12,8 +13,14 @@ public enum ImageConversionError: Error, LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .unreadable(let name): "“\(name)” isn't an image Nokren can read."
+        case .noPixelData(let name):
+            "macOS couldn't decode the pixels of “\(name)”. HEIC and AVIF decoding needs IOSurface access, which agent sandboxes "
+                + "such as Codex workspace-write block; run the conversion outside the sandbox."
         case .formatUnavailable(let format): "\(format.displayName) encoding isn't available on this Mac."
         case .tooLarge(let format, let limit): "\(format.displayName) supports at most \(limit) px per side. Set a maximum size."
+        case .encodeFailed(let format) where format == .heic || format == .avif:
+            "Couldn't encode the image as \(format.displayName). Under an agent sandbox that blocks IOSurface (such as Codex workspace-write) "
+                + "this encoder can't run; convert outside the sandbox."
         case .encodeFailed(let format): "Couldn't encode the image as \(format.displayName)."
         case .destinationUnavailable(let path): "Can't write to \(path)."
         }
@@ -65,6 +72,7 @@ public enum ImageConverter {
             image = CGImageSourceCreateImageAtIndex(source, index, nil)
         }
         guard var image else { throw ImageConversionError.unreadable(name) }
+        guard hasPixelData(image) else { throw ImageConversionError.noPixelData(name) }
 
         var notes: [String] = []
         if CGImageSourceGetCount(source) > 1 {
@@ -152,6 +160,13 @@ public enum ImageConverter {
             result[kCGImagePropertyTIFFDictionary] = tiff
         }
         return result
+    }
+
+    /// When the HEIF/AVIF decoder can't get an IOSurface (Codex's Seatbelt profile denies `IOSurfaceRootUserClient`), ImageIO
+    /// still returns a correctly sized image whose provider has no bytes; drawing it yields a blank, so the job would "succeed".
+    /// One row is enough to tell, and stays cheap for tiled HEIC; a real white or transparent image has bytes.
+    static func hasPixelData(_ image: CGImage) -> Bool {
+        image.cropping(to: CGRect(x: 0, y: image.height / 2, width: image.width, height: 1))?.dataProvider?.data != nil
     }
 
     /// JPEG has no alpha: composite onto white instead of letting transparent pixels turn black.

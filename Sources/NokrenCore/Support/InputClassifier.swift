@@ -21,6 +21,10 @@ public enum InputClassifier {
         }
     }
 
+    /// False when LaunchServices can't be reached (agent sandboxes such as Codex workspace-write deny its mach services):
+    /// every extension then maps to a dynamic type and no file classifies as anything.
+    public static var typeDatabaseAvailable: Bool { UTType(filenameExtension: "jpg")?.isDynamic == false }
+
     public static func kind(of file: URL) -> FileKind {
         let type = (try? file.resourceValues(forKeys: [.contentTypeKey]).contentType)
             ?? UTType(filenameExtension: file.pathExtension)
