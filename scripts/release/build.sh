@@ -1,0 +1,99 @@
+#!/bin/zsh
+# Builds a release Nokren.app (universal), with the nokren CLI and the Agent Skill inside, signs it
+# inside-out, verifies it and zips it. Notarizes only when asked. Uploads nothing else.
+#
+#   scripts/release/build.sh
+#
+# Environment (all optional):
+#   NOKREN_SIGN_IDENTITY   "Developer ID Application: Name (TEAMID)". Without it every binary is signed
+#                          ad hoc: fine on this Mac, blocked by Gatekeeper anywhere else.
+#   NOKREN_NOTARY_PROFILE  notarytool keychain profile (xcrun notarytool store-credentials). Submits the
+#                          zip to Apple's notary service and staples the ticket. Needs NOKREN_SIGN_IDENTITY.
+#   NOKREN_SUPPORT_URL     https destination of "Support Development". Empty: no support action anywhere.
+#   NOKREN_ARCHS           default "arm64 x86_64".
+#
+# Output: build/release/Nokren.app, build/release/Nokren-<version>.zip, build/release/BUILD_INFO.txt
+set -euo pipefail
+repo=${0:A:h:h:h}
+cd "$repo"
+
+archs=${NOKREN_ARCHS:-"arm64 x86_64"}
+identity=${NOKREN_SIGN_IDENTITY:-}
+notary=${NOKREN_NOTARY_PROFILE:-}
+support=${NOKREN_SUPPORT_URL:-}
+out=build/release
+derived=$out/DerivedData
+
+if [[ -n $notary && -z $identity ]]; then
+  echo "NOKREN_NOTARY_PROFILE needs NOKREN_SIGN_IDENTITY: Apple notarizes only Developer ID signatures." >&2
+  exit 2
+fi
+if [[ -n $support && $support != https://* ]]; then
+  echo "NOKREN_SUPPORT_URL must be an https URL." >&2
+  exit 2
+fi
+
+dirty=$(git status --porcelain --untracked-files=no | wc -l | tr -d ' ')
+[[ $dirty == 0 ]] || echo "warning: $dirty tracked files differ from $(git rev-parse --short HEAD); the build records it" >&2
+
+scripts/release/notices.sh --check
+
+rm -rf "$out/Nokren.app" "$out"/Nokren-*.zip(N)
+mkdir -p "$out"
+
+echo "==> app (Release, $archs)"
+xcodegen generate --quiet
+# Signing happens below, inside-out, so the embedded CLI and skill are sealed by the app's signature.
+xcodebuild -project Nokren.xcodeproj -scheme Nokren -configuration Release -derivedDataPath "$derived" \
+  ARCHS="$archs" ONLY_ACTIVE_ARCH=NO NOKREN_SUPPORT_URL="$support" \
+  CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO build -quiet
+ditto "$derived/Build/Products/Release/Nokren.app" "$out/Nokren.app"
+app=$out/Nokren.app
+
+echo "==> nokren CLI (release, $archs)"
+arch_flags=()
+for arch in ${(z)archs}; do arch_flags+=(--arch $arch); done
+swift build -c release ${arch_flags[@]} --product nokren
+ditto "$(swift build -c release ${arch_flags[@]} --show-bin-path)/nokren" "$app/Contents/Helpers/nokren"
+
+echo "==> Agent Skill"
+ditto skills/nokren "$app/Contents/Resources/skills/nokren"
+
+echo "==> signing (${identity:-ad hoc})"
+sign=(codesign --force --options runtime --sign "${identity:--}")
+[[ -n $identity ]] && sign+=(--timestamp)
+# Helpers first: their identifiers are what the app's peer check and users' allow-lists name.
+"${sign[@]}" --identifier app.nokren.browser-host "$app/Contents/Helpers/nokren-browser-host"
+"${sign[@]}" --identifier app.nokren.cli "$app/Contents/Helpers/nokren"
+"${sign[@]}" "$app"
+
+version=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$app/Contents/Info.plist")
+build=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$app/Contents/Info.plist")
+zip=$out/Nokren-$version.zip
+
+{
+  echo "version: $version ($build)"
+  echo "commit: $(git rev-parse HEAD)$([[ $dirty == 0 ]] || echo " + $dirty modified files")"
+  echo "built: $(date -u +%Y-%m-%dT%H:%M:%SZ) with $(xcodebuild -version | head -1), $(swift --version 2>&1 | head -1)"
+  echo "archs: $archs"
+  echo "signature: ${identity:-ad hoc (not distributable)}"
+  echo "support url: ${support:-none}"
+} > "$out/BUILD_INFO.txt"
+
+scripts/release/verify.sh "$app"
+
+ditto -c -k --keepParent "$app" "$zip"
+if [[ -n $notary ]]; then
+  echo "==> notarizing (uploads $zip to Apple)"
+  xcrun notarytool submit "$zip" --keychain-profile "$notary" --wait
+  xcrun stapler staple "$app"
+  rm "$zip"
+  ditto -c -k --keepParent "$app" "$zip"
+  echo "notarization: stapled" >> "$out/BUILD_INFO.txt"
+  scripts/release/verify.sh --distribution "$app"
+else
+  echo "notarization: not done" >> "$out/BUILD_INFO.txt"
+  echo "Not notarized (NOKREN_NOTARY_PROFILE unset): Gatekeeper will refuse this build on other Macs."
+fi
+echo "==> $zip"
+cat "$out/BUILD_INFO.txt"

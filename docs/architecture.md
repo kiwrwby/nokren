@@ -235,7 +235,7 @@ Nokren is free with every feature; supporting development is optional and the ap
 
 ## Distribution
 
-Not sandboxed: Nokren runs external binaries and writes to arbitrary user-chosen folders. Target is Developer ID + notarization with the hardened runtime. Not done yet: signing identity, notarization, bundled LGPL ffmpeg.
+Not sandboxed: Nokren runs external binaries and writes to arbitrary user-chosen folders. Target is Developer ID + notarization with the hardened runtime. `scripts/release/build.sh` builds the universal app with the CLI and the Agent Skill inside and signs it; `scripts/release/verify.sh` checks the bundle (distribution.md). Not done yet: a Developer ID identity and notary credentials (signing, notarization and Gatekeeper are BLOCKED), bundled LGPL ffmpeg, an update mechanism. What is stored and what goes online: privacy.md.
 
 ## UI
 

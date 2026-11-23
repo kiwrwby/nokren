@@ -30,6 +30,9 @@ targets:
       path: App/Info.plist
       properties:
         CFBundleDisplayName: Nokren
+        # XcodeGen writes 1.0 / 1 unless told; the build settings below are the one source of the version.
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSApplicationCategoryType: public.app-category.utilities
         NSHumanReadableCopyright: ""
         # "Support Development" destination; empty (the default) hides every support action. See docs/distribution.md.

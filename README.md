@@ -14,6 +14,7 @@ swift build                     # builds the nokren CLI
 xcodegen generate               # creates Nokren.xcodeproj from project.yml
 xcodebuild -project Nokren.xcodeproj -scheme Nokren -derivedDataPath build/DerivedData build
 open build/DerivedData/Build/Products/Debug/Nokren.app
+scripts/release/build.sh        # universal release app with the CLI and skill inside (docs/distribution.md)
 ```
 
 ## CLI
