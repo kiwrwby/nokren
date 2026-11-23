@@ -23,7 +23,7 @@ struct NokrenApp: App {
             CommandGroup(after: .newItem) {
                 Button("Add Link…", action: model.addLink)
                     .keyboardShortcut("l")
-                Button("Open Images…", action: model.chooseInputs)
+                Button("Open Files…", action: model.chooseInputs)
                     .keyboardShortcut("o")
             }
             CommandGroup(after: .pasteboard) {

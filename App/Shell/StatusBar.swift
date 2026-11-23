@@ -42,6 +42,7 @@ struct StatusBar: View {
                     }
                 } else {
                     Image(systemName: "wrench.and.screwdriver")
+                        .accessibilityLabel("Tools Settings")
                 }
             }
             .buttonStyle(.plain)
