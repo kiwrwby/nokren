@@ -17,7 +17,8 @@ enum Panels {
         let panel = NSOpenPanel()
         panel.allowsMultipleSelection = true
         panel.canChooseDirectories = true
-        panel.allowedContentTypes = [.image, .folder]
+        // Everything the intake routes: images, audio and video, PDFs (the window and Finder accept the same).
+        panel.allowedContentTypes = [.image, .audiovisualContent, .pdf, .folder]
         return panel.runModal() == .OK ? panel.urls : []
     }
 }

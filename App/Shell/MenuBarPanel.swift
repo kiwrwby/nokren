@@ -168,6 +168,7 @@ struct MenuBarPanel: View {
                 .foregroundStyle(transfer.status == .failed ? Theme.failure : Color.green)
                 .symbolRenderingMode(.hierarchical)
                 .help(transfer.failure?.message ?? transfer.title)
+                .accessibilityLabel(transfer.status == .failed ? "Failed" : "Done")
             Text(transfer.title)
                 .lineLimit(1)
                 .truncationMode(.middle)

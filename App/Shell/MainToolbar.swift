@@ -14,9 +14,9 @@ struct MainToolbar: ToolbarContent {
             Button("Add Link", systemImage: "link.badge.plus", action: model.addLink)
                 .toolbarLabels(narrow: isNarrow)
                 .help("Add Link (⌘L)")
-            Button("Open Images", systemImage: "photo.badge.plus", action: model.chooseInputs)
+            Button("Open Files", systemImage: "doc.badge.plus", action: model.chooseInputs)
                 .toolbarLabels(narrow: isNarrow)
-                .help("Open Images (⌘O)")
+                .help("Open Images, Media or PDFs (⌘O)")
         }
         ToolbarItemGroup {
             Button("Stop", systemImage: "stop.fill") { model.cancel(selection) }
