@@ -69,16 +69,20 @@ final class AppModel {
     /// id counts once, so an operation is never counted twice. Idle time isn't counted.
     private func countForSupport(_ job: Job) {
         guard case .succeeded = job.state else { return }
-        let store = supportStore, id = job.id
-        Task.detached(priority: .background) { store.recordOperation(id) }
-        if activeJobCount == 0 { refreshSupportReminder() }
+        refreshSupportReminder(recording: job.id, evaluate: activeJobCount == 0)
     }
 
-    private func refreshSupportReminder() {
-        guard supportURL != nil, !supportReminderShown else { return }
+    /// Records `operation` (if any) and decides from the usage that write returned, so the decision never
+    /// runs ahead of the count it depends on.
+    private func refreshSupportReminder(recording operation: UUID? = nil, evaluate: Bool = true) {
         let store = supportStore
+        let decides = evaluate && supportURL != nil && !supportReminderShown
+        guard operation != nil || decides else { return }
         Task {
-            let usage = await Task.detached(priority: .background) { store.load() }.value
+            let usage = await Task.detached(priority: .background) {
+                if let operation { store.update { $0.recordOperation(operation, at: Date()) } } else { store.load() }
+            }.value
+            guard decides, !supportReminderShown else { return }
             supportReminderDue = SupportReminderPolicy.standard.isDue(usage, now: Date(), isBusy: false)
         }
     }

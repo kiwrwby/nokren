@@ -482,6 +482,73 @@ struct NokrenToolsTests {
         tree.remove()
     }
 
+    /// A tools instance whose transcription jobs write `body` as talk.txt.
+    func transcriber(writing body: @escaping @Sendable () -> Data) throws -> NokrenTools {
+        NokrenTools(policy: try AccessPolicy(roots: [tree.root], home: tree.home),
+                    documentCache: tree.base.appending(path: "cache", directoryHint: .isDirectory),
+                    runner: { spec, _ in
+                        guard case .transcribe(let request) = spec else { throw CancellationError() }
+                        try FileManager.default.createDirectory(at: request.destinationDirectory, withIntermediateDirectories: true)
+                        let txt = request.destinationDirectory.appending(path: "talk.txt")
+                        try body().write(to: txt)
+                        return JobOutcome(outputs: [txt])
+                    })
+    }
+
+    func finishedTranscription(_ tools: NokrenTools) async throws -> (id: String, status: [String: JSONValue]) {
+        try Data("x".utf8).write(to: URL(filePath: tree.root + "/talk.m4a"))
+        let started = await tools.call("nokren_transcribe", arguments: ["path": "talk.m4a", "allow_model_download": true, "output_dir": "out", "wait_seconds": 5])!
+        let status = try #require(started.structuredContent?.objectValue, "\(text(started))")
+        return (try #require(status["job_id"]?.stringValue), status)
+    }
+
+    @Test func outputsSwappedForALinkOrGrownTooLargeAreNotRead() async throws {
+        let tools = try transcriber { Data("short transcript".utf8) }
+        let (id, _) = try await finishedTranscription(tools)
+        let txt = URL(filePath: tree.root + "/out/talk.txt")
+        let secret = URL(filePath: tree.base.path + "/secret.txt")
+        try Data("not for agents".utf8).write(to: secret)
+        try FileManager.default.removeItem(at: txt)
+        try FileManager.default.createSymbolicLink(at: txt, withDestinationURL: secret)
+        let linked = await tools.call("nokren_read_output", arguments: ["job_id": .string(id)])!
+        #expect(linked.isError && !text(linked).contains("not for agents"), "\(text(linked))")
+        let status = await tools.call("nokren_job_status", arguments: ["job_id": .string(id)])!
+        #expect(status.structuredContent?["text"] == nil, "the preview doesn't follow the link either")
+
+        try FileManager.default.removeItem(at: txt)
+        try Data(repeating: 0x61, count: NokrenTools.maxReadableOutputBytes + 1).write(to: txt)
+        let large = await tools.call("nokren_read_output", arguments: ["job_id": .string(id)])!
+        #expect(large.isError && text(large).contains("too large"))
+        await tools.shutdown()
+        tree.remove()
+    }
+
+    @Test func pagesAndPreviewsNeverSplitACharacter() async throws {
+        let text = String(repeating: "a\r\n👩‍👩‍👧 é", count: 50)
+        var rebuilt = ""
+        var offset = 0
+        while true {
+            let page = NokrenTools.page(of: text, offset: offset, limit: 7)
+            rebuilt += page.text
+            guard let next = page.next else { break }
+            offset = next
+        }
+        #expect(rebuilt == text)
+        #expect(NokrenTools.page(of: text, offset: -5, limit: 3).offset == 0)
+        #expect(NokrenTools.page(of: text, offset: 10_000, limit: 3).text.isEmpty)
+
+        // A preview whose 16 KB head ends inside an emoji sequence: shown + read from text_next_offset == the file.
+        let family = String(repeating: "👩‍👩‍👧", count: 1_000)
+        let tools = try transcriber { Data(family.utf8) }
+        let (id, status) = try await finishedTranscription(tools)
+        let shown = try #require(status["text"]?.stringValue)
+        let next = try #require(status["text_next_offset"])
+        let rest = await tools.call("nokren_read_output", arguments: ["job_id": .string(id), "offset": next, "max_chars": 40_000])!
+        #expect(shown + (rest.content.last?["text"]?.stringValue ?? "") == family)
+        await tools.shutdown()
+        tree.remove()
+    }
+
     @Test func failedJobLogsAreBounded() async throws {
         let noisy = NokrenTools(policy: try AccessPolicy(roots: [tree.root], home: tree.home),
                                 documentCache: tree.base.appending(path: "cache", directoryHint: .isDirectory),

@@ -32,7 +32,8 @@ public final class NokrenTools: MCPToolHandler {
     static let maxReadCharacters = 40_000
     /// Text outputs nokren_read_output serves; larger files are refused rather than loaded.
     static let readableOutputs: Set<String> = ["txt", "srt", "vtt", "json", "md"]
-    static let maxReadableOutputBytes = 64 << 20
+    /// A ten-hour transcript is about 0.5 MB of text; the cap keeps a read (and its paging walk) short on the main actor.
+    static let maxReadableOutputBytes = 8 << 20
     static let maxLogLineCharacters = 500
     static let maxErrorCharacters = 2_000
     /// Default cap on a model download a call may trigger; the user raises it with `--max-model-download-mb`.
@@ -463,14 +464,11 @@ public final class NokrenTools: MCPToolHandler {
             }
             file = first
         }
-        guard let size = OutputFile.size(of: file) else { throw ToolError("\(file.lastPathComponent) is gone from \(file.deletingLastPathComponent().path).") }
-        guard size <= Self.maxReadableOutputBytes else { throw ToolError("\(file.lastPathComponent) is too large to read through this tool.") }
-        let text: String
-        do {
-            text = try String(contentsOf: file, encoding: .utf8)
-        } catch {
-            throw ToolError("\(file.lastPathComponent) couldn't be read as UTF-8 text.")
-        }
+        let handle = try Self.openOutput(file)
+        defer { try? handle.close() }
+        let data = (try? handle.read(upToCount: Self.maxReadableOutputBytes + 1)) ?? Data()
+        guard data.count <= Self.maxReadableOutputBytes else { throw ToolError("\(file.lastPathComponent) is too large to read through this tool.") }
+        guard let text = String(data: data, encoding: .utf8) else { throw ToolError("\(file.lastPathComponent) couldn't be read as UTF-8 text.") }
         let range = Self.page(of: text, offset: try args.int("offset") ?? 0, limit: try args.int("max_chars") ?? Self.defaultReadCharacters)
         var header: [String: JSONValue] = [
             "job_id": .string(job.id.uuidString), "file": .string(file.path), "offset": .int(Int64(range.offset)),
@@ -483,14 +481,31 @@ public final class NokrenTools: MCPToolHandler {
                              structuredContent: nil, isError: false)
     }
 
+    /// The output file itself, never what a link put in its place after the job: opened without following a
+    /// symlink and checked to be a regular file on the same descriptor that is then read.
+    static func openOutput(_ file: URL) throws -> FileHandle {
+        let descriptor = open(file.path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC)
+        guard descriptor >= 0 else {
+            throw ToolError(errno == ELOOP ? "\(file.lastPathComponent) was replaced by a link; it isn't read."
+                                         : "\(file.lastPathComponent) is gone from \(file.deletingLastPathComponent().path).")
+        }
+        var info = stat()
+        guard fstat(descriptor, &info) == 0, info.st_mode & S_IFMT == S_IFREG else {
+            close(descriptor)
+            throw ToolError("\(file.lastPathComponent) isn't a regular file any more; it isn't read.")
+        }
+        return FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
+    }
+
     /// Characters `offset..<offset+limit` of `text` (whole Characters, so a multi-byte letter or emoji is never cut).
     static func page(of text: String, offset: Int, limit: Int) -> (text: String, offset: Int, next: Int?, total: Int) {
         let total = text.count
-        let start = text.index(text.startIndex, offsetBy: min(offset, total))
-        let end = text.index(start, offsetBy: limit, limitedBy: text.endIndex) ?? text.endIndex
+        let first = min(max(0, offset), total)
+        let start = text.index(text.startIndex, offsetBy: first)
+        let end = text.index(start, offsetBy: max(0, limit), limitedBy: text.endIndex) ?? text.endIndex
         let slice = String(text[start..<end])
-        let reached = min(offset, total) + slice.count
-        return (slice, min(offset, total), reached < total ? reached : nil, total)
+        let reached = first + slice.count
+        return (slice, first, reached < total ? reached : nil, total)
     }
 
     private func cancelJob(_ args: Arguments) throws -> MCPToolResult {
@@ -547,13 +562,15 @@ public final class NokrenTools: MCPToolHandler {
             // An agent limited to these tools can't open files: hand it the start of the transcript, and the way to the rest.
             // Only the head is read: status is polled, and a long transcript shouldn't be loaded each time.
             if preview, case .transcribe = job.spec, let file = outcome.outputs.first(where: { $0.pathExtension == "txt" }),
-               let handle = try? FileHandle(forReadingFrom: file) {
+               let handle = try? Self.openOutput(file) {
                 defer { try? handle.close() }
                 let limit = Self.transcriptPreviewCharacters
                 let head = (try? handle.read(upToCount: limit * 4)) ?? Data()
                 let whole = head.count < limit * 4
                 var text = String(decoding: head, as: UTF8.self)
-                if !whole, text.last == "\u{FFFD}" { text.removeLast() } // the read ended inside a multi-byte letter
+                // The read may end inside a grapheme (CRLF, an emoji sequence). Its bytes decode to at most two
+                // Characters (the cluster's prefix and a U+FFFD); drop both so the preview ends on a real boundary.
+                if !whole { text.removeLast(min(2, text.count)) }
                 let shown = String(text.prefix(limit))
                 fields["text"] = .string(shown)
                 fields["text_bytes"] = .int(OutputFile.size(of: file) ?? Int64(head.count))
