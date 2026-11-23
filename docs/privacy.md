@@ -1,0 +1,36 @@
+# Privacy
+
+Nokren has no accounts, analytics, telemetry, crash reporting or ads, and no server of its own. Files are processed on this Mac. This page lists everything it stores and every network connection it makes, so a release can be checked against it.
+
+## Network
+
+Nokren connects only when an operation needs it and the user (or an agent the user runs) started that operation:
+
+| When | Where | What is sent |
+|---|---|---|
+| A download (app, menu bar, browser extension, `nokren download`, `nokren_download_media`) | The site of the link, through yt-dlp | What yt-dlp sends to fetch that page and its media |
+| Article or PDF link from the browser extension | The page's site | A plain HTTP request for that URL |
+| Installing or updating yt-dlp (Settings → Tools, `nokren tools install`) | github.com (yt-dlp releases) | Requests for the release and its `SHA2-256SUMS` |
+| Downloading a transcription model (the Download button, `--download-model`, `allow_model_download`) | huggingface.co | The model's file listing and files; no token |
+
+Transcription, image, audio, video and PDF conversion, OCR, link cleaning and the support reminder make no network requests (transcription was checked with all network denied by `sandbox-exec`). Opening the app makes none either. Downloads started from the browser are confined to public addresses (see browser-extension.md, Download boundary).
+
+## Stored on this Mac
+
+| What | Where | Removed by |
+|---|---|---|
+| Settings | `UserDefaults` of `app.nokren.Nokren`, key `settings.v1` | Deleting the app's preferences |
+| Job history (titles, output paths, failure messages, the job's options) | `~/Library/Application Support/Nokren/history.json`, latest 300 | Remove in the app; deleting the file |
+| Support reminder counts (date of first use, active days, number of finished jobs, recent job ids, when the note was shown or dismissed) | `~/Library/Application Support/Nokren/support.json` | Deleting the file (the note may then appear again later) |
+| Transcription models | `~/Library/Application Support/Nokren/models/` | Deleting the folder |
+| yt-dlp | `~/Library/Application Support/Nokren/bin/` | Deleting the folder |
+| Browser bridge socket | `~/Library/Application Support/Nokren/Bridge/` | Recreated at launch |
+| Document cache (converted PDFs) | `~/Library/Caches/Nokren/documents/` | Settings → General → clear, or its size limit |
+| Download and browser staging | `~/Library/Caches/Nokren/downloads/`, `…/browser/` | Removed when the job ends or at the next launch |
+| Native messaging host manifests | `NativeMessagingHosts/app.nokren.browser.json` in each installed browser's folder under `~/Library/Application Support` | Settings → Browser Extension off |
+
+Nothing in these files is sent anywhere. Outputs are written where the user chose (next to the original by default) and originals are never modified.
+
+## Agents
+
+`nokren mcp serve` runs only when an agent client starts it. It reads and writes only inside the folders it was given (`--root`), logs no arguments, URLs or file contents, and keeps job state in memory only. See mcp.md, Access policy.

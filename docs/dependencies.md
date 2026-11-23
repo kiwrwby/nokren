@@ -16,6 +16,8 @@ libwebp is vendored under `Vendored/libwebp` (from SDWebImage/libwebp-Xcode 1.6.
 
 PDF to Markdown uses only system frameworks (PDFKit, Vision, CryptoKit); no third-party code or models are added. The token measurements in tests reuse the Whisper tokenizer that's already in the model store.
 
+The app bundle carries `Contents/Resources/ThirdPartyNotices.txt` with libwebp's and argmax-oss-swift's license texts (`scripts/release/notices.sh` regenerates `App/Resources/ThirdPartyNotices.txt`; the release build refuses a stale one). yt-dlp, ffmpeg, models and tokenizers are fetched or found at runtime, not redistributed.
+
 Before bundling ffmpeg: use an LGPL-only build (no `--enable-gpl`, no x264/x265) and ship its source offer.
 
 Rejected: pngquant, gifsicle, jpegoptim (GPL), cwebp subprocess (libwebp in-process does the same with metadata).
