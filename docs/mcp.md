@@ -39,7 +39,7 @@ Observed on 2026-11-23 with a logging stub: Claude Code 2.1.316 sends `server/di
 | `nokren_document_sections` | Agent package from the cache (built on first use): pages, warnings, tokens, chunks and sections, 200 chunks per page | ready, or `status: preparing` |
 | `nokren_document_read` | `DocumentReader` on a chunk, section or page range, up to 20,000 estimated tokens | Markdown, or `preparing` |
 | `nokren_job_status` | One job, or the latest 50 (the list carries no transcript text) | immediately or after `wait_seconds` |
-| `nokren_read_output` | A txt/srt/vtt/json/md output of a succeeded job of this server process, by character offset, up to 40,000 characters (default 16,000), files up to 64 MB | JSON header (`total_characters`, `next_offset`) and the text as two blocks |
+| `nokren_read_output` | A txt/srt/vtt/json/md output of a succeeded job of this server process, by character offset, up to 40,000 characters (default 16,000), files up to 8 MB, opened with `O_NOFOLLOW` so an output replaced by a link after the job isn't read | JSON header (`total_characters`, `next_offset`) and the text as two blocks |
 | `nokren_cancel_job` | `JobQueue.cancel` | immediately |
 
 Each tool's `inputSchema` has `additionalProperties: false`, and the server checks arguments against it (types, enums, ranges, lengths, required keys) before anything runs. Results are `structuredContent` plus the same JSON as text; `nokren_document_read` returns a JSON header and the Markdown as two text blocks instead, so the Markdown isn't sent twice. Annotations mark the read-only tools and the one open-world tool (download); clients may use them for approval prompts and must not trust them.
