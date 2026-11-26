@@ -72,6 +72,33 @@ final class DocumentTests {
         #expect(index.pages.map(\.page) == Array(1...index.source.pages))
     }
 
+    /// A bare number is a page number only in the top or bottom margin; in the body it is content (a total, a year, a
+    /// table cell PDFKit returns as its own line) and must survive.
+    @Test func bareNumbersInTheBodyAreKept() async throws {
+        let url = scratch.appending(path: "numbers.pdf")
+        let text = NSMutableAttributedString()
+        text.append(DocumentFixtures.heading("Annual Totals", size: 20))
+        for index in 1...30 {
+            text.append(DocumentFixtures.paragraph("Line \(index). " + DocumentFixtures.lorem(40, seed: index)))
+            if index == 3 {
+                text.append(DocumentFixtures.body("Total revenue"))
+                text.append(DocumentFixtures.body("4200"))
+                text.append(DocumentFixtures.body("Fiscal year"))
+                text.append(DocumentFixtures.body("2024"))
+            }
+        }
+        // Printed page numbers start at 11, so the folio rule can't remove them; the margin rules must, without touching the body.
+        DocumentFixtures.textPDF(text, to: url, footer: { "\($0 + 10)" })
+
+        let (markdown, index, _) = try await convert(url, .fast)
+        #expect(index.source.pages >= 3)
+        #expect(markdown.contains("4200"), "body number dropped")
+        #expect(markdown.contains("2024"), "body year dropped")
+        for page in 1...index.source.pages {
+            #expect(!markdown.contains("\n\(page + 10)\n"), "printed page number \(page + 10) leaked")
+        }
+    }
+
     @Test func twoColumnReadingOrderAndMath() async throws {
         let url = scratch.appending(path: "paper.pdf")
         let header = NSMutableAttributedString()
