@@ -159,8 +159,12 @@ public struct PDFExtractor: Sendable {
                 blocks += (assetPlacements[index] ?? []).map { DocumentBlock(kind: .image, text: $0.file, page: index + 1) }
                 continue
             }
+            // Running headers and bare page numbers are only removed from the margins, where they were counted: in the
+            // body the same text is content (a total, a year, a table cell PDFKit hands over as its own line). The
+            // repeat key folds digits, so a footer of bare page numbers would otherwise match every bare number.
             let lines = pageLines[index].filter { line in
-                !repeated.contains(Self.repeatKey(line)) && !Self.isPageNumber(line.text)
+                !(Self.isMarginLine(line, pageHeight: pageHeights[index], bodyHeight: bodyHeight)
+                    && (repeated.contains(Self.repeatKey(line)) || Self.isPageNumber(line.text)))
                     && !Self.isFolio(line, pageNumber: index + 1, label: pageLabels[index], pageHeight: pageHeights[index], bodyHeight: bodyHeight)
             }
             // A table replaces the text lines under it and takes their place in reading order.
