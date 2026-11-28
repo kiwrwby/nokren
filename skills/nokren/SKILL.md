@@ -25,7 +25,7 @@ If `nokren_*` MCP tools are available (the Nokren MCP server is connected), use 
 
 | Task | Command | Details |
 |---|---|---|
-| Download video / audio | `nokren download --no-playlist --to DIR 'URL'`, `--audio --audio-format m4a` | [downloads.md](references/downloads.md) |
+| Download video / audio | `nokren download --to DIR 'URL'`, `--audio --audio-format m4a` | [downloads.md](references/downloads.md) |
 | Convert images | `nokren convert --format webp --quality 80 --max-size 2048 --to DIR FILE...` | [images.md](references/images.md) |
 | Extract audio | `nokren audio --format mp3 --to DIR FILE...` | [audio-video.md](references/audio-video.md) |
 | Convert video | `nokren video --format mp4 --codec h264 --max-height 1080 --to DIR FILE...` | [audio-video.md](references/audio-video.md) |

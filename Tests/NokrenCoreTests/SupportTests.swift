@@ -95,6 +95,24 @@ struct SettingsTests {
         #expect(store.settings.transcription == TranscriptionOptions())
     }
 
+    /// NK-001: Whole Playlist used to default to on and was saved with every other download option, so every saved
+    /// settings blob says `true` whether or not anyone chose it. It is now chosen per download in the sheet.
+    @Test @MainActor func savedWholePlaylistIsNotRestored() throws {
+        let suite = "nokren-tests-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        var old = try JSONSerialization.jsonObject(with: JSONEncoder().encode(NokrenSettings())) as! [String: Any]
+        var download = old["download"] as! [String: Any]
+        download["allowPlaylist"] = true
+        download["subtitles"] = true
+        old["download"] = download
+        defaults.set(try JSONSerialization.data(withJSONObject: old), forKey: SettingsStore.key)
+        let store = SettingsStore(defaults: defaults)
+        #expect(!store.settings.download.allowPlaylist)
+        #expect(store.settings.download.subtitles, "the other download options are kept")
+        #expect(!NokrenSettings().download.allowPlaylist)
+    }
+
     @Test @MainActor func historyPersistsFinishedJobs() async throws {
         let file = FileManager.default.temporaryDirectory.appending(path: "nokren-history-\(UUID().uuidString).json")
         defer { try? FileManager.default.removeItem(at: file) }

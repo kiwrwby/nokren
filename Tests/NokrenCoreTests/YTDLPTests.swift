@@ -48,6 +48,15 @@ struct YTDLPTests {
         #expect(!plain.contains("--format-sort"))
     }
 
+    /// NK-001: a `watch?v=…&list=…` link is what the address bar holds while watching from a playlist.
+    @Test func defaultsDownloadOnlyTheLinkedVideo() throws {
+        let link = "https://www.youtube.com/watch?v=Q1fMMYyt0I4&list=PLav47HAVZMjkxzzLDqYpTCosbsWjosUN0"
+        let args = try YTDLP.arguments(for: request(link), toolchain: tools)
+        #expect(args.contains("--no-playlist") && !args.contains("--yes-playlist"))
+        let opted = try YTDLP.arguments(for: request(link) { $0.allowPlaylist = true }, toolchain: tools)
+        #expect(opted.contains("--yes-playlist") && !opted.contains("--no-playlist"))
+    }
+
     @Test func itemCapLimitsPlaylistsBeforeTheURL() throws {
         let args = try YTDLP.arguments(for: request { $0.maxItems = 1 }, toolchain: tools)
         let index = try #require(args.firstIndex(of: "--playlist-items"))
