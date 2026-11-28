@@ -137,13 +137,16 @@ public final class Job: Identifiable {
     public let id = UUID()
     public let spec: JobSpec
     public let createdAt = Date()
+    /// The job whose result this job was started from, if any.
+    public let origin: UUID?
     public internal(set) var title: String
     public internal(set) var state: JobState = .queued
     /// Incremented on every start; results from an older attempt are dropped.
     @ObservationIgnored var attempt = 0
 
-    init(spec: JobSpec) {
+    init(spec: JobSpec, origin: UUID? = nil) {
         self.spec = spec
+        self.origin = origin
         self.title = spec.initialTitle
     }
 
