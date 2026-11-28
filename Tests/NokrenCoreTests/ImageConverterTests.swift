@@ -136,6 +136,76 @@ struct ImageConverterTests {
         #expect(throws: ImageConversionError.self) { try convert(bogus, .init(format: .png)) }
     }
 
+    // MARK: Truncated files (NK-003, 2026-11-26)
+
+    /// Noise compresses badly, so the scan data is most of the file and a cut lands inside it.
+    func noise(width: Int = 900, height: Int = 600) throws -> CGImage {
+        var generator = SystemRandomNumberGenerator()
+        var bytes = (0..<(width * height * 4)).map { _ in UInt8.random(in: 0...255, using: &generator) }
+        for index in stride(from: 3, to: bytes.count, by: 4) { bytes[index] = 255 }
+        let context = try #require(CGContext(data: &bytes, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                                              space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                              bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
+        return try #require(context.makeImage())
+    }
+
+    func truncated(_ url: URL, keeping fraction: Double? = nil, droppingLast count: Int = 0, name: String) throws -> URL {
+        let data = try Data(contentsOf: url)
+        let kept = fraction.map { Int(Double(data.count) * $0) } ?? data.count - count
+        let target = folder.appending(path: name)
+        try data.prefix(kept).write(to: target)
+        return target
+    }
+
+    func expectIncomplete(_ source: URL, _ comment: Comment) {
+        let error = #expect(throws: ImageConversionError.self, comment) { try convert(source, .init(format: .png)) }
+        guard case .incomplete = error else {
+            Issue.record("\(comment): expected .incomplete, got \(String(describing: error))")
+            return
+        }
+        #expect(!FileManager.default.fileExists(atPath: folder.appending(path: "out/\(source.deletingPathExtension().lastPathComponent).png").path))
+    }
+
+    @Test func truncatedJPEGFailsInsteadOfPaddingWithGray() throws {
+        let image = try noise()
+        let baseline = try write(image, as: .jpeg, name: "baseline.jpg")
+        // The EXIF thumbnail is a whole JPEG inside APP1, with its own end marker before the cut.
+        let thumbnailed = try write(image, as: .jpeg, name: "thumbnailed.jpg",
+                                    properties: [kCGImageDestinationEmbedThumbnail: true])
+        let progressive = try write(image, as: .jpeg, name: "progressive.jpg",
+                                    properties: [kCGImagePropertyJFIFDictionary: [kCGImagePropertyJFIFIsProgressive: true]])
+        expectIncomplete(try truncated(baseline, keeping: 0.5, name: "baseline-half.jpg"), "baseline cut in the scan")
+        expectIncomplete(try truncated(baseline, keeping: 0.02, name: "baseline-head.jpg"), "only the first rows")
+        expectIncomplete(try truncated(baseline, droppingLast: 2, name: "baseline-no-eoi.jpg"), "end marker missing")
+        expectIncomplete(try truncated(thumbnailed, keeping: 0.6, name: "thumbnailed-cut.jpg"), "thumbnail's end marker doesn't count")
+        expectIncomplete(try truncated(progressive, keeping: 0.5, name: "progressive-half.jpg"), "progressive cut between scans")
+    }
+
+    @Test func truncatedPNGAndHEICSayTheFileIsIncomplete() throws {
+        let image = try noise()
+        expectIncomplete(try truncated(try write(image, as: .png, name: "full.png"), keeping: 0.5, name: "half.png"), "PNG without IEND")
+        expectIncomplete(try truncated(try write(image, as: .heic, name: "full.heic"), keeping: 0.5, name: "half.heic"), "HEIC box past the end")
+    }
+
+    @Test func completeGrayAndPaddedImagesStillConvert() throws {
+        // A legitimately mid-gray picture is what a gray-fill heuristic would wrongly reject.
+        let gray = try write(try solid(gray: 0.5, alpha: 1, width: 900, height: 600), as: .jpeg, name: "gray.jpg")
+        let decoded = try read(try #require(try convert(gray, .init(format: .png)).outputs.first)).image
+        #expect(decoded.width == 900 && pixel(decoded, x: 450, y: 590).prefix(3).allSatisfy { (120...136).contains($0) })
+
+        // Trailing bytes after the end marker (padding, appended data, MPF) don't make a file incomplete.
+        for (type, ext) in [(UTType.jpeg, "jpg"), (.png, "png"), (.heic, "heic")] {
+            let full = try write(try noise(width: 300, height: 200), as: type, name: "padded.\(ext)")
+            let handle = try FileHandle(forWritingTo: full)
+            try handle.seekToEnd()
+            try handle.write(contentsOf: Data(repeating: 0, count: 64))
+            try handle.close()
+            let outcome = try ImageConverter.convert(ImageConversionRequest(source: full, destinationDirectory: folder.appending(path: "padded-\(ext)"),
+                                                                              options: .init(format: .png)))
+            #expect(outcome.outputs.count == 1, "\(ext) with trailing bytes")
+        }
+    }
+
     // MARK: Decoder returning no pixels (Codex workspace-write sandbox, 2026-11-23)
 
     func solid(gray: CGFloat, alpha: CGFloat, width: Int = 64, height: Int = 48) throws -> CGImage {
