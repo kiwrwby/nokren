@@ -1,9 +1,11 @@
 import CoreGraphics
 import Foundation
 import ImageIO
+import UniformTypeIdentifiers
 
 public enum ImageConversionError: Error, LocalizedError {
     case unreadable(String)
+    case incomplete(String)
     case noPixelData(String)
     case formatUnavailable(ImageFormat)
     case tooLarge(ImageFormat, Int)
@@ -13,6 +15,7 @@ public enum ImageConversionError: Error, LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .unreadable(let name): "“\(name)” isn't an image Nokren can read."
+        case .incomplete(let name): "“\(name)” is incomplete: the file ends before the image does. It was probably cut off while downloading or copying."
         case .noPixelData(let name):
             "macOS couldn't decode the pixels of “\(name)”. HEIC and AVIF decoding needs IOSurface access, which agent sandboxes "
                 + "such as Codex workspace-write block; run the conversion outside the sandbox."
@@ -43,6 +46,9 @@ public enum ImageConverter {
               let width = properties[kCGImagePropertyPixelWidth] as? Int,
               let height = properties[kCGImagePropertyPixelHeight] as? Int
         else { throw ImageConversionError.unreadable(name) }
+        if let type = CGImageSourceGetType(source) as String?, endsEarly(request.source, type: type) {
+            throw ImageConversionError.incomplete(name)
+        }
 
         let orientation = (properties[kCGImagePropertyOrientation] as? NSNumber)?.uint32Value ?? 1
         let longEdge = max(width, height)
@@ -167,6 +173,91 @@ public enum ImageConverter {
     /// One row is enough to tell, and stays cheap for tiled HEIC; a real white or transparent image has bytes.
     static func hasPixelData(_ image: CGImage) -> Bool {
         image.cropping(to: CGRect(x: 0, y: image.height / 2, width: image.width, height: 1))?.dataProvider?.data != nil
+    }
+
+    /// ImageIO decodes a cut-off JPEG or PNG without an error, filling the missing rows with gray or black, and its status
+    /// API reports such files as complete (file-backed and incremental sources alike, macOS 27). So check that the
+    /// container reaches its own end before decoding. Other formats already fail to decode when cut.
+    static func endsEarly(_ url: URL, type: String) -> Bool {
+        guard let uti = UTType(type) else { return false }
+        let walk: (UnsafeRawBufferPointer) -> Bool
+        if uti.conforms(to: .jpeg) {
+            walk = jpegReachesEnd
+        } else if uti.conforms(to: .png) {
+            walk = pngReachesEnd
+        } else if uti.conforms(to: .heif) || uti.conforms(to: .heic) || type == "public.avif" {
+            walk = boxesReachEnd
+        } else {
+            return false
+        }
+        guard let data = try? Data(contentsOf: url, options: .alwaysMapped) else { return false }
+        return !data.withUnsafeBytes(walk)
+    }
+
+    /// Walks the marker segments; after each SOS skips entropy-coded data (stuffed `FF 00` and restart markers) to the
+    /// next marker. Complete once EOI is reached; bytes after it are ignored. An EXIF thumbnail's EOI sits inside APP1,
+    /// which is skipped by its length.
+    static func jpegReachesEnd(_ bytes: UnsafeRawBufferPointer) -> Bool {
+        let count = bytes.count
+        guard count >= 4, bytes[0] == 0xFF, bytes[1] == 0xD8 else { return true }
+        var index = 2
+        while index < count {
+            // libjpeg skips stray bytes before a marker; so do we.
+            while index < count, bytes[index] != 0xFF { index += 1 }
+            while index < count, bytes[index] == 0xFF { index += 1 }
+            guard index < count else { return false }
+            let marker = bytes[index]
+            index += 1
+            switch marker {
+            case 0xD9: return true
+            case 0x00, 0x01, 0xD0...0xD8: continue
+            default:
+                guard index + 1 < count else { return false }
+                let length = Int(bytes[index]) << 8 | Int(bytes[index + 1])
+                guard length >= 2, index + length <= count else { return false }
+                index += length
+                guard marker == 0xDA else { continue }
+                while index + 1 < count {
+                    if bytes[index] == 0xFF, bytes[index + 1] != 0, !(0xD0...0xD7).contains(bytes[index + 1]) { break }
+                    index += 1
+                }
+            }
+        }
+        return false
+    }
+
+    /// Complete once the IEND chunk fits in the file.
+    static func pngReachesEnd(_ bytes: UnsafeRawBufferPointer) -> Bool {
+        let count = bytes.count
+        guard count >= 8 else { return true }
+        var index = 8
+        while index + 8 <= count {
+            let length = (0..<4).reduce(0) { $0 << 8 | Int(bytes[index + $1]) }
+            let end = index + 12 + length
+            guard end <= count else { return false }
+            if bytes[index + 4] == 0x49, bytes[index + 5] == 0x45, bytes[index + 6] == 0x4E, bytes[index + 7] == 0x44 { return true }
+            index = end
+        }
+        return false
+    }
+
+    /// HEIF and AVIF are ISO BMFF: every top-level box must fit in the file. A truncated file cuts `mdat` short.
+    static func boxesReachEnd(_ bytes: UnsafeRawBufferPointer) -> Bool {
+        let count = bytes.count
+        var index = 0
+        while index + 8 <= count {
+            // Not a box type (four printable characters): trailing bytes after the last box.
+            guard (4..<8).allSatisfy({ (0x20...0x7E).contains(bytes[index + $0]) }) else { return true }
+            var size = (0..<4).reduce(0) { $0 << 8 | Int(bytes[index + $1]) }
+            if size == 0 { return true } // extends to the end of the file
+            if size == 1 {
+                guard index + 16 <= count else { return false }
+                size = (8..<16).reduce(0) { $0 << 8 | Int(bytes[index + $1]) }
+            }
+            guard size >= 8, size <= count - index else { return false }
+            index += size
+        }
+        return true
     }
 
     /// JPEG has no alpha: composite onto white instead of letting transparent pixels turn black.
