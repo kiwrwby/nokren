@@ -115,7 +115,7 @@ struct LinkCleanerTests {
             #expect(result.cleaned == link)
         }
         // `code` alone (a promo code, a country) is ordinary.
-        #expect(clean("https://shop.example/?code=SPRING&utm_source=x").cleaned == "https://shop.example/?code=SPRING")
+        #expect(clean("https://shop.example/?code=KIRBY&utm_source=x").cleaned == "https://shop.example/?code=KIRBY")
     }
 
     @Test func exceptionsAndCustomParameters() {
