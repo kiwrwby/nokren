@@ -50,6 +50,8 @@ A playlist where some items fail makes yt-dlp exit non-zero. If any item finishe
 
 Mapping yt-dlp's reported paths to published files goes through relative subpaths (`subpathsOfDirectory`) and a prefix match against the spellings of the staging root (`/var` vs `/private/var`, on-disk case).
 
+Format defaults: Prefer MP4 (`preferCompatible`) is on, so `--format-sort vcodec:h264,acodec:aac` plus `--merge-output-format mp4` pick streams QuickTime plays without re-encoding. A Quality cap goes first in the sort (`res:N,…`), so "Up to 2160p" on YouTube takes 4K VP9 over 1080p H.264. `before_dl` prints `%(vcodec)s`, and when no H.264 or HEVC arrived `YTDLP.compatibilityNote` adds a note naming the codec. Whole Playlist (`allowPlaylist`) is off by default and is a per-download choice in the sheet: settings never restore it.
+
 Overall progress: `before_dl` prints `format_id`; the number of `+`-separated parts is the number of streams, and `DownloadProgressTracker` folds stream and playlist position into one fraction.
 
 ## Transcription

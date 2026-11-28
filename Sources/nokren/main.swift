@@ -10,7 +10,7 @@ import Synchronization
 let usage = """
 usage:
   nokren download [--audio] [--audio-format original|m4a|mp3|opus|flac] [--max-height N]
-                  [--compatible] [--subs] [--playlist] [--to DIR] URL...
+                  [--no-compatible] [--subs] [--playlist] [--to DIR] URL...
   nokren convert  [--format jpeg|png|webp|avif|heic|tiff|gif] [--quality 0-100] [--lossless]
                   [--max-size PX] [--keep-metadata] [--to DIR] FILE...
   nokren audio    [--format m4a|mp3|flac|wav|opus] [--quality KBPS] [--reencode] [--to DIR] FILE...
@@ -168,7 +168,8 @@ case "download":
         guard let parsed = Int(height), parsed > 0 else { fail("--max-height must be a positive number") }
         options.maxHeight = parsed
     }
-    options.preferCompatible = args.flags.contains("--compatible")
+    // --compatible was the opt-in before H.264/MP4 became the default; it is still accepted.
+    options.preferCompatible = !args.flags.contains("--no-compatible")
     options.subtitles = args.flags.contains("--subs")
     // --no-playlist was the opt-out before the default flipped; it is still accepted and changes nothing.
     options.allowPlaylist = args.flags.contains("--playlist")

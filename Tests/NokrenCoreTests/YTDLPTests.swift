@@ -44,8 +44,29 @@ struct YTDLPTests {
         let index = try #require(args.firstIndex(of: "--format-sort"))
         #expect(args[index + 1] == "res:1080,vcodec:h264,acodec:aac")
         #expect(args.contains("--merge-output-format"))
-        let plain = try YTDLP.arguments(for: request(), toolchain: tools)
-        #expect(!plain.contains("--format-sort"))
+        let plain = try YTDLP.arguments(for: request { $0.preferCompatible = false }, toolchain: tools)
+        #expect(!plain.contains("--format-sort") && !plain.contains("--merge-output-format"))
+    }
+
+    /// NK-002: the default download is H.264/AAC in MP4, picked from the site's streams, never re-encoded.
+    @Test func defaultVideoIsQuickTimeCompatibleWithoutReencoding() throws {
+        let args = try YTDLP.arguments(for: request(), toolchain: tools)
+        let sort = try #require(args.firstIndex(of: "--format-sort"))
+        #expect(args[sort + 1] == "vcodec:h264,acodec:aac")
+        let merge = try #require(args.firstIndex(of: "--merge-output-format"))
+        #expect(args[merge + 1] == "mp4")
+        #expect(!args.contains("--recode-video") && !args.contains("--remux-video"))
+        #expect(args.contains("before_dl:NOKREN_CODEC %(vcodec)s"))
+    }
+
+    @Test func compatibilityNoteOnlyWhenNoH264OrHEVCArrived() {
+        #expect(YTDLP.compatibilityNote(videoCodecs: ["avc1.640028"]) == nil)
+        #expect(YTDLP.compatibilityNote(videoCodecs: ["hvc1.1.6.L120.90"]) == nil)
+        #expect(YTDLP.compatibilityNote(videoCodecs: ["NA", "none"]) == nil, "unknown codec or audio only: nothing to claim")
+        #expect(YTDLP.compatibilityNote(videoCodecs: []) == nil)
+        let note = YTDLP.compatibilityNote(videoCodecs: ["vp09.00.51.08", "avc1.4d401f", "av01.0.12M.08", "vp9"])
+        #expect(note?.contains("VP9, AV1") == true && note?.contains("QuickTime") == true)
+        #expect(YTDLP.parse("NOKREN_CODEC av01.0.08M.08") == .videoCodec("av01.0.08M.08"))
     }
 
     /// NK-001: a `watch?v=…&list=…` link is what the address bar holds while watching from a playlist.

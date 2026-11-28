@@ -14,7 +14,9 @@ public struct DownloadOptions: Codable, Sendable, Hashable {
     /// Upper bound for video height; nil = best available.
     public var maxHeight: Int?
     /// Prefer H.264/AAC in MP4 so the file plays everywhere (QuickTime, iOS, old TVs). Picks streams, never transcodes.
-    public var preferCompatible = false
+    /// On by default: the best streams are usually AV1 or VP9 in WebM, which QuickTime can't open. YouTube offers
+    /// H.264 up to 1080p, so 4K needs this off.
+    public var preferCompatible = true
     public var audioFormat: AudioFormat = .original
     public var subtitles = false
     /// yt-dlp `--sub-langs` syntax, e.g. "en.*,ru.*".

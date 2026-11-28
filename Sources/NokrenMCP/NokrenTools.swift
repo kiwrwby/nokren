@@ -167,7 +167,7 @@ public final class NokrenTools: MCPToolHandler {
         if try args.bool("audio_only") == true { options.mode = .audio }
         if let format = try args.string("audio_format") { options.audioFormat = DownloadOptions.AudioFormat(rawValue: format)! }
         options.maxHeight = try args.int("max_height")
-        options.preferCompatible = try args.bool("compatible") ?? false
+        options.preferCompatible = try args.bool("compatible") ?? true
         options.subtitles = try args.bool("subtitles") ?? false
         // One item per call: --no-playlist alone still downloads every entry of a link that is only a playlist,
         // and a model can't be trusted to have asked the user before fetching hundreds of videos.
