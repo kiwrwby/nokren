@@ -13,6 +13,13 @@ public struct HistoryEntry: Codable, Sendable, Identifiable, Equatable {
     /// nil on success.
     public var failure: String?
     public var spec: JobSpec
+    /// The job whose result this one was started from. Absent in history written before 2026-11.
+    public var origin: UUID?
+    /// `ResultFile.bookmark` per output, in order, so renamed or moved outputs can be found again.
+    /// shortcut: only the first `bookmarkLimit` outputs get one; raise it if long playlists need rename tracking.
+    public var bookmarks: [Data]?
+
+    static let bookmarkLimit = 4
 }
 
 /// Finished jobs, newest first, persisted to Application Support so they survive relaunch.
@@ -38,11 +45,12 @@ public final class HistoryStore {
 
     public func record(_ job: Job) {
         let kind: HistoryEntry.Kind = if case .download = job.spec { .download } else { .image }
-        var entry = HistoryEntry(id: job.id, kind: kind, title: job.title, finishedAt: Date(), outputs: [], failure: nil, spec: job.spec)
+        var entry = HistoryEntry(id: job.id, kind: kind, title: job.title, finishedAt: Date(), outputs: [], failure: nil, spec: job.spec, origin: job.origin)
         switch job.state {
         case .succeeded(let outcome):
             entry.outputs = outcome.outputs
             entry.outputBytes = outcome.outputBytes
+            entry.bookmarks = outcome.outputs.prefix(HistoryEntry.bookmarkLimit).map { ResultFile.bookmark(for: $0) ?? Data() }
         case .failed(let failure):
             entry.failure = failure.message
         default:

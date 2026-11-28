@@ -28,8 +28,8 @@ public final class JobQueue {
     }
 
     @discardableResult
-    public func enqueue(_ spec: JobSpec) -> Job {
-        let job = Job(spec: spec)
+    public func enqueue(_ spec: JobSpec, origin: UUID? = nil) -> Job {
+        let job = Job(spec: spec, origin: origin)
         jobs.append(job)
         schedule()
         return job
