@@ -47,14 +47,14 @@ Candidates for PDF → Markdown with structure, OCR, tables and page references:
 | PyMuPDF4LLM | Python over MuPDF (C) | AGPL-3.0, or a commercial licence from Artifex | Small wheel, no models | No |
 | poppler `pdftotext` | CLI | GPL | Homebrew | Used only as an independent reference for page and text checks |
 
-Docling, Marker and PyMuPDF4LLM weren't benchmarked: each needs a Python environment and (except PyMuPDF4LLM) model downloads of a gigabyte or more, which this milestone didn't fetch. Their rows come from their own documentation and licences, not from runs on this machine.
+Docling, Marker and PyMuPDF4LLM weren't benchmarked: each needs a Python environment and (except PyMuPDF4LLM) model downloads of a gigabyte or more, which weren't fetched for this comparison. Their rows come from their own documentation and licences, not from runs on this machine.
 
 Measured on this Mac (M-series, release build):
 - The PDFKit text layer reads 300 pages of a 4,351-page manual in 0.5 s.
 - `RecognizeDocumentsRequest` takes 0.2–0.3 s per page (English and dense Russian) once its models are compiled. The first use after install compiled them for 10–25 s.
 - Cyrillic OCR on a synthetic scan was exact, including "ё".
 
-Decision: the built-in engine is PDFKit for the text layer plus Vision for scanned pages and table structure, with no new dependencies and nothing downloaded. Marker's GPL code and restricted weights, and PyMuPDF's AGPL, rule them out for embedding in a distributable app. Docling is the candidate for an optional external backend, run as a separate process like yt-dlp, for complex layouts and LaTeX math. Adding it needs a benchmark on the same corpus first; see backlog.md.
+Decision: the built-in engine is PDFKit for the text layer plus Vision for scanned pages and table structure, with no new dependencies and nothing downloaded. Marker's GPL code and restricted weights, and PyMuPDF's AGPL, rule them out for embedding in a distributable app. Docling is the candidate for an optional external backend, run as a separate process like yt-dlp, for complex layouts and LaTeX math. Adding it needs a benchmark on the same corpus first.
 
 ## Launcher integration
 
