@@ -14,7 +14,7 @@ compatibility: macOS 26+ with the `nokren` command on PATH. Downloads need yt-dl
 - Ask the user first before anything that downloads beyond the task itself: installing yt-dlp or ffmpeg, `--download-model` (150 MB to 3.1 GB), or a playlist instead of one video.
 - Write into the folder the user named, or a working folder; pass `--to DIR`. Without `--to`, conversions write next to the source and downloads go to the user's Downloads folder.
 - Never delete outputs or originals to retry. Never guess passwords. Don't pass `--copy` to `link clean` unless asked: it replaces the clipboard.
-- In a sandboxed shell (for example Codex `workspace-write`) macOS blocks the hardware decoders and Core ML: HEIC sources came out as blank images while reporting success, and transcription fails. Run those commands with the sandbox escalation your agent offers, or outside it.
+- In a sandboxed shell (for example Codex `workspace-write`) macOS blocks IOSurface, so HEIC/AVIF conversion and transcription fail with an error that names the sandbox. Run those commands with the sandbox escalation your agent offers, or outside it.
 - Verify results from the printed paths, not just the exit code. Read `note:` lines: they describe real caveats (only the first frame of a GIF converted, some playlist items failed).
 
 ## MCP tools first

@@ -28,6 +28,6 @@ Behaviour:
 - Originals are never modified. Existing files are never replaced: `photo 2.webp`.
 - Orientation is applied, colour profiles (Display P3) are kept. JPEG has no alpha: transparency becomes white.
 - Animated sources: only the first frame is converted; stderr says so in a `note:` line.
-- Inside an agent sandbox (Codex `workspace-write`) a 6016 px HEIC came out as a blank 511×510 image with exit 0. Run HEIC conversions outside the sandbox and look at the result.
+- Inside an agent sandbox that blocks IOSurface (Codex `workspace-write`), HEIC and AVIF can't be decoded or encoded: the job fails with `macOS couldn't decode the pixels…` or `Couldn't encode the image…` naming the sandbox. Run those conversions outside the sandbox.
 - WebP output over 16,383 px on a side is refused; add `--max-size`.
 - Files convert in parallel. Each result path is printed when done; any failure makes the exit code 1, with `error: <file>: <message>` on stderr.

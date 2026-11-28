@@ -15,11 +15,11 @@
 
 ## Operation flow
 
-`JobSpec` (Codable enum: `.download(DownloadRequest)`, `.convertImage(ImageConversionRequest)`) is the one description of an operation. Every surface builds a `JobSpec` and hands it to `JobEngine.run`, either directly (CLI) or through `JobQueue` (app).
+`JobSpec` (Codable enum: `.download`, `.convertImage`, `.convertMedia`, `.transcribe`, `.convertDocument`, `.fetchDocument`, `.convertArticle`) is the one description of an operation. Every surface builds a `JobSpec` and hands it to `JobEngine.run`, either directly (CLI) or through `JobQueue` (app).
 
 `JobQueue` is the single owner of job state (`@MainActor @Observable`). Rules:
 
-- Two lanes, `network` and `local`, with separate concurrency limits (3 downloads, half the cores for images), so a slow download never blocks a conversion.
+- Two lanes, `network` and `local`, with separate concurrency limits (3 network jobs; half the cores, at least 2, for local ones), so a slow download never blocks a conversion.
 - Each start increments `Job.attempt`. Progress and results carry the attempt; anything from an older attempt (cancelled, then retried) is dropped.
 - Progress flows through an `AsyncStream` with a newest-only buffer, so the UI sees ordered, coalesced updates.
 - Cancel marks the job cancelled immediately and frees its slot; the task moves to `draining` until its processes have exited. `shutdown()` (called from `applicationShouldTerminate` after a confirmation) cancels everything and awaits the drained tasks, so no yt-dlp outlives the app.
@@ -28,7 +28,7 @@ Queue state is runtime-only. `HistoryStore` persists finished jobs (≤ 300) to 
 
 ## External tools
 
-`Toolchain.discover()` runs before every download and resolves `yt-dlp`, `ffmpeg` and a JS runtime from `~/Library/Application Support/Nokren/bin`, then Homebrew paths, then `PATH`. It is never persisted. The managed directory comes first so updates installed by Nokren win over a stale Homebrew copy.
+`Toolchain.discover()` runs before every job and resolves `yt-dlp`, `ffmpeg` and a JS runtime from `~/Library/Application Support/Nokren/bin`, then Homebrew paths, then `PATH`. It is never persisted. The managed directory comes first so updates installed by Nokren win over a stale Homebrew copy.
 
 `ProcessRunner` always takes an argument array (no shell), closes stdin, and streams stdout/stderr line by line through `readabilityHandler`. `FileHandle.bytes` is not used: it serializes blocking reads across handles, so one quiet process stalled the output of every other job.
 
@@ -91,7 +91,7 @@ Overall progress: `before_dl` prints `format_id`; the number of `+`-separated pa
 
 ## Links
 
-`LinkCleaner` (NokrenCore) is the one link-cleaning implementation; the menu bar, clipboard cleaning, the `CleanLinkIntent` Shortcuts action and `nokren link clean` all call it. It is synchronous, pure and offline, and its rules (`LinkRules`) are Codable data, so a browser extension, MCP tool or Service can reuse the same set later.
+`LinkCleaner` (NokrenCore) is the one link-cleaning implementation; the menu bar, clipboard cleaning, the `CleanLinkIntent` Shortcuts action and `nokren link clean` all call it. It is synchronous, pure and offline, and its rules (`LinkRules`) are Codable data. The browser extension and the MCP tool go through the same cleaner.
 
 - Text is never re-serialized. A link is split at the first `#` (the fragment is kept verbatim) and the first `?`; only raw query pieces between `&` are dropped, matched by their percent-decoded, lowercased name. Kept pieces, their order, duplicates, `+`/`%20` and Unicode stay byte for byte. The one path rewrite is Amazon's trailing `/ref=…` segment.
 - Rules: a global tracking list (`utm_*`, `fbclid`, `gclid`, `msclkid`, `yclid`, HubSpot/Mailchimp/Marketo ids, …, modelled on Firefox's query-stripping list and ClearURLs) plus site rules scoped by host and, where a name is functional elsewhere, by path (Google Search only on `/search`, so Docs keep their parameters). Navigation parameters (YouTube `v`, `list`, `index`, `t`; search `q`; Amazon `th`, `psc`) are never listed. Unknown parameters are kept.
@@ -149,7 +149,7 @@ Agent-Ready extracts the document's figures into `assets/` and references them f
 - Vector figures: painted-path boxes are clustered (union-find, grown 12 pt; thin lines participate as bridges but can't qualify a cluster alone). A cluster becomes a region when it covers 3–85% of the page, contains a box with real extent in both dimensions, and doesn't hold two or more paragraph-length text lines (that's a panel behind prose). Tabular pages are excluded — their grids of rules belong to the table detector. Regions render to PNG at ≈1,400 px on the long side (2–4× PDF resolution), at most 4 per page.
 - Encrypted PDFs get no figures: CGPDF has no unlock API, so content streams stay unreadable even when PDFKit opened the file with a password. The conversion carries a warning instead.
 - Scan budgets per page (`CGPDFShim`): forms nest at most 16 deep, a form already being scanned isn't entered again (a self-drawing form), and a page follows at most 2,048 form calls (32 per form), 2,048 image draws, 100,000 painted paths and 256 MB of image bytes. A page over budget gets the warning "This page draws more than the figure scan follows; some figures may be missing." An image stream drawn again on the same page reuses its bytes instead of copying them.
-- Files are written to a scratch folder as they are found (memory stays bounded on image-heavy documents), then copied into the package; `manifest.json` lists every asset with its hash. Asset names and bytes are deterministic, so packages stay byte-identical for the same input (engine version 3).
+- Files are written to a scratch folder as they are found (memory stays bounded on image-heavy documents), then copied into the package; `manifest.json` lists every asset with its hash. Asset names and bytes are deterministic, so packages stay byte-identical for the same input.
 
 Known limitations:
 - Headings set in body size without bold aren't detected, and Fast doesn't read fonts at all.
@@ -243,7 +243,7 @@ Not sandboxed: Nokren runs external binaries and writes to arbitrary user-chosen
 
 Requires macOS 26: the UI is built on system Liquid Glass components rather than fallbacks for older systems.
 
-Layout follows a torrent client: `NavigationSplitView` with a filter sidebar (All, Active, Completed, Stopped, Failed; Downloads, Images, with counts), a `Table` of transfers (Name, Size, Progress, Status, Speed, ETA, Saved, Added; sortable, multi-select, columns hideable and persisted via `TableColumnCustomization`), and an `.inspector` with the selected transfer's files, source, settings and log. `Transfer` flattens a live `Job` or a `HistoryEntry` into one row; actions (Stop, Retry, Show in Finder, Remove) work on the selection and never delete files.
+Layout follows a torrent client: `NavigationSplitView` with a filter sidebar (All, Active, Completed, Stopped, Failed; Downloads, Images, Media, Documents, with counts), a `Table` of transfers (Name, Size, Progress, Status, Speed, ETA, Saved, Added; sortable, multi-select, columns hideable and persisted via `TableColumnCustomization`), and an `.inspector` with the selected transfer's files, source, settings and log. `Transfer` flattens a live `Job` or a `HistoryEntry` into one row; actions (Stop, Retry, Show in Finder, Remove) work on the selection and never delete files.
 
 Adding works like "Add Torrent": a link (toolbar, ⌘L, ⌘V anywhere), files opened from Finder, or a drop anywhere on the window opens a sheet (`IntakeSheet`) with the options. Changes there are written straight to `SettingsStore`, so the last choice becomes the default.
 
@@ -262,10 +262,11 @@ A `MenuBarExtra` (window style) shares the one `AppModel` with the app: active j
 
 ### Finder integration (Services)
 
-Two `NSServices` entries in Info.plist (`NSSendFileTypes: public.image`) appear as Quick Actions when images are selected in Finder. Services are delivered to the running app process by pbs, so `ServiceProvider` shares `JobQueue`, settings and history with the window — there is no second conversion engine and no extension lifecycle:
+Three `NSServices` entries in Info.plist appear as Quick Actions in Finder: two for images (`public.image`), one for PDFs (`com.adobe.pdf`). Services are delivered to the running app process by pbs, so `ServiceProvider` shares `JobQueue`, settings and history with the window — there is no second conversion engine and no extension lifecycle:
 
 - "Convert with Nokren" converts immediately with the saved image preset, destination per settings (next to the originals by default). Originals are never modified; collisions get Finder-style "name 2" names from `OutputFile.place`.
 - "Convert with Nokren…" opens the main window with the add-images sheet preloaded, for changing format, size and destination first.
+- "Convert to Markdown with Nokren" converts the selected PDFs with the saved document options.
 
 Jobs started from the menu bar or a service are marked background; `Notifier` asks for notification authorization on first use and posts grouped completion/failure banners (`threadIdentifier`), because the user isn't looking at the table. Registration happens in `applicationDidFinishLaunching` via `NSApp.servicesProvider`; pbs discovers the entries after `pbs -update` (automatic at login).
 

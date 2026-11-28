@@ -64,6 +64,7 @@ Extension/ (popup, background)  ──native messaging (stdio)──▶  Nokren.
   - So is any non-public IP literal in any `inet_aton` spelling (`127.1`, `0x7f000001`, `2130706433`).
   - IPv6 forms carrying a private IPv4 address are refused: mapped, compatible, NAT64 and 6to4. Teredo and local NAT64 are refused outright.
   - The host name is resolved up front and refused if any address is non-public. This is only for a clear early error; the boundary is the next section.
+
 ### Downloads and fetches started from the browser
 
 Checking the first URL can't protect what yt-dlp does next: redirects, extractor API calls, CDN segments, embedded players, a second DNS answer, ffmpeg opening rtmp:// or rtsp:// directly. So every request Nokren makes for the browser passes three layers.
@@ -111,17 +112,14 @@ A real YouTube download works under this profile; it was verified with the token
 - The guard relays bytes inside the app process, so CPU cost scales with download speed.
 - The end-to-end scripts (`scripts/extension-e2e`) write real results into Nokren's configured output folders (Downloads by default) and delete nothing. Isolating them needs a test-only output folder the app can be launched with, which doesn't exist yet. Until then, point Nokren's download and document folders at a dedicated empty folder before running them.
 
-### Limits
+### Limits and data handling
 
-- Limits:
-  - 16 MB per request;
-  - 1 MB per reply (the browsers' limit; larger events are dropped, not sent);
-  - 10 MB of article HTML;
-  - PDFs up to 200 MB, uploaded in in-order chunks of at most 512 KB;
-  - the first chunk must carry `%PDF-`;
-  - 2 uploads at a time;
-  - 8 connections.
-  - An upload's staging folder is removed when its connection closes, the upload fails, or its job ends. Leftovers older than a day are removed at launch.
+- 16 MB per request.
+- 1 MB per reply (the browsers' limit; larger events are dropped, not sent).
+- 10 MB of article HTML.
+- PDFs up to 200 MB, uploaded in in-order chunks of at most 512 KB; the first chunk must carry `%PDF-`.
+- 2 uploads at a time, 8 connections.
+- An upload's staging folder is removed when its connection closes, the upload fails, or its job ends. Leftovers older than a day are removed at launch.
 - Cookies and credentials never leave the browser. For the PDF in the current tab, the browser fetches it with its own session and Nokren receives only the bytes. Nokren's own fetches use an ephemeral session: no cookies, no cache, no credential storage.
 - Page content is captured only on a click (`activeTab` + `scripting`), as text, and parsed in the app.
   - `ArticleConverter` parses with libxml2's HTML parser with `HTML_PARSE_NONET` and drops the DOCTYPE. `XMLDocument` then loads with external entities off.
@@ -211,6 +209,6 @@ The manual checks these leave open (Chrome toolbar, shortcut and menus, VoiceOve
 ## Not done
 
 - Safari: a Safari Web Extension target, whose sandboxed handler must reach the socket. That likely means moving the socket into a team-prefixed app group container, which needs a signing team. Not started.
-- Store ids and signed builds: Chromium Web Store and AMO listings, and a Developer ID build (the team requirement path is implemented but not exercised).
+- Store ids and signed builds: Chrome Web Store and AMO listings, and a Developer ID build (the team requirement path is implemented but not exercised).
 - Articles: site furniture outside `<article>`/`<main>` conventions still leaks. On Wikipedia that is "Edit links", the protection badge and the category list. Images stay remote links. Pages that render their text only after scripts run are captured as rendered, which is what the browser shows.
 - PDFs downloaded to disk earlier aren't offered. That would need the `downloads` permission and a path-taking operation, both deliberately absent.
