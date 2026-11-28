@@ -3,7 +3,6 @@ import Foundation
 
 public struct ProcessResult: Sendable {
     public var exitCode: Int32
-    /// Last stderr lines, kept for diagnostics when the tool fails.
     public var stderrTail: [String]
 }
 
@@ -17,7 +16,7 @@ public enum ProcessRunnerError: Error, LocalizedError {
     }
 }
 
-/// Runs an executable with an argument array (never through a shell) and streams its output line by line.
+/// Never through a shell.
 public enum ProcessRunner {
     public static func run(
         _ executable: URL,
@@ -89,7 +88,7 @@ public enum ProcessRunner {
     }
 }
 
-/// Splits a byte stream into lines. Calls arrive serially from one handle's readabilityHandler.
+/// Calls arrive serially from one handle's readabilityHandler.
 private final class LineBuffer: @unchecked Sendable {
     private var pending = Data()
     private let onLine: @Sendable (String) -> Void
@@ -116,7 +115,6 @@ private final class LineBuffer: @unchecked Sendable {
     }
 }
 
-/// Wraps `Process` so cancellation can signal it from another task.
 private final class ProcessHandle: @unchecked Sendable {
     private let process: Process
 

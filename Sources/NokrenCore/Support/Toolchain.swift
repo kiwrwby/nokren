@@ -1,13 +1,11 @@
 import CryptoKit
 import Foundation
 
-/// External executables Nokren drives. Resolved fresh before each job, never persisted.
+/// Resolved fresh before each job, never persisted.
 public struct Toolchain: Sendable, Equatable {
     public var ytdlp: URL?
     public var ffmpeg: URL?
-    /// Sits next to ffmpeg in every normal install; probing streams and durations.
     public var ffprobe: URL?
-    /// JavaScript runtime yt-dlp needs for full YouTube support. Deno is yt-dlp's default; node/bun also work.
     public var jsRuntime: JSRuntime?
 
     public struct JSRuntime: Sendable, Equatable {
@@ -62,11 +60,9 @@ public enum ToolInstallError: Error, LocalizedError {
     }
 }
 
-/// Installs or updates the official standalone yt-dlp build into the managed directory.
 public enum YTDLPInstaller {
     static let assetName = "yt-dlp_macos"
 
-    /// Returns the installed version string.
     @discardableResult
     public static func install(into directory: URL = Toolchain.managedDirectory, session: URLSession = .shared) async throws -> String {
         // Resolve "latest" once, so the checksum file and the binary come from the same release.
@@ -94,7 +90,6 @@ public enum YTDLPInstaller {
         return version
     }
 
-    /// `releases/latest` redirects to `releases/tag/<tag>`.
     static func pinnedReleaseBase(session: URLSession) async throws -> URL {
         var request = URLRequest(url: URL(string: "https://github.com/yt-dlp/yt-dlp/releases/latest")!)
         request.httpMethod = "HEAD"

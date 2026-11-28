@@ -1,11 +1,7 @@
 import Foundation
 import PDFKit
 
-/// The job-facing document pipeline: extract (or reuse the cached package for the same bytes, options
-/// and engine version), then publish into the destination without replacing anything. The source PDF is
-/// only read.
 public struct DocumentConverter: Sendable {
-    /// `~/Library/Caches/Nokren/documents/<key>/`, one complete package per key.
     public var cacheDirectory: URL
 
     public init(cacheDirectory: URL = DocumentCache.defaultDirectory) {
@@ -54,16 +50,13 @@ public struct DocumentConverter: Sendable {
         }
     }
 
-    /// The cached package for this source and options, converting first when there is none. Use
-    /// `packageWithLease` when reading the package's files afterwards: without the lease, cleanup in
-    /// another process may remove the package at any moment.
+    /// Use `packageWithLease` when reading the files afterwards: without the lease, cleanup in another process may
+    /// remove the package.
     public func package(for source: URL, options: DocumentOptions, password: String? = nil,
                         progress: @escaping @Sendable (JobProgress) -> Void) async throws -> URL {
         try await packageWithLease(for: source, options: options, password: password, progress: progress).package
     }
 
-    /// A package plus the shared lease that keeps cache cleanup (in any process) away from it. Hold
-    /// `lease` for as long as the package's files are read.
     public struct CachedPackage {
         public let package: URL
         public let lease: DocumentCache.Lease
@@ -82,9 +75,8 @@ public struct DocumentConverter: Sendable {
         let key = Self.cacheKey(sourceHash: hash, name: name, options: options)
         let target = cacheDirectory.appending(path: key, directoryHint: .isDirectory)
         let fileManager = FileManager.default
-        // The lease comes before the existence check and lasts until the caller is done, so a cleanup
-        // running alongside (the app while the CLI converts, or vice versa) can neither remove a package
-        // between the check and the read nor evict one on its way in.
+        // The lease comes before the existence check and lasts until the caller is done, so a concurrent cleanup
+        // can't remove the package in between.
         guard (try? fileManager.createDirectory(at: cacheDirectory, withIntermediateDirectories: true)) != nil else {
             throw DocumentError.destinationUnavailable(cacheDirectory.path)
         }
@@ -100,12 +92,10 @@ public struct DocumentConverter: Sendable {
                 guard let password else { throw DocumentError.passwordRequired(name) }
                 guard document.unlock(withPassword: password) else { throw DocumentError.wrongPassword(name) }
             }
-            // The folder's modification time is the least-recently-used marker for cleanup.
             try? fileManager.setAttributes([.modificationDate: Date()], ofItemAtPath: target.path)
             return CachedPackage(package: target, lease: lease)
         }
         DocumentCache.removeLeftovers(in: cacheDirectory)
-        // A failed or cancelled build leaves no lock file behind either.
         var built = false
         defer {
             if !built {
@@ -114,8 +104,7 @@ public struct DocumentConverter: Sendable {
             }
         }
 
-        // Figures are extracted into a scratch folder (bounded memory on image-heavy PDFs) and copied
-        // into the package at write time; the folder goes away whatever the outcome.
+        // A scratch folder keeps memory bounded on image-heavy PDFs.
         let assetsScratch = options.extractsImages
             ? FileManager.default.temporaryDirectory.appending(path: "nokren-assets-\(UUID().uuidString)", directoryHint: .isDirectory)
             : nil
@@ -136,8 +125,7 @@ public struct DocumentConverter: Sendable {
         return CachedPackage(package: target, lease: lease)
     }
 
-    /// Same bytes, file name, options and engine version → same key, on any machine. The name is part of
-    /// it because the package records it (`source.name`, the document.md header).
+    /// The name is part of the key because the package records it.
     static func cacheKey(sourceHash: String, name: String, options: DocumentOptions) -> String {
         let encoder = JSONEncoder()
         encoder.outputFormatting = .sortedKeys
@@ -149,7 +137,6 @@ public struct DocumentConverter: Sendable {
         try JSONDecoder().decode(DocumentPackage.Index.self, from: Data(contentsOf: package.appending(path: "index.json")))
     }
 
-    /// Outcome notes: what the reader of the result must know, never more than a few lines.
     static func notes(_ index: DocumentPackage.Index) -> [String] {
         var notes: [String] = []
         let ocr = index.pages.filter { $0.source == .ocr }.map(\.page)

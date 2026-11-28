@@ -9,14 +9,12 @@ public struct NokrenSettings: Codable, Sendable, Equatable {
     public var transcription = TranscriptionOptions()
     public var document = DocumentOptions()
     public var documentCache = DocumentCacheSettings()
-    /// nil = write next to the original file.
     public var imageOutputFolder: URL?
     public var mediaOutputFolder: URL?
     public var transcriptionOutputFolder: URL?
     public var documentOutputFolder: URL?
     public var links = LinkSettings()
-    /// Serve the browser extension and keep its native host registered. On by default: the
-    /// registration does nothing until the extension is installed.
+    /// On by default: the registration does nothing until the extension is installed.
     public var browserExtension = true
     /// Which changes of defaults saved settings already went through. 2: Prefer MP4 on (2026-11).
     var defaultsRevision = 2
@@ -59,11 +57,8 @@ public struct NokrenSettings: Codable, Sendable, Equatable {
 }
 
 public struct LinkSettings: Codable, Sendable, Equatable {
-    /// Opt-in: replace copied links with their cleaned form.
     public var cleansClipboard = false
-    /// Hosts never cleaned, as typed by the user (`example.com`).
     public var exceptions: [String] = []
-    /// Extra parameter names to remove everywhere (`ref`, `campaign_*`).
     public var extraParameters: [String] = []
 
     public init() {}

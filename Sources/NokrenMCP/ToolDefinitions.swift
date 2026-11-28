@@ -1,8 +1,6 @@
 import Foundation
 
-/// Tool arguments checked against the tool's own `inputSchema` (the subset these schemas use: object
-/// properties of type string, integer, boolean or array of strings, with enum, minimum, maximum,
-/// maxLength, maxItems, required, and no additional properties). Handlers read values that passed.
+/// Supports the subset these schemas use; handlers read only values that passed.
 struct Arguments {
     private let values: [String: JSONValue]
 

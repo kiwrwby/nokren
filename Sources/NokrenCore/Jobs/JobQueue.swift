@@ -3,7 +3,7 @@ import Observation
 
 public typealias JobRunner = @Sendable (JobSpec, @escaping @Sendable (JobProgress) -> Void) async throws -> JobOutcome
 
-/// Single owner of job state. UI, CLI and integrations enqueue specs here and observe `jobs`.
+/// Single owner of job state.
 @MainActor
 @Observable
 public final class JobQueue {
@@ -14,7 +14,7 @@ public final class JobQueue {
     @ObservationIgnored private var draining: [UUID: Task<Void, Never>] = [:]
     @ObservationIgnored private let runner: JobRunner
     @ObservationIgnored private let limits: [JobLane: Int]
-    /// Called once per job when it reaches a terminal state (not for cancellation of queued jobs).
+    /// Not called for cancellation of queued jobs.
     @ObservationIgnored public var onFinish: ((Job) -> Void)?
 
     public static let defaultLimits: [JobLane: Int] = [
@@ -64,7 +64,6 @@ public final class JobQueue {
         }
     }
 
-    /// Removes jobs from the list, cancelling any that are still active.
     public func remove(_ ids: Set<Job.ID>) {
         for job in jobs where ids.contains(job.id) { cancel(job) }
         jobs.removeAll { ids.contains($0.id) }
@@ -74,7 +73,6 @@ public final class JobQueue {
         jobs.removeAll { $0.state.isFinished }
     }
 
-    /// Cancels everything and waits until every child process has exited. Call before the app quits.
     public func shutdown() async {
         cancelAll()
         for task in Array(draining.values) { await task.value }
@@ -82,7 +80,6 @@ public final class JobQueue {
 
     public var hasActiveJobs: Bool { jobs.contains { !$0.state.isFinished } }
 
-    /// Resolves once every job currently in the queue has finished. Used by the CLI.
     public func waitUntilIdle() async {
         while hasActiveJobs {
             let pending = Array(tasks.values)

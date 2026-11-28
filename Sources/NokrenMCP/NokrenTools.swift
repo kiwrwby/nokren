@@ -4,9 +4,7 @@ import NokrenCore
 import Synchronization
 import UniformTypeIdentifiers
 
-/// The MCP tools: thin adapters from validated arguments to the same `JobSpec`s, `JobQueue` and
-/// document cache the app and CLI use. Long operations become jobs with ids; job state lives only as
-/// long as this process (see docs/mcp.md).
+/// Long operations become jobs; job state lives only as long as this process (docs/mcp.md).
 @MainActor
 public final class NokrenTools: MCPToolHandler {
     public nonisolated var instructions: String {
@@ -26,17 +24,14 @@ public final class NokrenTools: MCPToolHandler {
     static let maxPreparations = 4
     static let maxReadTokens = 20_000
     static let maxLinks = 100
-    /// A finished transcription's status carries this much of its text; the rest is read with nokren_read_output.
     static let transcriptPreviewCharacters = 4_000
     static let defaultReadCharacters = 16_000
     static let maxReadCharacters = 40_000
-    /// Text outputs nokren_read_output serves; larger files are refused rather than loaded.
     static let readableOutputs: Set<String> = ["txt", "srt", "vtt", "json", "md"]
     /// A ten-hour transcript is about 0.5 MB of text; the cap keeps a read (and its paging walk) short on the main actor.
     static let maxReadableOutputBytes = 8 << 20
     static let maxLogLineCharacters = 500
     static let maxErrorCharacters = 2_000
-    /// Default cap on a model download a call may trigger; the user raises it with `--max-model-download-mb`.
     public static let defaultModelDownloadLimit: Int64 = 1024 * 1_000_000
     static let sourceLimits: [String: Int64] = ["image": 1 << 30, "document": 2 << 30, "media": .max]
 
@@ -45,9 +40,7 @@ public final class NokrenTools: MCPToolHandler {
     /// Set by whoever launches the server, never by a call: the model's `allow_model_download` is intent only.
     let modelDownloadLimit: Int64
     private let approvedModels: ModelApprovals
-    /// Waiting requests, keyed by job id or document path; finishing work cancels their sleep.
     private var sleepers: [String: [UUID: Task<Void, Never>]] = [:]
-    /// Agent-package builds for document tools, by canonical PDF path, shared by concurrent calls.
     private var preparations: [String: Task<Void, any Error>] = [:]
     private var closing = false
 
@@ -77,8 +70,6 @@ public final class NokrenTools: MCPToolHandler {
         queue.onFinish = { [weak self] job in self?.wake(job.id.uuidString) }
     }
 
-    /// Cancels every job and preparation and waits until their processes have exited. Calls that arrive
-    /// afterwards start nothing.
     public func shutdown() async {
         closing = true
         let builds = Array(preparations.values)
@@ -228,9 +219,8 @@ public final class NokrenTools: MCPToolHandler {
         return try await start(.convertMedia(MediaConversionRequest(source: source, destinationDirectory: destination, options: options)), args)
     }
 
-    /// An audio or video file ffmpeg may open. ffmpeg picks its demuxer from the content: an ffconcat list
-    /// (or an HLS playlist, detected by extension) makes it read the files the list names, which may sit
-    /// outside the roots or behind a symlink. Such inputs are refused here, before ffprobe sees them.
+    /// ffmpeg picks its demuxer from the content: an ffconcat list or HLS playlist would make it read files
+    /// outside the roots, so those are refused before ffprobe sees them.
     private func mediaSource(_ args: Arguments) throws -> URL {
         let source = try policy.source(try args.string("path")!, maxBytes: Self.sourceLimits["media"]!)
         let kind = InputClassifier.kind(of: source)
@@ -362,7 +352,6 @@ public final class NokrenTools: MCPToolHandler {
         }
         let header: JSONValue = ["source": .string(read.source), "selection": .string(read.selection), "title": read.title.map(JSONValue.string) ?? .null,
                                  "pages": .array(read.pages.map { .int(Int64($0)) }), "tokens": .int(Int64(read.tokens))]
-        // The Markdown goes out once, as plain text, rather than twice (structured and serialized).
         return withExtendedLifetime(cached.lease) {
             MCPToolResult(content: [["type": "text", "text": .string(String(decoding: header.line(), as: UTF8.self))],
                                     ["type": "text", "text": .string(read.markdown)]],
@@ -370,9 +359,7 @@ public final class NokrenTools: MCPToolHandler {
         }
     }
 
-    /// The agent package for `source`, building it first if needed. The build runs on its own and is shared:
-    /// a call that stops waiting leaves it running, and the next call for the same file picks it up. nil when
-    /// it's still building after `wait` seconds.
+    /// The build is shared and outlives a call that stops waiting; the next call for the same file picks it up.
     private func preparedPackage(_ source: URL, wait: Double) async throws -> DocumentConverter.CachedPackage? {
         let key = source.path
         let build: Task<Void, any Error>
@@ -444,8 +431,7 @@ public final class NokrenTools: MCPToolHandler {
         return .structured(status(job))
     }
 
-    /// A text output of a finished job of this server process, by character range. Only files a job here
-    /// produced: this is not a general file reader, so a prompt-injected call can't read other files in a root.
+    /// Only files a job here produced: a general reader would let a prompt-injected call read other files in a root.
     private func readOutput(_ args: Arguments) throws -> MCPToolResult {
         let job = try lookup(try args.string("job_id")!)
         guard case .succeeded(let outcome) = job.state else {
@@ -475,14 +461,13 @@ public final class NokrenTools: MCPToolHandler {
             "characters": .int(Int64(range.text.count)), "total_characters": .int(Int64(range.total)),
         ]
         if let next = range.next { header["next_offset"] = .int(Int64(next)) }
-        // The text goes out once, as its own block, like nokren_document_read.
         return MCPToolResult(content: [["type": "text", "text": .string(String(decoding: JSONValue.object(header).line(), as: UTF8.self))],
                                        ["type": "text", "text": .string(range.text)]],
                              structuredContent: nil, isError: false)
     }
 
-    /// The output file itself, never what a link put in its place after the job: opened without following a
-    /// symlink and checked to be a regular file on the same descriptor that is then read.
+    /// Opened without following a symlink and checked on the same descriptor, so a link put in place after the job
+    /// isn't read.
     static func openOutput(_ file: URL) throws -> FileHandle {
         let descriptor = open(file.path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC)
         guard descriptor >= 0 else {
@@ -497,7 +482,7 @@ public final class NokrenTools: MCPToolHandler {
         return FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
     }
 
-    /// Characters `offset..<offset+limit` of `text` (whole Characters, so a multi-byte letter or emoji is never cut).
+    /// Whole Characters, so a multi-byte letter or emoji is never cut.
     static func page(of text: String, offset: Int, limit: Int) -> (text: String, offset: Int, next: Int?, total: Int) {
         let total = text.count
         let first = min(max(0, offset), total)
@@ -559,7 +544,6 @@ public final class NokrenTools: MCPToolHandler {
             fields["outputs"] = .array(outcome.outputs.map { .string($0.path) })
             if !outcome.notes.isEmpty { fields["notes"] = .array(outcome.notes.map(JSONValue.string)) }
             if let bytes = outcome.outputBytes { fields["output_bytes"] = .int(bytes) }
-            // An agent limited to these tools can't open files: hand it the start of the transcript, and the way to the rest.
             // Only the head is read: status is polled, and a long transcript shouldn't be loaded each time.
             if preview, case .transcribe = job.spec, let file = outcome.outputs.first(where: { $0.pathExtension == "txt" }),
                let handle = try? Self.openOutput(file) {
@@ -602,7 +586,6 @@ public final class NokrenTools: MCPToolHandler {
 
     // MARK: Waiting
 
-    /// Sleeps up to `seconds`, or until `wake(key)`, or until the calling request is cancelled.
     private func sleep(upTo seconds: Double, until key: String) async {
         guard seconds > 0 else { return }
         if let job = queue.jobs.first(where: { $0.id.uuidString == key }), job.state.isFinished { return }
@@ -620,7 +603,6 @@ public final class NokrenTools: MCPToolHandler {
     }
 }
 
-/// Models a tool call allowed to be downloaded; read by job runners off the main actor.
 final class ModelApprovals: Sendable {
     private let names = Mutex<Set<String>>([])
     func insert(_ name: String) { names.withLock { _ = $0.insert(name) } }

@@ -1,7 +1,6 @@
 import QuickLookThumbnailing
 import SwiftUI
 
-/// Quick Look thumbnail; decoding happens off the main thread inside QLThumbnailGenerator.
 struct Thumbnail: View {
     let url: URL
     var size: CGFloat = 20

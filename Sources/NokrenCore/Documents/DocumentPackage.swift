@@ -1,9 +1,8 @@
 import CryptoKit
 import Foundation
 
-/// Rough token count without a tokenizer at runtime. Calibrated against a byte-level BPE tokenizer
-/// (see docs/architecture.md, Documents): Latin text ≈ 3.5 characters per token, Cyrillic ≈ 2.4,
-/// digits and punctuation ≈ 1.5. Within ±15% on the measured manuals; it sizes chunks, it isn't a bill.
+/// Calibrated against a byte-level BPE tokenizer (docs/architecture.md, Documents); within ±15% on the measured
+/// manuals.
 public enum TokenEstimate {
     public static func count(_ text: String) -> Int {
         var latin = 0, cyrillic = 0, other = 0
@@ -19,8 +18,7 @@ public enum TokenEstimate {
     }
 }
 
-/// The on-disk result of a conversion: `document.md`, `index.json`, `manifest.json`, `chunks/*.md`.
-/// Byte-for-byte deterministic for the same source, options and engine version (no timestamps).
+/// Byte-for-byte deterministic for the same source, options and engine version: no timestamps.
 public struct DocumentPackage: Sendable {
     public struct Source: Codable, Sendable, Equatable {
         public var name: String
@@ -33,9 +31,7 @@ public struct DocumentPackage: Sendable {
         public var id: String
         public var file: String
         public var title: String
-        /// Heading trail from the top level down to this chunk's section.
         public var path: [String]
-        /// First and last source page the chunk covers.
         public var pages: [Int]
         public var tokens: Int
         public var characters: Int
@@ -47,15 +43,13 @@ public struct DocumentPackage: Sendable {
         public var level: Int
         public var page: Int
         public var chunk: String
-        /// Which occurrence of this exact heading line in document.md this is (1-based): manuals repeat
-        /// titles like "Example".
+        /// Manuals repeat titles like "Example".
         public var occurrence: Int
     }
 
     public struct PageEntry: Codable, Sendable, Equatable {
         public var page: Int
         public var source: ExtractedDocument.PageSource
-        /// Chunk holding the page's first block; nil for pages with no text.
         public var chunk: String?
     }
 
@@ -70,8 +64,6 @@ public struct DocumentPackage: Sendable {
         public var outline: [DocumentOutlineEntry]
         public var sections: [Section]
         public var chunks: [Chunk]
-        /// Extracted figures, one entry per file (repeated placements share a file). Empty unless the
-        /// package was built with image extraction.
         public var assets: [DocumentAsset]
         public var links: [DocumentLink]
         public var warnings: [DocumentWarning]
@@ -97,10 +89,7 @@ public struct DocumentPackage: Sendable {
     /// Bump when output for the same input changes; it is part of the cache key.
     public static let engineVersion = "4"
 
-    // MARK: Rendering
-
-    /// `assetPrefix` widens asset paths for chunks, which sit one level deeper than document.md
-    /// ("assets/x" there, "../assets/x" inside chunks/).
+    /// Chunks sit one level deeper than document.md, so their asset paths get "../".
     static func markdown(_ blocks: ArraySlice<DocumentBlock>, pageMarkers: Bool, firstPage: Int? = nil, assetPrefix: String = "") -> String {
         var out: [String] = []
         var page = firstPage.map { $0 - 1 } ?? 0
@@ -132,15 +121,12 @@ public struct DocumentPackage: Sendable {
         var header = "<!-- source: \(commentSafe(source.name)) · \(source.pages) pages · sha256 \(source.sha256.prefix(16)) -->\n"
         if let title = document.title { header += "<!-- title: \(commentSafe(title)) -->\n" }
         var body = markdown(document.blocks[...], pageMarkers: true)
-        // Trailing pages without text still get markers.
         let lastPage = document.blocks.last?.page ?? 0
         if lastPage < document.pageCount {
             body += (lastPage + 1...document.pageCount).map { "\n<!-- page \($0) -->\n" }.joined()
         }
         return header + "\n" + body
     }
-
-    // MARK: Chunks and sections
 
     static func chunks(_ document: ExtractedDocument, targetTokens: Int) -> (chunks: [(Chunk, String)], sections: [Section], pageChunks: [Int: String]) {
         let headingLevels = document.blocks.compactMap { $0.kind == .heading ? $0.level : nil }
@@ -160,7 +146,6 @@ public struct DocumentPackage: Sendable {
             let blocks = document.blocks[start..<end]
             let chunkID = id(result.count + 1)
             let text = markdown(blocks, pageMarkers: true, firstPage: blocks.first!.page, assetPrefix: "../")
-            // No heading at all: name the chunk by how it starts, marked as an excerpt.
             let opening = blocks.first.map { String($0.text.prefix(60)) + ($0.text.count > 60 ? "…" : "") } ?? "Untitled"
             let title = blocks.first(where: { $0.kind == .heading })?.text ?? trail.last?.title ?? "“\(opening)”"
             let path = trail.map(\.title)
@@ -195,10 +180,6 @@ public struct DocumentPackage: Sendable {
         return (result, sections, pageChunks)
     }
 
-    // MARK: Writing
-
-    /// Writes the full package into `directory` (which must exist and be empty). Figure files are
-    /// copied from the extraction scratch folder; their hashes were computed when they were written.
     static func write(_ document: ExtractedDocument, source: Source, options: DocumentOptions, to directory: URL) throws {
         let fileManager = FileManager.default
         var files: [(String, Data)] = []
@@ -244,7 +225,6 @@ public struct DocumentPackage: Sendable {
         try encoder.encode(manifest).write(to: directory.appending(path: "manifest.json"))
     }
 
-    /// Text placed inside an HTML comment can't close it or break the line.
     static func commentSafe(_ text: String) -> String {
         text.replacing("--", with: "—").replacing(/[\r\n]+/, with: " ")
     }

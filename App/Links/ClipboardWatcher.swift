@@ -28,12 +28,8 @@ private final class GeneralPasteboard: LinkPasteboard {
     }
 }
 
-/// Opt-in clipboard link cleaning. macOS has no pasteboard-changed notification, so this checks the
-/// change count once a second (a counter read, no contents). On a change it asks the system whether the
-/// item is probably a web URL, which doesn't read the contents or alert, and only then reads it, which
-/// macOS gates behind the "Paste from Other Apps" privacy setting: with Always Allow it reads silently;
-/// with Ask it reads once per launch so the system can ask and list Nokren in System Settings; with
-/// Deny it never reads.
+/// macOS has no pasteboard-changed notification: this polls `changeCount` once a second and reads the item only
+/// after `detectedPatterns` says it is probably a URL, which neither reads nor alerts.
 @MainActor
 final class ClipboardWatcher {
     var onCleaned: ((LinkCleaning) -> Void)?
@@ -63,7 +59,6 @@ final class ClipboardWatcher {
         }
     }
 
-    /// The app just wrote to the clipboard itself; leave that as written.
     func skipCurrentChange() {
         core?.skipCurrentChange(pasteboard)
     }

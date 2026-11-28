@@ -1,8 +1,6 @@
 import Foundation
 import NokrenBridge
 
-/// A PDF link sent from the browser: Nokren fetches it (without the browser's cookies) and converts it
-/// like a local file.
 public struct WebDocumentRequest: Codable, Sendable, Hashable {
     public var url: URL
     public var destinationDirectory: URL
@@ -33,9 +31,8 @@ public enum WebDocumentError: LocalizedError, Equatable {
     }
 }
 
-/// Fetches a public PDF into a private staging folder, then hands it to `DocumentConverter`.
-/// Ephemeral session: no cookies, no cache, no credentials. Every redirect target passes the same
-/// URL policy as the original link, including a DNS check.
+/// Ephemeral session: no cookies, no cache, no credentials. Every redirect target passes the same URL policy as
+/// the link.
 public struct WebDocumentFetcher: Sendable {
     public static let stagingRoot = URL.cachesDirectory.appending(path: "Nokren/browser", directoryHint: .isDirectory)
 
@@ -50,7 +47,6 @@ public struct WebDocumentFetcher: Sendable {
         try Task.checkCancellation()
         let conversion = DocumentConversionRequest(source: file, destinationDirectory: request.destinationDirectory, options: request.options)
         return try await DocumentConverter().run(conversion) { converting in
-            // Fetching is the first tenth; conversion reports 0…1 over the rest.
             var scaled = converting
             scaled.fraction = converting.fraction.map { 0.1 + 0.9 * $0 }
             progress(scaled)
@@ -133,12 +129,11 @@ public struct WebDocumentFetcher: Sendable {
         try handle.write(contentsOf: buffer)
     }
 
-    /// The PDF header must appear in the first kilobyte (the spec's allowance for leading junk).
+    /// The spec allows leading junk within the first kilobyte.
     public static func looksLikePDF(_ data: Data) -> Bool {
         data.prefix(1024).range(of: Data("%PDF-".utf8)) != nil
     }
 
-    /// The URL's last path component as a safe `.pdf` name.
     public static func fileName(for url: URL) -> String {
         var name = url.deletingPathExtension().lastPathComponent.removingPercentEncoding ?? ""
         name = name.replacing(/[\/:\\\u{0}-\u{1F}]/, with: " ").trimmingCharacters(in: .whitespaces)
@@ -147,7 +142,6 @@ public struct WebDocumentFetcher: Sendable {
         return String(name.prefix(120)) + ".pdf"
     }
 
-    /// Removes staging folders older than a day (a fetch or upload whose app was killed).
     public static func removeStaleStaging() {
         let folders = (try? FileManager.default.contentsOfDirectory(at: stagingRoot, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
         for folder in folders {

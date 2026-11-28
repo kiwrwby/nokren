@@ -142,8 +142,7 @@ struct GeneralSettings: View {
             }
         }
         .formStyle(.grouped)
-        // Walks every file of every model: off the main thread, once per appearance, not per render.
-        // Recomputed when a download starts or ends, so the total follows what the rows show.
+        // Walks every model file: off the main thread, and only when a download starts or ends.
         .task(id: model.modelDownloads.keys.sorted()) { modelBytes = await Task.detached { TranscriptionModel.diskUsage() }.value }
         .task { await refreshCache() }
         // A lower limit takes effect now, not after the next conversion.
@@ -159,7 +158,6 @@ struct GeneralSettings: View {
         cacheBytes < 0 ? "…" : cachePackages == 0 ? "Empty" : "\(Formatting.bytes(cacheBytes)) · \(cachePackages) \(cachePackages == 1 ? "document" : "documents")"
     }
 
-    /// Cache stats walk every package folder: off the main thread.
     private func refreshCache() async {
         let entries = await Task.detached { DocumentCache.entries() }.value
         cacheBytes = entries.reduce(0) { $0 + $1.bytes }

@@ -1,16 +1,14 @@
 import Foundation
 import Observation
 
-/// Everything a job needs to run. Codable so history, CLI and future IPC share one description of an operation.
+/// Codable so history and the CLI share one description of an operation.
 public enum JobSpec: Codable, Sendable, Hashable {
     case download(DownloadRequest)
     case convertImage(ImageConversionRequest)
     case convertMedia(MediaConversionRequest)
     case transcribe(TranscriptionRequest)
     case convertDocument(DocumentConversionRequest)
-    /// A PDF link from the browser: fetched, then converted like `convertDocument`.
     case fetchDocument(WebDocumentRequest)
-    /// A web page's HTML from the browser, saved as Markdown.
     case convertArticle(ArticleConversionRequest)
 
     public var lane: JobLane {
@@ -44,7 +42,6 @@ public enum JobSpec: Codable, Sendable, Hashable {
         if case .transcribe = self { true } else { false }
     }
 
-    /// PDF and article conversions: everything that ends as Markdown.
     public var isDocumentConversion: Bool {
         switch self {
         case .convertDocument, .fetchDocument, .convertArticle: true
@@ -53,13 +50,13 @@ public enum JobSpec: Codable, Sendable, Hashable {
     }
 }
 
-/// Jobs in different lanes don't compete for slots: a slow download never blocks image conversion.
+/// A slow download never blocks image conversion.
 public enum JobLane: String, Sendable, CaseIterable {
     case network, local
 }
 
 public struct JobProgress: Sendable, Equatable {
-    /// nil means indeterminate (e.g. merging formats, probing a URL).
+    /// nil means indeterminate.
     public var fraction: Double?
     public var phase: String?
     public var title: String?
@@ -89,7 +86,6 @@ public struct JobOutcome: Sendable, Equatable, Codable {
     public var outputs: [URL]
     public var inputBytes: Int64?
     public var outputBytes: Int64?
-    /// Honest caveats about the result, e.g. "only the first frame of an animated image was converted".
     public var notes: [String]
 
     public init(outputs: [URL], inputBytes: Int64? = nil, outputBytes: Int64? = nil, notes: [String] = []) {
@@ -110,7 +106,6 @@ public struct JobFailure: Sendable, Equatable, Codable {
     }
 }
 
-/// Errors that carry tool output worth showing in a "details" view.
 public protocol DiagnosticError: Error {
     var log: [String] { get }
 }
@@ -137,7 +132,6 @@ public final class Job: Identifiable {
     public let id = UUID()
     public let spec: JobSpec
     public let createdAt = Date()
-    /// The job whose result this job was started from, if any.
     public let origin: UUID?
     public internal(set) var title: String
     public internal(set) var state: JobState = .queued

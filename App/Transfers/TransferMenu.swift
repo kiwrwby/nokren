@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Context menu for one or more selected rows.
 struct TransferMenu: View {
     @Environment(AppModel.self) private var model
     let ids: Set<Transfer.ID>

@@ -1,7 +1,6 @@
 import NokrenCore
 import SwiftUI
 
-/// The settings a transfer ran with, as labeled rows.
 struct OptionsSummary: View {
     let spec: JobSpec
 

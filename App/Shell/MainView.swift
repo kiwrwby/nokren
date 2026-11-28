@@ -12,9 +12,8 @@ struct MainView: View {
     @State private var showsInspector = false
     @State private var isDropTargeted = false
     @State private var drops = 0
-    // Layout metrics for the responsive rules. The narrow/wide decision is reconstructed from the
-    // split view geometry rather than measured through the inspector, so opening and closing the
-    // inspector can't flip the decision back and forth.
+    // The narrow/wide decision comes from split view geometry, not the inspector, so opening the inspector can't
+    // flip it.
     @State private var windowWidth: CGFloat = 1080
     @State private var sidebarWidth: CGFloat = 196
     @State private var splitVisibility: NavigationSplitViewVisibility = .automatic
@@ -23,7 +22,6 @@ struct MainView: View {
         windowWidth - (splitVisibility == .detailOnly ? 0 : sidebarWidth)
     }
 
-    /// Below this width the inspector stops being a side column and becomes a sheet, so it never starves the table.
     private var isNarrow: Bool { detailWidth < 720 }
 
     var body: some View {
@@ -65,7 +63,6 @@ struct MainView: View {
         .onAppear { model.openMainWindow = { openWindow(id: "main") } }
         .focusedSceneValue(\.transferSelection, selection)
         .quickLookPreview($model.quickLookURL, in: model.quickLookItems)
-        // Like Finder: an open preview follows the selection.
         .onChange(of: selection) {
             guard model.quickLookURL != nil else { return }
             let files = model.resultFiles(selection).filter(\.isUsable)
@@ -79,7 +76,6 @@ struct MainView: View {
         }
     }
 
-    /// The inspector is a trailing column while there is room for it and a sheet when there isn't.
     private var wideInspector: Binding<Bool> {
         Binding(get: { !isNarrow && showsInspector }, set: { showsInspector = $0 })
     }
@@ -92,7 +88,6 @@ struct MainView: View {
         Binding(get: { model.resultProblem != nil }, set: { if !$0 { model.resultProblem = nil } })
     }
 
-    /// Jumps to a related job, clearing a filter or search that would hide its row.
     private func select(_ id: Transfer.ID) {
         if let transfer = model.transfers([id]).first, !(filter ?? .all).includes(transfer) || !search.isEmpty {
             filter = .all
@@ -114,6 +109,5 @@ struct MainView: View {
 }
 
 extension FocusedValues {
-    /// The main window's selected rows, for the File menu's result commands.
     @Entry var transferSelection: Set<Transfer.ID>?
 }

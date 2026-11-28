@@ -2,7 +2,6 @@ import Foundation
 import Synchronization
 import WhisperKit
 
-/// One transcription job: source media file, options, destination. Codable so history and CLI share it.
 public struct TranscriptionRequest: Codable, Sendable, Hashable {
     public var source: URL
     public var destinationDirectory: URL
@@ -21,7 +20,6 @@ public struct TranscriptionOptions: Codable, Sendable, Hashable {
 
         public var id: String { rawValue }
 
-        /// nil = let the model detect per segment.
         public var whisperCode: String? {
             switch self {
             case .auto: nil
@@ -56,10 +54,8 @@ public struct TranscriptionSegment: Codable, Sendable, Hashable {
     }
 }
 
-/// Replaceable backend boundary: the pipeline below works against this protocol; WhisperKit is the
-/// current implementation, but anything that produces timed segments can slot in.
 public protocol TranscriptionEngine: Sendable {
-    /// Throws when the engine can't run in this process at all; called before any audio is prepared.
+    /// Called before any audio is prepared.
     func checkAvailability() throws
     func transcribe(audioFile: URL, options: TranscriptionOptions,
                     progress: @escaping @Sendable (JobProgress) -> Void) async throws -> (segments: [TranscriptionSegment], language: String?)
@@ -105,22 +101,18 @@ public enum TranscriptionError: Error, LocalizedError, DiagnosticError {
     }
 }
 
-/// Curated multilingual (RU + EN) WhisperKit Core ML models. Names are folder names in
-/// argmaxinc/whisperkit-coreml; sizes are the summed file sizes of that folder on the Hub, shown before
-/// any download. Each model also needs the matching OpenAI tokenizer, fetched in the same download.
+/// Sizes are the summed file sizes of each Hub folder; each model also needs the matching OpenAI tokenizer.
 public enum TranscriptionModel {
     public struct CatalogItem: Sendable, Identifiable {
         public let name: String
         public let displayName: String
         public let megabytes: Int
         public let note: String
-        /// HuggingFace repo with `tokenizer.json` for this model's vocabulary.
         public let tokenizerRepo: String
         public var id: String { name }
     }
 
     public static let defaultName = "openai_whisper-small"
-    /// Short names the CLI and the MCP server accept, mapped to catalog names.
     public static let shortNames = ["base": "openai_whisper-base", "small": "openai_whisper-small",
                                     "large-v3-turbo": "openai_whisper-large-v3-v20240930_turbo_632MB", "large-v3": "openai_whisper-large-v3"]
     // `openai_whisper-large-v3_turbo` in the repo is large-v3 with a full 32-layer decoder (3.2 GB),
@@ -151,7 +143,6 @@ public enum TranscriptionModel {
         return files.contains { $0.pathExtension == "mlmodelc" } && names.isSuperset(of: ["config.json", "tokenizer.json", "tokenizer_config.json"])
     }
 
-    /// Bytes on disk under `folder` (the whole store by default, or one model's folder).
     public static func diskUsage(of folder: URL = modelsDirectory) -> Int64 {
         guard let enumerator = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: [.fileSizeKey]) else { return 0 }
         var total: Int64 = 0
@@ -161,8 +152,6 @@ public enum TranscriptionModel {
         return total
     }
 
-    /// What a download fetches, from the Hub's file listing. Exact sizes drive the size limit, the free-space
-    /// check, byte-accurate progress and the size check of every file that arrives.
     public struct DownloadPlan: Sendable, Equatable {
         public struct File: Sendable, Equatable {
             public let repo: String
@@ -176,10 +165,8 @@ public enum TranscriptionModel {
     static let hubEndpoint = URL(string: "https://huggingface.co")!
     static let modelRepo = "argmaxinc/whisperkit-coreml"
     static let tokenizerFiles = ["tokenizer.json", "tokenizer_config.json"]
-    /// Free space kept beyond the model itself, so a download never fills the volume to the last byte.
     static let diskHeadroom: Int64 = 256 << 20
 
-    /// Lists the files of a catalog model and its tokenizer with their sizes. One request per repository.
     public static func plan(_ name: String) async throws -> DownloadPlan {
         guard let item = catalog.first(where: { $0.name == name }) else {
             throw TranscriptionError.modelDownloadFailed("\(name) isn't a known model")
@@ -228,7 +215,6 @@ public enum TranscriptionModel {
             + "download the model outside it: nokren transcribe --download-model, or the Download button in the app."
     }
 
-    /// Refuses a plan over `maxBytes`, or one that wouldn't fit on the store's volume with headroom to spare.
     static func check(_ plan: DownloadPlan, name: String, maxBytes: Int64?, availableBytes: Int64?) throws {
         let display = catalog.first { $0.name == name }?.displayName ?? name
         if let maxBytes, plan.totalBytes > maxBytes {
@@ -243,12 +229,8 @@ public enum TranscriptionModel {
         (try? folder.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]))?.volumeAvailableCapacityForImportantUsage
     }
 
-    /// Explicit-consent download of a catalog model plus its tokenizer into the model store. Nothing is
-    /// downloaded unless this is called. The Hub listing comes first: a model over `maxBytes`, or one the
-    /// volume has no room for, fails before any model byte moves. Files land in a system-managed staging
-    /// folder on the same volume, each is checked against its listed size, and the finished model folder is
-    /// swapped in with one rename, so an interrupted or cancelled download never leaves a half-installed
-    /// model. `progress` is bytes received over the plan's total, in whole-percent steps.
+    /// Nothing is downloaded unless this is called. The listing comes first, so a model that is too large fails
+    /// before any byte moves; the finished folder is swapped in with one rename.
     @discardableResult
     public static func download(_ name: String, maxBytes: Int64? = nil, store: URL = modelsDirectory,
                                 progress: (@Sendable (Double) -> Void)? = nil) async throws -> URL {

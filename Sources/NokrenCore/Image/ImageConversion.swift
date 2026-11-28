@@ -41,13 +41,11 @@ public enum ImageFormat: String, Codable, Sendable, CaseIterable, Identifiable {
 
     public var supportsAlpha: Bool { self != .jpeg }
 
-    /// Formats whose only mode is lossless; the quality slider doesn't apply.
     public var isAlwaysLossless: Bool { self == .png || self == .tiff || self == .gif }
 
-    /// Formats with a real lossless mode in addition to lossy.
     public var hasLosslessOption: Bool { self == .webp }
 
-    /// WebP goes through libwebp; everything else through ImageIO, whose encoders vary by OS and hardware.
+    /// ImageIO encoders vary by OS and hardware.
     public var isAvailable: Bool {
         if self == .webp { return true }
         let types = CGImageDestinationCopyTypeIdentifiers() as? [String] ?? []
@@ -57,17 +55,15 @@ public enum ImageFormat: String, Codable, Sendable, CaseIterable, Identifiable {
 
 public struct ImageConversionOptions: Codable, Sendable, Hashable {
     public enum MetadataPolicy: String, Codable, Sendable, CaseIterable {
-        /// Copy EXIF/GPS/IPTC/XMP.
         case keep
-        /// Drop camera, location and editing metadata. Color profile and orientation are always kept.
+        /// Color profile and orientation are always kept.
         case strip
     }
 
     public var format: ImageFormat = .webp
-    /// 0…1, used by lossy formats.
     public var quality: Double = 0.82
     public var lossless = false
-    /// Longest edge in pixels; nil keeps the original size. Never upscales.
+    /// Never upscales.
     public var maxPixelSize: Int?
     public var metadata: MetadataPolicy = .strip
 

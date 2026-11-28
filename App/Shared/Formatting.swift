@@ -29,7 +29,6 @@ enum Formatting {
         return parts.isEmpty ? "Starting" : parts.joined(separator: " · ")
     }
 
-    /// "9.3 MB → 56 KB" for conversions, "474 KB · WEBM" for downloads.
     static func outcome(_ outcome: JobOutcome) -> String {
         if let input = outcome.inputBytes, let output = outcome.outputBytes {
             return "\(bytes(input)) → \(bytes(output))"
@@ -40,7 +39,6 @@ enum Formatting {
             .joined(separator: " · ")
     }
 
-    /// Relative size change, nil when it can't be computed.
     static func change(_ outcome: JobOutcome) -> Double? {
         guard let input = outcome.inputBytes, let output = outcome.outputBytes, input > 0 else { return nil }
         return Double(output - input) / Double(input)

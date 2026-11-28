@@ -5,7 +5,6 @@ import Foundation
 /// local network are refused, so a page the user is looking at can't steer Nokren's downloader or
 /// fetcher at the router, a dev server or `file:///`.
 public enum BridgeURLPolicy {
-    /// Syntax and literal-address checks: no network access.
     public static func webURL(_ string: String?) throws(BridgeError) -> URL {
         guard let string, !string.isEmpty, string.utf8.count <= Bridge.maxURLLength,
               let components = URLComponents(string: string), let url = components.url else {
@@ -26,7 +25,6 @@ public enum BridgeURLPolicy {
         return url
     }
 
-    /// True for an IP literal (v4 or v6, brackets optional) that is routable on the public internet.
     public static func isPublicAddress(_ literal: String) -> Bool {
         let bare = literal.hasPrefix("[") && literal.hasSuffix("]") ? String(literal.dropFirst().dropLast()) : literal
         var v4 = in_addr(), v6 = in6_addr()
@@ -34,7 +32,6 @@ public enum BridgeURLPolicy {
         return !isNonPublicAddress(literal: bare)
     }
 
-    /// Every address `host` resolves to, as numeric strings; nil when it doesn't resolve.
     public static func resolve(_ host: String) -> [String]? {
         var hints = addrinfo(ai_flags: 0, ai_family: AF_UNSPEC, ai_socktype: SOCK_STREAM, ai_protocol: 0,
                              ai_addrlen: 0, ai_canonname: nil, ai_addr: nil, ai_next: nil)
@@ -54,8 +51,7 @@ public enum BridgeURLPolicy {
         return addresses
     }
 
-    /// Syntax and literal-address check without throwing: for links and images written into
-    /// Markdown, which a previewer may load later.
+    /// For links and images written into Markdown, which a previewer may load later.
     public static func isPublicWebURL(_ url: URL) -> Bool {
         (try? webURL(url.absoluteString)) != nil
     }
@@ -76,9 +72,8 @@ public enum BridgeURLPolicy {
         if let failure { throw failure }
     }
 
-    /// Resolves the host and refuses it when any address is not public. Called right before Nokren
-    /// itself connects (a DNS name can point anywhere). A resolver answering differently on the
-    /// next lookup (rebinding) is not covered: the fetcher re-checks each redirect, not each socket.
+    /// Called right before Nokren connects. A resolver answering differently on the next lookup (rebinding) isn't
+    /// covered: the fetcher re-checks each redirect, not each socket.
     public static func checkResolvedHost(of url: URL) throws(BridgeError) {
         guard let host = url.host() else { throw BridgeError(.unsupportedURL, "That link has no host.") }
         var hints = addrinfo(ai_flags: 0, ai_family: AF_UNSPEC, ai_socktype: SOCK_STREAM, ai_protocol: 0,

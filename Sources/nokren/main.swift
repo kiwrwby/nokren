@@ -37,7 +37,6 @@ usage:
 /// after its last use.
 nonisolated(unsafe) var heldLeases: [DocumentCache.Lease] = []
 
-/// Where the CLI's own messages go. Normally stderr; see `silenceLibraryLogs()`.
 nonisolated(unsafe) var messages = FileHandle.standardError
 
 func fail(_ message: String) -> Never {
@@ -49,8 +48,7 @@ func log(_ message: String) {
     messages.write(Data((message + "\n").utf8))
 }
 
-/// PDFKit writes debug lines through NSLog for every page it reads fonts from. Keep the CLI's stderr
-/// meaningful: our messages go to a copy of the original stderr and fd 2 points at /dev/null.
+/// PDFKit logs through NSLog for every page; our messages go to a copy of stderr and fd 2 points at /dev/null.
 func silenceLibraryLogs() {
     let saved = dup(STDERR_FILENO)
     let null = open("/dev/null", O_WRONLY)
@@ -97,8 +95,6 @@ func describe(_ progress: JobProgress) -> String {
     return parts.joined(separator: "  ")
 }
 
-/// Runs the jobs; exits with 128 + signal when SIGINT or SIGTERM cancelled them, after their child
-/// processes have stopped and their partial outputs are gone.
 func run(_ specs: [JobSpec], concurrency: Int) async -> Bool {
     let interrupted = Mutex<Int32?>(nil)
     let jobs = Task { await runJobs(specs, concurrency: concurrency) }
@@ -353,7 +349,6 @@ case "link":
 case "doc":
     guard argv.count >= 3 else { fail(usage) }
     let interactive = isatty(STDERR_FILENO) == 1
-    // NOKREN_DEBUG=1 keeps library output (and crash messages) on stderr.
     if ProcessInfo.processInfo.environment["NOKREN_DEBUG"] != "1" { silenceLibraryLogs() }
     let args = Arguments(argv.dropFirst(3), valued: ["--preset", "--password", "--to", "--chunk", "--section", "--pages"])
     let json = args.flags.contains("--json")
@@ -369,7 +364,6 @@ case "doc":
         .flatMap { try? JSONDecoder().decode(NokrenSettings.self, from: $0) }?.documentCache ?? DocumentCacheSettings()
 
     if argv[2] == "cache" {
-        // Reads only the cache folder: never hashes or converts a PDF.
         struct CacheReport: Encodable {
             var directory: String
             var packages: Int
@@ -414,7 +408,6 @@ case "doc":
 
     let files = args.positional.map { URL(filePath: ($0 as NSString).expandingTildeInPath) }
     guard !files.isEmpty else { fail("no PDF given\n\(usage)") }
-    /// Maps engine errors to the documented exit codes, with the message on stderr.
     func exitCode(for error: any Error, file: URL) -> Int32 {
         log("error: \(file.lastPathComponent): \(error.localizedDescription)")
         switch error as? DocumentError {

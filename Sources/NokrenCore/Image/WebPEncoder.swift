@@ -14,8 +14,7 @@ enum WebPEncoder {
             throw ImageConversionError.tooLarge(.webp, maxDimension)
         }
 
-        // Keep the source RGB space (Display P3 stays P3) and tag it. Other models, and RGB spaces without an ICC
-        // representation (extended/linear), are converted to sRGB so the file is never untagged non-sRGB.
+        // Keep the source RGB space and tag it; other spaces become sRGB so the file is never untagged non-sRGB.
         let sRGB = CGColorSpace(name: CGColorSpace.sRGB)!
         let space = image.colorSpace.flatMap { $0.model == .rgb && $0.copyICCData() != nil ? $0 : nil } ?? sRGB
         let icc = space.name == CGColorSpace.sRGB ? nil : space.copyICCData() as Data?

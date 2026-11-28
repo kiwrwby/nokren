@@ -2,8 +2,6 @@ import AppKit
 import NokrenCore
 import SwiftUI
 
-/// Links settings: opt-in clipboard cleaning with the system's clipboard permission state, plus the
-/// user's exceptions and extra parameters (shared by the menu bar, clipboard cleaning and Shortcuts).
 struct LinkSettingsSection: View {
     @Environment(AppModel.self) private var model
     @State private var access = NSPasteboard.general.accessBehavior

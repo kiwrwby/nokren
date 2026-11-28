@@ -1,7 +1,6 @@
 import Foundation
 import NokrenCore
 
-/// One table row: a live job of this session or a finished one from history, flattened for display and sorting.
 struct Transfer: Identifiable {
     enum Status: Equatable {
         case waiting, active, done, failed, cancelled
@@ -16,23 +15,20 @@ struct Transfer: Identifiable {
     let failure: JobFailure?
     let date: Date
     let isLive: Bool
-    /// The job whose result this one was started from.
     let origin: UUID?
-    /// Outputs as last checked on disk; nil until the first check (or while not finished).
     let files: [ResultFile]?
 
     var isDownload: Bool {
         if case .download = spec { true } else { false }
     }
 
-    /// Media jobs preview their result like conversions; the glyph differs by purpose.
     var isAudioExtraction: Bool {
         if case .convertMedia(let request) = spec { request.options.purpose == .extractAudio } else { false }
     }
 
     var outputs: [URL] { outcome?.outputs ?? [] }
 
-    /// Finished, but none of its outputs can be used now. Still a success: the job did its work.
+    /// Still a success: the job did its work.
     var resultIsMissing: Bool {
         status == .done && files.map { !$0.isEmpty && !$0.contains(where: \.isUsable) } ?? false
     }
@@ -53,7 +49,6 @@ struct Transfer: Identifiable {
         }
     }
 
-    /// Converted images preview their result; running conversions preview their source.
     var preview: URL? {
         switch spec {
         case .convertImage(let request):
@@ -83,7 +78,6 @@ struct Transfer: Identifiable {
 
     var secondsRemaining: Int? { status == .active ? progress?.secondsRemaining : nil }
 
-    // Non-optional keys for Table sorting.
     var sortSize: Int64 { sizeBytes ?? -1 }
     var sortProgress: Double { fraction ?? (status == .failed ? -1 : 0) }
 }

@@ -1,9 +1,6 @@
 import AVFoundation
 import Foundation
 
-/// The job-facing transcription pipeline: probe the source, pull the audio out of video files with
-/// the existing ffmpeg path, transcribe through the engine, and export the selected formats next to
-/// the original (or the configured folder). The source file is never modified.
 public struct Transcriber: Sendable {
     public var toolchain: Toolchain
     public var engine: any TranscriptionEngine
@@ -66,9 +63,7 @@ public struct Transcriber: Sendable {
         var notes: [String]
     }
 
-    /// ffprobe gates the input; video sources, and audio in containers AVAudioFile can't open (audio-only
-    /// WebM, Matroska), get their audio pulled out into a scratch folder first. Other audio files go to
-    /// WhisperKit directly. Returns the file to transcribe and notes.
+    /// Audio in containers AVAudioFile can't open (audio-only WebM, Matroska) is extracted like video.
     private func extractAudioIfVideo(_ source: URL, progress: @escaping @Sendable (JobProgress) -> Void) async throws -> Prepared {
         guard let ffmpeg = toolchain.ffmpeg else { throw MediaConversionError.ffmpegMissing }
         let ffprobe = toolchain.ffprobe ?? MediaConverter.ffprobeNextTo(ffmpeg)

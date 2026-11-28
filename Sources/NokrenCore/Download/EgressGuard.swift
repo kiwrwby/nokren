@@ -20,11 +20,9 @@ public final class EgressGuard: @unchecked Sendable {
     public struct Lease: Sendable {
         public let port: UInt16
         public let token: String
-        /// For yt-dlp's `--proxy`.
         public var url: String { "http://\(EgressGuard.user):\(token)@127.0.0.1:\(port)" }
     }
 
-    /// Why a destination was refused, for logs and tests.
     public enum Refusal: Equatable, Sendable {
         case unauthorized, malformed, unresolved(String), nonPublic(String), upstream(String)
     }
@@ -33,8 +31,6 @@ public final class EgressGuard: @unchecked Sendable {
     private var listener: NWListener?
     private var port: UInt16 = 0
     private var tokens: Set<String> = []
-    /// Open client connections: the upstream once connected, whether the client proved a token,
-    /// and when bytes last moved (idle tunnels are closed).
     private struct Client {
         var connection: NWConnection
         var upstream: NWConnection?
@@ -48,7 +44,7 @@ public final class EgressGuard: @unchecked Sendable {
     private var starting: [CheckedContinuation<UInt16, Error>] = []
     private let resolve: @Sendable (String) -> [String]?
     private let allows: @Sendable (String) -> Bool
-    /// Last refusals, newest last (tests and diagnostics; never shown with tokens).
+    /// Never shown with tokens.
     private(set) var refusals: [Refusal] = []
 
     static let maxConnections = 64
@@ -72,7 +68,6 @@ public final class EgressGuard: @unchecked Sendable {
         self.idleTimeout = idleTimeout
     }
 
-    /// A token valid until `release`. Starts the listener on first use.
     public func lease() async throws -> Lease {
         let port = try await listeningPort()
         var bytes = [UInt8](repeating: 0, count: 24)
@@ -82,7 +77,6 @@ public final class EgressGuard: @unchecked Sendable {
         return Lease(port: port, token: token)
     }
 
-    /// Ends the token: new requests with it are refused. Open tunnels end with their job's process.
     public func release(_ lease: Lease) {
         queue.sync {
             _ = tokens.remove(lease.token)
@@ -150,7 +144,6 @@ public final class EgressGuard: @unchecked Sendable {
         client.stateUpdateHandler = { [weak self] state in
             switch state {
             case .cancelled, .failed:
-                // Closing either end closes the other.
                 self?.clients.removeValue(forKey: key)?.upstream?.cancel()
                 client.cancel()
             default:
@@ -166,7 +159,6 @@ public final class EgressGuard: @unchecked Sendable {
         startSweeper()
     }
 
-    /// Closes tunnels with no traffic for `idleTimeout`; runs only while connections are open.
     private func startSweeper() {
         guard sweeper == nil else { return }
         let timer = DispatchSource.makeTimerSource(queue: queue)
@@ -207,7 +199,6 @@ public final class EgressGuard: @unchecked Sendable {
     private struct Target {
         var host: String
         var port: UInt16
-        /// nil for CONNECT; the rewritten request head for plain HTTP.
         var head: Data?
     }
 
@@ -267,7 +258,6 @@ public final class EgressGuard: @unchecked Sendable {
         }
     }
 
-    /// The live token a Basic `Proxy-Authorization` carries, if any.
     private func token(in header: String) -> String? {
         guard header.lowercased().hasPrefix("basic "),
               let decoded = Data(base64Encoded: String(header.dropFirst(6)).trimmingCharacters(in: .whitespaces)),
@@ -278,8 +268,7 @@ public final class EgressGuard: @unchecked Sendable {
         return tokens.contains(token) ? token : nil
     }
 
-    /// Connects to the checked addresses in order: a dual-stack name whose IPv6 address is
-    /// unreachable on this network falls back to IPv4.
+    /// A dual-stack name whose IPv6 address is unreachable falls back to IPv4.
     private func connect(_ client: NWConnection, to addresses: ArraySlice<String>, destination: Target, rest: Data) {
         guard let address = addresses.first,
               let host = IPv4Address(address).map(NWEndpoint.Host.ipv4) ?? IPv6Address(address).map(NWEndpoint.Host.ipv6),
@@ -359,7 +348,6 @@ public final class EgressGuard: @unchecked Sendable {
     }
 }
 
-/// Mutable state shared by handlers that all run on one serial queue.
 private final class Box<Value>: @unchecked Sendable {
     var value: Value
     init(_ value: Value) { self.value = value }

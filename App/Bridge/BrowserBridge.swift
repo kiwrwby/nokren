@@ -2,24 +2,20 @@ import AppKit
 import NokrenBridge
 import NokrenCore
 
-/// The app's side of the browser extension: serves `BridgeServer` requests with the same engines,
-/// settings and queue as every other surface. Jobs started here show in the transfer table and
-/// notify like Finder Services jobs. See docs/browser-extension.md.
+/// The app's side of the browser extension; see docs/browser-extension.md.
 @MainActor
 final class BrowserBridge {
     static let helperName = "nokren-browser-host"
     static var helperURL: URL { Bundle.main.bundleURL.appending(path: "Contents/Helpers/\(helperName)") }
-    /// The host's code signing identifier (the tool target's bundle id).
     static let helperIdentifier = "app.nokren.browser-host"
 
     private let model: AppModel
     private var server: BridgeServer?
     private let receiver = Receiver()
-    /// Jobs created over the bridge, oldest first. Only these can be listed, cancelled or opened.
+    /// Only jobs created over the bridge can be listed, cancelled or opened.
     private var jobIDs: [Job.ID] = []
     private var uploads: [UUID: Upload] = [:]
     private var subscribers: [ObjectIdentifier: BridgeConnection] = [:]
-    /// Upload staging folders to remove when their job ends.
     private var staging: [Job.ID: URL] = [:]
     private var lastEvent: [Job.ID: Date] = [:]
     private var pendingEvent: Set<Job.ID> = []
@@ -40,7 +36,6 @@ final class BrowserBridge {
         receiver.bridge = self
     }
 
-    /// Follows the setting: serving and registered, or stopped with this copy's registration removed.
     func apply(enabled: Bool) {
         if enabled {
             if server == nil { start() }
@@ -51,8 +46,7 @@ final class BrowserBridge {
         }
     }
 
-    /// Keeps the browsers pointed at a helper that exists: rebuilt, updated or moved copies fix
-    /// themselves at launch. Another working copy's registration is left for "Use This Copy".
+    /// Another working copy's registration is left alone for "Use This Copy".
     private func registerIfNeeded() {
         guard startError == nil else { return }
         guard !BridgeManifests.isTranslocated(Self.helperURL) else {

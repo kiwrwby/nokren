@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Up to three thumbnails fanned like a stack of prints.
 struct ThumbnailStack: View {
     let images: [URL]
 

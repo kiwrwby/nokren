@@ -1,7 +1,6 @@
 import AppIntents
 import NokrenCore
 
-/// Shortcuts action over the same `LinkCleaner` as the menu bar and CLI, with the user's exceptions.
 struct CleanLinkIntent: AppIntent {
     static let title: LocalizedStringResource = "Clean Link"
     static let description = IntentDescription("Removes tracking parameters from a web link and unwraps redirect links, on this Mac without network requests. Signed and sign-in links come back unchanged.")

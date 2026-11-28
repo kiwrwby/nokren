@@ -1,21 +1,17 @@
 import Foundation
 
-/// When the optional "support development" reminder may appear. Nokren stays fully functional either way;
-/// the reminder is one inline card, never a dialog, notification or banner. All thresholds live here.
+/// All thresholds live here. The reminder is one inline card, never a dialog, notification or banner.
 public struct SupportReminderPolicy: Sendable, Equatable {
     public var minimumDaysSinceFirstUse = 21
     public var minimumActiveDays = 10
     public var minimumCompletedOperations = 15
-    /// At most one appearance per this many days.
     public var daysBetweenAppearances = 90
-    /// After "Not now".
     public var daysAfterDismissal = 180
 
     public static let standard = SupportReminderPolicy()
 
     public init() {}
 
-    /// `isBusy`: jobs are queued or running. The reminder never appears during processing.
     public func isDue(_ usage: SupportUsage, now: Date, isBusy: Bool) -> Bool {
         guard !isBusy, !usage.suppressed, let firstUse = usage.firstUse else { return false }
         guard now >= firstUse.addingTimeInterval(Self.days(minimumDaysSinceFirstUse)),
@@ -30,18 +26,15 @@ public struct SupportReminderPolicy: Sendable, Equatable {
     static func days(_ count: Int) -> TimeInterval { TimeInterval(count) * 86_400 }
 }
 
-/// Local-only usage counts behind the reminder: no analytics, nothing leaves the Mac. Only successfully
-/// finished operations count (downloads, conversions, transcriptions, documents), never time the app is open.
+/// Local only. Only successfully finished operations count, never time the app is open.
 public struct SupportUsage: Codable, Sendable, Equatable {
     public var firstUse: Date?
-    /// Local calendar days ("2026-11-23") with at least one finished operation; the most recent ones only.
     public var activeDays: [String] = []
     public var completedOperations = 0
-    /// Recently counted operation ids, so an operation reported twice (a job seen by two surfaces) counts once.
+    /// So a job seen by two surfaces counts once.
     public var recentOperations: [UUID] = []
     public var lastShown: Date?
     public var lastDismissed: Date?
-    /// "Never show again", or the user chose to support: the reminder is gone for good.
     public var suppressed = false
 
     static let keptDays = 64
@@ -60,7 +53,6 @@ public struct SupportUsage: Codable, Sendable, Equatable {
         suppressed = try container.decodeIfPresent(Bool.self, forKey: .suppressed) ?? false
     }
 
-    /// Counts one finished operation. Returns false when `operation` was already counted.
     @discardableResult
     public mutating func recordOperation(_ operation: UUID, at date: Date, calendar: Calendar = .current) -> Bool {
         guard !recentOperations.contains(operation) else { return false }
@@ -79,12 +71,11 @@ public struct SupportUsage: Codable, Sendable, Equatable {
     }
 }
 
-/// The one copy of `SupportUsage`, a JSON file shared by the app and the CLI. Every change is a locked
-/// read-modify-write, so two processes finishing jobs at once don't lose a count.
+/// A locked read-modify-write, so two processes finishing jobs at once don't lose a count.
 public struct SupportUsageStore: Sendable {
     public let fileURL: URL
 
-    /// `NOKREN_SUPPORT_FILE` redirects it (tests that run the CLI point it at a temporary file).
+    /// `NOKREN_SUPPORT_FILE` redirects it (tests that run the CLI).
     public static var defaultURL: URL {
         if let path = ProcessInfo.processInfo.environment["NOKREN_SUPPORT_FILE"], !path.isEmpty { return URL(filePath: path) }
         return URL.applicationSupportDirectory.appending(path: "Nokren/support.json")
@@ -100,8 +91,7 @@ public struct SupportUsageStore: Sendable {
         return (try? JSONDecoder().decode(SupportUsage.self, from: data)) ?? SupportUsage()
     }
 
-    /// Applies `change` under an exclusive lock and writes the result. Failures are dropped: losing a count
-    /// must never fail the operation that produced it.
+    /// Failures are dropped: losing a count must never fail the operation that produced it.
     @discardableResult
     public func update(_ change: (inout SupportUsage) -> Void) -> SupportUsage {
         let folder = fileURL.deletingLastPathComponent()
@@ -125,8 +115,7 @@ public struct SupportUsageStore: Sendable {
     }
 }
 
-/// Where "Support development" leads. Set at build time (`NOKREN_SUPPORT_URL`, see project.yml) by whoever
-/// publishes the build; nil means no destination, and then nothing in the app offers to support.
+/// Set at build time (`NOKREN_SUPPORT_URL`); nil means nothing in the app offers to support.
 public enum SupportDestination {
     public static func url(infoValue: Any?) -> URL? {
         guard let text = (infoValue as? String)?.trimmingCharacters(in: .whitespaces), !text.isEmpty,

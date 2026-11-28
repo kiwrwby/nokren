@@ -1,12 +1,11 @@
 import Foundation
 import WhisperKit
 
-/// WhisperKit backend for transcription: Core ML on-device, models from `TranscriptionModel`'s store.
 public struct WhisperKitEngine: TranscriptionEngine {
     public init() {}
 
-    /// Under a sandbox without IOSurface, Core ML can't run and WhisperKit's AVAudioFile reader raises an
-    /// Objective-C exception on compressed audio, which kills the process. Refuse before either is reached.
+    /// Without IOSurface, Core ML can't run and WhisperKit's AVAudioFile reader raises an uncatchable Objective-C
+    /// exception; refuse first.
     public func checkAvailability() throws {
         guard SandboxProbe.canCreateIOSurface else { throw TranscriptionError.computeUnavailable }
     }
@@ -28,9 +27,8 @@ public struct WhisperKitEngine: TranscriptionEngine {
     }
 }
 
-/// Owns the loaded WhisperKit instance. One transcription runs at a time (a WhisperKit instance must
-/// not decode two files at once, and two loaded models would double memory). Only one model stays
-/// loaded; it is unloaded after `idleUnload` without work so an idle app doesn't hold hundreds of MB.
+/// One transcription at a time (an instance can't decode two files at once) and one loaded model, unloaded after
+/// `idleUnload`.
 actor WhisperKitStore {
     static let shared = WhisperKitStore()
     private static let idleUnload: Duration = .seconds(120)
@@ -58,8 +56,7 @@ actor WhisperKitStore {
         }
     }
 
-    /// Takes the slot or queues for it. A job cancelled while queued leaves the queue at once instead
-    /// of waiting for the running transcription; it never holds the slot, so it must not release it.
+    /// A job cancelled while queued never holds the slot, so it must not release it.
     private func acquire(progress: @Sendable (JobProgress) -> Void) async throws {
         idleUnloadTask?.cancel()
         guard busy else {
@@ -86,7 +83,6 @@ actor WhisperKitStore {
         waiters.remove(at: index).continuation.resume(throwing: CancellationError())
     }
 
-    /// Hands the slot straight to the next waiter (busy stays true) or frees it and arms the idle unload.
     private func release() {
         if waiters.isEmpty {
             busy = false
@@ -123,9 +119,8 @@ actor WhisperKitStore {
 
     private func run(engine: WhisperKit, audioFile: URL, language: String?,
                      progress: @escaping @Sendable (JobProgress) -> Void) async throws -> (segments: [TranscriptionSegment], language: String?) {
-        // WhisperKit's own Progress counts finished VAD chunks plus seek position inside running ones,
-        // so it's real work done. The max of segment end times isn't: parallel workers decode chunks
-        // from all over the file. Capped below 1 until the run returns; never moves backwards.
+        // WhisperKit's Progress counts real work; the max segment end time doesn't (parallel workers decode all
+        // over the file). Capped below 1, never moves backwards.
         let overall = engine.progress
         let highest = Highest()
         engine.segmentDiscoveryCallback = { _ in
@@ -175,11 +170,8 @@ actor WhisperKitStore {
         return (segments, results.first?.language)
     }
 
-    /// `skipSpecialTokens` covers decoding, but timestamp/control tokens (`<|0.00|>`, `<|en|>`) have
-    /// leaked into segment text in some WhisperKit paths; strip any that remain. `[BLANK_AUDIO]` is
-    /// Whisper's marker for a window without speech, not content. Russian Whisper learned subtitle
-    /// credits from its training data and emits them over music and effects ("Корректор А.Егорова");
-    /// a segment that is nothing but such credits is dropped.
+    /// Control tokens leak into segment text in some WhisperKit paths. Russian Whisper emits subtitle credits
+    /// ("Корректор А.Егорова") over music; a segment of only such credits is dropped.
     static func visibleText(_ text: String) -> String {
         let visible = text.replacing(/<\|[^|]*\|>/, with: "").trimmingCharacters(in: .whitespacesAndNewlines)
         let credits = /(?:(?:Редактор субтитров|Корректор)\s+\p{Lu}\.\s?\p{Lu}[\p{L}-]+\.?\s*)+/
@@ -188,7 +180,6 @@ actor WhisperKitStore {
     }
 }
 
-/// Cancellation signal that survives into WhisperKit's @Sendable decode callback.
 private final class CancelFlag: @unchecked Sendable {
     private let lock = NSLock()
     private var cancelled = false
@@ -197,7 +188,6 @@ private final class CancelFlag: @unchecked Sendable {
     func cancel() { lock.withLock { cancelled = true } }
 }
 
-/// Highest value seen so far, shared with the segment callback.
 private final class Highest: @unchecked Sendable {
     private let lock = NSLock()
     private var value: Double = 0

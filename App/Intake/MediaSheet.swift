@@ -210,7 +210,6 @@ struct MediaSheet: View {
     }
 }
 
-/// Download state for one model: downloaded, in flight, or a Download button with the size in plain sight.
 struct ModelDownloadRow: View {
     @Environment(AppModel.self) private var model
     let name: String

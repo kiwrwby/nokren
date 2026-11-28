@@ -2,10 +2,7 @@ import Foundation
 import PDFKit
 import Vision
 
-/// PDF → blocks, on-device. The text layer (PDFKit lines with their geometry) is the source of truth;
-/// Vision's document recognizer reads pages that have no text layer and finds table structure on pages
-/// that look tabular. Nothing is inferred that isn't on the page: what can't be read is reported as a
-/// warning with its page number.
+/// Nothing is inferred that isn't on the page: what can't be read is a warning with its page number.
 public struct PDFExtractor: Sendable {
     public var options: DocumentOptions
 
@@ -13,18 +10,14 @@ public struct PDFExtractor: Sendable {
         self.options = options
     }
 
-    /// Text lines from one page, in page space (origin bottom-left).
     struct Line {
         var text: String
-        /// Runs of U+FFFD (unmapped glyphs) removed from `text`; dot leaders in tables of contents are often drawn this way.
+        /// Dot leaders in tables of contents are often drawn with unmapped glyphs.
         var unmappedRuns = 0
         var rect: CGRect
         var page: Int
-        /// Set on the stand-in line for a detected table: its Markdown.
         var table: String?
-        /// Set on the stand-in line for an extracted figure: its package-relative asset path.
         var image: String?
-        /// The whole line is set in a bold face (Balanced and Agent only; Fast doesn't read fonts).
         var bold = false
         var height: CGFloat { rect.height }
     }
@@ -122,8 +115,6 @@ public struct PDFExtractor: Sendable {
             warnings.append(.init(page: index + 1, message: "No text layer and OCR is off; this page is missing from the output."))
         }
 
-        // Figures: embedded images and vector regions, written to the scratch folder as they are
-        // found. Only the Agent-Ready preset extracts them (a bare .md can't carry an assets folder).
         var assets: [DocumentAsset] = []
         var assetPlacements: [Int: [PDFAssetExtractor.Placement]] = [:]
         if options.extractsImages, let assetsDirectory {
@@ -171,7 +162,6 @@ public struct PDFExtractor: Sendable {
             let pageTables = tables[index] ?? []
             var kept = lines.filter { line in !pageTables.contains { $0.rect.insetBy(dx: -2, dy: -2).contains(CGPoint(x: line.rect.midX, y: line.rect.midY)) } }
             kept += pageTables.map { Line(text: "", rect: $0.rect, page: index + 1, table: $0.markdown) }
-            // Figures take their place in reading order like any other line.
             kept += (assetPlacements[index] ?? []).map { Line(text: "", rect: $0.rect, page: index + 1, image: $0.file) }
             blocks += Self.blocks(from: Self.readingOrder(kept), bodyHeight: bodyHeight, levels: levels)
             if !pageTables.isEmpty {
@@ -213,14 +203,12 @@ public struct PDFExtractor: Sendable {
         )
     }
 
-    /// CGPDF (the content stream reader used for figures) has no unlock API: any /Encrypt means no
-    /// figures, even when PDFKit opened the file with a password.
+    /// CGPDF has no unlock API: any /Encrypt means no figures, even when PDFKit opened the file.
     static func pdfIsEncrypted(_ url: URL) -> Bool {
         CGPDFDocument(url as CFURL)?.isEncrypted == true
     }
 
-    /// Flags lines set entirely in bold, from the page's attributed string (fonts and traits). Lines are
-    /// found in the page text in order, so repeated phrases map to the right occurrence.
+    /// Lines are found in the page text in order, so repeated phrases map to the right occurrence.
     static func markBold(_ lines: inout [Line], on page: PDFPage) {
         guard let attributed = page.attributedString, attributed.length > 0 else { return }
         var text = ""
@@ -284,7 +272,6 @@ public struct PDFExtractor: Sendable {
         }
     }
 
-    /// First occurrence of `anchor` not inside a word and not already inside a Markdown link.
     static func wordRange(of anchor: String, in text: String) -> Range<String.Index>? {
         var searchStart = text.startIndex
         while let range = text.range(of: anchor, range: searchStart..<text.endIndex) {
@@ -334,7 +321,6 @@ public struct PDFExtractor: Sendable {
         return (result, runs)
     }
 
-    /// A text layer from fonts without a Unicode map: U+FFFD for every word, or private-use code points.
     /// One unmapped run per line (a dot leader) is fine; one per few letters means the text is lost.
     static func looksGarbled(_ lines: [Line]) -> Bool {
         var privateUse = 0, letters = 0, runs = 0
@@ -378,8 +364,7 @@ public struct PDFExtractor: Sendable {
         return key
     }
 
-    /// Small lines in the top or bottom 8% of the page whose text (digits ignored) repeats on many pages.
-    /// Headings ("Chapter 3" at the top of each chapter's first page) are larger and never count.
+    /// Headings ("Chapter 3" at the top of a chapter's first page) are larger and never count.
     static func isMarginLine(_ line: Line, pageHeight: CGFloat, bodyHeight: CGFloat) -> Bool {
         line.height <= bodyHeight * 1.15 && (line.rect.minY < pageHeight * 0.08 || line.rect.maxY > pageHeight * 0.92)
     }
@@ -400,8 +385,7 @@ public struct PDFExtractor: Sendable {
         return Set(counts.filter { $0.value >= threshold }.keys)
     }
 
-    /// A short margin line that carries this page's number or label ("Creation Fuse Reference 46"):
-    /// a running footer whose chapter part changes too often to count as repeated.
+    /// A running footer whose chapter part changes too often to count as repeated.
     static func isFolio(_ line: Line, pageNumber: Int, label: String, pageHeight: CGFloat, bodyHeight: CGFloat) -> Bool {
         guard isMarginLine(line, pageHeight: pageHeight, bodyHeight: bodyHeight), line.text.count <= 80 else { return false }
         let tokens = line.text.split(whereSeparator: { $0.isWhitespace || $0 == "|" || $0 == "·" })
@@ -416,7 +400,6 @@ public struct PDFExtractor: Sendable {
 
     // MARK: Headings
 
-    /// Character-weighted median line height: the body text size.
     static func bodyLineHeight(_ pages: [[Line]]) -> CGFloat {
         var weighted: [(CGFloat, Int)] = pages.flatMap { $0.map { (($0.height * 2).rounded() / 2, $0.text.count) } }
         guard !weighted.isEmpty else { return 12 }
@@ -435,9 +418,8 @@ public struct PDFExtractor: Sendable {
             && !line.text.hasSuffix(",") && bulletMarker(line.text) == nil
     }
 
-    /// Heading sizes mapped to Markdown levels 1...6. Only sizes used at least three times rank; one-off sizes (a
-    /// cover title, a chapter-opening flourish) take the level of the nearest ranked size below them, so
-    /// a cover doesn't push every real section down to level 4.
+    /// One-off sizes (a cover title) take the level of the nearest ranked size below, so a cover doesn't push
+    /// every section down.
     static func headingLevels(_ pages: [[Line]], bodyHeight: CGFloat) -> [CGFloat: Int] {
         var counts: [CGFloat: Int] = [:]
         var firstPage: [CGFloat: Int] = [:]
@@ -464,8 +446,6 @@ public struct PDFExtractor: Sendable {
 
     // MARK: Reading order
 
-    /// Top-to-bottom, with two-column regions read left column first. A line that crosses the gutter
-    /// (a title, a full-width figure caption) ends a band; each band's columns are emitted in order.
     static func readingOrder(_ lines: [Line]) -> [Line] {
         // Baselines quantized to 2 pt so the comparison is a strict weak ordering.
         let sorted = lines.sorted { a, b in
@@ -493,9 +473,8 @@ public struct PDFExtractor: Sendable {
         return ordered
     }
 
-    /// An x position in the middle of the text area that (almost) no narrow line crosses, with columns of
-    /// text side by side on both sides. A few crossing lines are allowed: a title or the last line of an
-    /// abstract above the columns; they become band breaks in `readingOrder`.
+    /// A few crossing lines are allowed (a title, the last line of an abstract); they become band breaks in
+    /// `readingOrder`.
     static func gutter(_ lines: [Line]) -> CGFloat? {
         guard let left = lines.map(\.rect.minX).min(), let right = lines.map(\.rect.maxX).max(), right - left > 100 else { return nil }
         let width = right - left
@@ -541,8 +520,6 @@ public struct PDFExtractor: Sendable {
         return nil
     }
 
-    /// A body-size line set entirely in bold, short and not a sentence fragment: a run-in section title
-    /// ("2. Разрешенное использование", "Summary").
     static func isBoldHeading(_ line: Line, bodyHeight: CGFloat) -> Bool {
         line.bold && line.height < bodyHeight * 1.3 && line.text.count <= 120 && line.text.contains(where: \.isLetter)
             && !line.text.hasSuffix(",") && !line.text.hasSuffix(":") && line.text.first.map({ !"•◦▪●–—-*".contains($0) }) ?? false
@@ -623,8 +600,6 @@ public struct PDFExtractor: Sendable {
         return merged
     }
 
-    /// Same paragraph (or list item) when the next line follows closely in the same column without a
-    /// first-line indent, or flows on in the next column mid-sentence.
     static func continues(_ previous: Line, with line: Line, kind: DocumentBlock.Kind, indent: CGFloat) -> Bool {
         let sameColumn = line.rect.minX < previous.rect.maxX && line.rect.maxX > previous.rect.minX
         let gap = previous.rect.minY - line.rect.maxY
@@ -641,9 +616,8 @@ public struct PDFExtractor: Sendable {
         return false
     }
 
-    /// Joins wrapped lines. A line ending in a hyphen joins without a space but keeps the hyphen: a
-    /// compound ("well-known", "из-за") can't be told from a word split by hyphenation without a
-    /// dictionary, and keeping a character is better than deleting one. Soft hyphens (U+00AD) are already gone.
+    /// A line-end hyphen is kept: a compound ("well-known", "из-за") can't be told from a hyphenated word without
+    /// a dictionary.
     static func join(_ text: String, _ next: String) -> String {
         if text.hasSuffix("-"), text.dropLast().last?.isLetter == true, next.first?.isLetter == true {
             return text + next
@@ -651,7 +625,6 @@ public struct PDFExtractor: Sendable {
         return text + " " + next
     }
 
-    /// Keeps extracted text from turning into Markdown it never was.
     static func escape(_ text: String, kind: DocumentBlock.Kind) -> String {
         var text = text
         for (character, replacement) in [("\\", "\\\\"), ("*", "\\*"), ("`", "\\`"), ("_", "\\_")] where text.contains(character) {
@@ -672,7 +645,6 @@ public struct PDFExtractor: Sendable {
         }
         if text.contains("<") { text = text.replacing(/<(?=[A-Za-z\/!?])/, with: "&lt;") }
         guard kind != .table, let first = text.first else { return text }
-        // Line starts that Markdown reads as structure: headings, quotes, lists, rules, fences, tables, link refs.
         if "#>+|[=~".contains(first)
             || (first == "-" && (text.count == 1 || text.dropFirst().first.map { $0 == " " || $0 == "-" } == true))
             || (kind == .paragraph && first.isNumber && text.prefixMatch(of: /\d+[.)](\s|$)/) != nil) {
@@ -701,9 +673,6 @@ public struct PDFExtractor: Sendable {
         return context.makeImage()
     }
 
-    /// Tabular text pages: at least three rows split into the same 3+ column starts, or into the same 2
-    /// starts with a short first cell (a key and its description). Two-column prose (long lines on both
-    /// sides of a gutter) and tables of contents (title + page number) don't qualify.
     static func looksTabular(_ lines: [Line]) -> Bool {
         var rows: [CGFloat: [Line]] = [:]
         for line in lines { rows[(line.rect.midY / 3).rounded(), default: []].append(line) }
@@ -718,7 +687,6 @@ public struct PDFExtractor: Sendable {
         return shapes.values.contains { $0 >= 3 }
     }
 
-    /// A Vision table on a text page, with each cell's text taken from the text layer under the cell.
     static func nativeTable(_ table: DocumentObservation.Container.Table, page: PDFPage) -> (rect: CGRect, markdown: String)? {
         let box = page.bounds(for: .mediaBox)
         func pageRect(_ region: NormalizedRegion) -> CGRect {
@@ -759,7 +727,6 @@ public struct PDFExtractor: Sendable {
         func inside(_ rect: CGRect, _ regions: [CGRect]) -> Bool {
             regions.contains { $0.insetBy(dx: -0.005, dy: -0.005).contains(CGPoint(x: rect.midX, y: rect.midY)) }
         }
-        // (top edge, block) pairs, sorted top-down at the end; Vision's paragraphs are already in reading order.
         var placed: [(top: CGFloat, block: DocumentBlock)] = []
         let titleText = document.title?.transcript
         for paragraph in document.paragraphs {
@@ -813,7 +780,6 @@ public struct PDFExtractor: Sendable {
         return metadata
     }
 
-    /// The PDF's own bookmarks: authoritative section titles and pages when present.
     static func outline(_ document: PDFDocument) -> [DocumentOutlineEntry] {
         var entries: [DocumentOutlineEntry] = []
         func walk(_ node: PDFOutline, level: Int) {

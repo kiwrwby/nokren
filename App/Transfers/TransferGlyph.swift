@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Image preview for conversions, a symbol for downloads and media jobs.
 struct TransferGlyph: View {
     let transfer: Transfer
     var size: CGFloat

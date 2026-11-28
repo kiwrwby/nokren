@@ -2,8 +2,7 @@ import Darwin
 import Foundation
 import Security
 
-/// Native messaging framing, used unchanged on the app socket: a 32-bit length in native byte order,
-/// then that many bytes of UTF-8 JSON.
+/// A 32-bit native-endian length, then UTF-8 JSON; used unchanged on the app socket.
 public enum BridgeFrame {
     public enum ReadError: Error, Equatable {
         /// The peer announced more than `limit`; the stream can't be trusted past this point.
@@ -11,7 +10,6 @@ public enum BridgeFrame {
         case truncated
     }
 
-    /// nil at a clean end of stream.
     public static func read(_ descriptor: Int32, limit: Int) throws -> Data? {
         var header = [UInt8](repeating: 0, count: 4)
         switch try readFully(descriptor, into: &header) {
@@ -32,7 +30,6 @@ public enum BridgeFrame {
         return writeFully(descriptor, header + data)
     }
 
-    /// Bytes read before end of stream; throws nothing for EOF, only for real read errors.
     private static func readFully(_ descriptor: Int32, into buffer: inout [UInt8]) throws -> Int {
         var done = 0
         let total = buffer.count
@@ -65,21 +62,19 @@ public enum BridgeFrame {
     }
 }
 
-/// Where the app listens. A Unix socket in a per-user 0700 folder: nothing on the network, nothing
-/// other users can reach.
+/// A per-user 0700 folder: nothing on the network, nothing other users can reach.
 public enum BridgeLocation {
     public static var defaultSocket: URL {
         URL.applicationSupportDirectory.appending(path: "Nokren/Bridge/bridge.sock")
     }
 }
 
-/// The connecting process, as the kernel reports it.
 public struct BridgePeer: Sendable {
     public let uid: uid_t
     public let pid: pid_t
     let auditToken: Data
 
-    /// Checks the peer's running code (not its path on disk) against a code requirement.
+    /// Checks the running code, not its path on disk.
     public func satisfies(_ requirement: BridgeCodeRequirement) -> Bool {
         var code: SecCode?
         let attributes = [kSecGuestAttributeAudit: auditToken] as CFDictionary
@@ -101,8 +96,7 @@ public struct BridgePeer: Sendable {
     }
 }
 
-/// A compiled code requirement. SecRequirement is immutable once created, so sharing it across
-/// the accept thread and the app is safe.
+/// SecRequirement is immutable once created, so sharing it across threads is safe.
 public struct BridgeCodeRequirement: @unchecked Sendable {
     public let requirement: SecRequirement
 
@@ -113,7 +107,6 @@ public struct BridgeCodeRequirement: @unchecked Sendable {
     }
 }
 
-/// Requirement the native host must satisfy to talk to the app.
 public enum BridgeHostRequirement {
     /// With a team identity: that team's signature on the host's identifier. Without one (ad-hoc
     /// development builds) the exact code directory hash of the host shipped inside this app.
@@ -133,7 +126,6 @@ public enum BridgeHostRequirement {
         return BridgeCodeRequirement(text)
     }
 
-    /// The team identifier this process is signed with; nil for ad-hoc signatures.
     public static func ownTeamIdentifier() -> String? {
         var code: SecCode?
         var information: CFDictionary?
@@ -145,8 +137,7 @@ public enum BridgeHostRequirement {
     }
 }
 
-/// One accepted client. Replies and events are written under a lock: events come from the app's
-/// job observers while a reply may be on its way.
+/// Writes are serialized: job observers send events while a reply may be on its way.
 public final class BridgeConnection: @unchecked Sendable {
     public let peer: BridgePeer
     private let descriptor: Int32
@@ -182,14 +173,12 @@ public final class BridgeConnection: @unchecked Sendable {
     }
 }
 
-/// Answers requests. Called off the main thread, one request at a time per connection.
+/// Called off the main thread, one request at a time per connection.
 public protocol BridgeHandler: AnyObject, Sendable {
     func handle(_ request: BridgeRequest, from connection: BridgeConnection) async -> Result<BridgeResult, BridgeError>
     func connectionClosed(_ connection: BridgeConnection)
 }
 
-/// The app's end of the bridge: accepts local connections, drops any peer `authorize` refuses,
-/// validates every request and hands it to the handler.
 public final class BridgeServer: @unchecked Sendable {
     public enum StartError: Error, Equatable {
         case unsafeFolder(String)
@@ -272,8 +261,7 @@ public final class BridgeServer: @unchecked Sendable {
         return true
     }
 
-    /// A connected descriptor, or nil when nobody listens. Writes after the app hangs up fail with
-    /// EPIPE instead of killing the process.
+    /// Writes after the app hangs up fail with EPIPE instead of killing the process.
     public static func connect(to socketURL: URL) -> Int32? {
         let descriptor = socket(AF_UNIX, SOCK_STREAM, 0)
         guard descriptor >= 0 else { return nil }
@@ -354,8 +342,7 @@ public final class BridgeServer: @unchecked Sendable {
         }
     }
 
-    /// Bridges the async handler onto this connection's thread: requests on one connection are
-    /// answered in order.
+    /// Requests on one connection are answered in order.
     private static func wait<T: Sendable>(_ work: @escaping @Sendable () async -> T) -> T {
         let semaphore = DispatchSemaphore(value: 0)
         nonisolated(unsafe) var value: T?

@@ -1,7 +1,5 @@
 import SwiftUI
 
-/// Grouped like a torrent client: add, act on the selection, inspect. Each group shares one glass background.
-/// At narrow widths the labels collapse to icons so the toolbar stays usable next to the search field.
 struct MainToolbar: ToolbarContent {
     let model: AppModel
     let selection: Set<Transfer.ID>

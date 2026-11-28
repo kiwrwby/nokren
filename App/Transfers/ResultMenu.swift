@@ -1,9 +1,8 @@
 import NokrenCore
 import SwiftUI
 
-/// Actions for result files, derived from what each file is rather than from the job that made it.
-/// The one builder behind the table's context menu, the inspector's per-file menu, the menu bar panel and
-/// the File menu, so every surface offers the same actions with the same names.
+/// The one builder behind the context menu, inspector, menu bar panel and File menu, so every surface offers the
+/// same actions.
 struct ResultMenu: View {
     let model: AppModel
     let files: [ResultFile]
@@ -72,9 +71,7 @@ struct ResultMenu: View {
 }
 
 extension NSItemProvider {
-    /// A result file for drags and Copy. Offered as file contents (a copy, never a move); the suggested
-    /// name keeps Finder from naming the copy after its type ("WebP Image.webp"). Finder adds the
-    /// extension itself, so it is left out.
+    /// Offered as file contents (a copy, never a move); the suggested name keeps Finder from naming it after its type.
     static func result(_ url: URL) -> NSItemProvider? {
         let provider = NSItemProvider(contentsOf: url)
         provider?.suggestedName = url.deletingPathExtension().lastPathComponent

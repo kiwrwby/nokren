@@ -1,45 +1,36 @@
 import Foundation
 import UniformTypeIdentifiers
 
-/// The pasteboard as the clipboard cleaner needs it. NSPasteboard in the app, a fake in tests.
 public protocol LinkPasteboard: AnyObject {
     var changeCount: Int { get }
     var itemCount: Int { get }
-    /// Type identifiers of the first item.
     var types: [String] { get }
     func string() -> String?
-    /// Replaces the contents with `link` (also as `public.url` when asked) and returns the new change count.
     func write(link: String, asURL: Bool) -> Int
 }
 
-/// Opt-in automatic cleaning of copied links. Decides, for one pasteboard change, whether to replace the
-/// contents; never touches anything but a lone plain-text web link, and writes only when the cleaner
-/// actually removed something. Remembers its own write so the change it causes isn't processed again.
+/// Touches only a lone plain-text web link, writes only when the cleaner removed something, and remembers its own
+/// write so it isn't processed again.
 public final class ClipboardLinkCleaner {
     public enum Outcome: Equatable {
-        /// No change since the last check, or the change is our own write.
         case noChange
         case ignored(String)
-        /// Looked at a link that needed nothing (clean or deliberately skipped).
         case unchanged(LinkCleaning)
         case cleaned(LinkCleaning)
     }
 
     private var seenChangeCount: Int
 
-    /// Starts from the current change count: whatever is on the clipboard when the feature is switched
-    /// on was copied before consent and is left alone.
+    /// Whatever is on the clipboard when the feature is switched on was copied before consent and is left alone.
     public init(startingAt changeCount: Int) {
         seenChangeCount = changeCount
     }
 
-    /// Cheap check for the polling loop: reads only the change count.
     public func hasNewChange(_ pasteboard: LinkPasteboard) -> Bool {
         pasteboard.changeCount != seenChangeCount
     }
 
-    /// Marks the current contents as handled without reading them: the app's own copies ("Copy Original"
-    /// must stay original) and changes that can't be read (no permission, not a link).
+    /// Without reading: the app's own copies ("Copy Original" must stay original) and changes that can't be read.
     public func skipCurrentChange(_ pasteboard: LinkPasteboard) {
         seenChangeCount = pasteboard.changeCount
     }

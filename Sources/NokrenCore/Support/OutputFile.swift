@@ -1,9 +1,8 @@
 import Foundation
 
-/// Output files are written to a hidden temp file in the destination folder and then moved into place
-/// with an exclusive rename, so an existing file is never replaced and a crash never leaves a half-written result.
+/// Written to a hidden temp file in the destination, then moved with an exclusive rename: nothing is replaced and
+/// a crash never leaves a half-written result.
 public enum OutputFile {
-    /// Finder-style candidates: "name.ext", "name 2.ext", "name 3.ext", …
     static func candidate(directory: URL, baseName: String, fileExtension: String, attempt: Int) -> URL {
         let name = attempt == 1 ? baseName : "\(baseName) \(attempt)"
         let url = directory.appending(path: name)
@@ -14,7 +13,6 @@ public enum OutputFile {
         directory.appending(path: ".nokren-\(UUID().uuidString)").appendingPathExtension(fileExtension)
     }
 
-    /// Moves `temporary` to the first free name. Throws if the destination folder is unwritable.
     public static func commit(_ temporary: URL, directory: URL, baseName: String, fileExtension: String) throws -> URL {
         for attempt in 1...10_000 {
             let target = candidate(directory: directory, baseName: baseName, fileExtension: fileExtension, attempt: attempt)
@@ -39,7 +37,6 @@ public enum OutputFile {
         throw CocoaError(.fileWriteFileExists)
     }
 
-    /// Moves a finished file into `directory` under its own name, deduplicated. Copies when crossing volumes.
     public static func place(_ file: URL, directory: URL) throws -> URL {
         let ext = file.pathExtension
         let base = file.deletingPathExtension().lastPathComponent

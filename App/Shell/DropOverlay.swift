@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Appears only while something is dragged over the window: the whole window is the drop target.
 struct DropOverlay: View {
     @State private var arrived = false
 
