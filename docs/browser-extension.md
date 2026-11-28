@@ -206,7 +206,7 @@ Not automatable here:
 - Chrome's context menus can't be opened through DevTools.
 - VoiceOver wasn't checked anywhere.
 
-The manual checks these leave open (Chrome toolbar, shortcut and menus, VoiceOver, both browsers end to end) are part of the mandatory pre-alpha gate in manual-checks.md.
+The manual checks these leave open (Chrome toolbar, shortcut and menus, VoiceOver, both browsers end to end) are done by hand before the alpha.
 
 ## Not done
 
