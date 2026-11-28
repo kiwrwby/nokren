@@ -13,7 +13,7 @@ Nokren connects only when an operation needs it and the user (or an agent the us
 | Installing or updating yt-dlp (Settings → Tools, `nokren tools install`) | github.com (yt-dlp releases) | Requests for the release and its `SHA2-256SUMS` |
 | Downloading a transcription model (the Download button, `--download-model`, `allow_model_download`) | huggingface.co | The model's file listing and files; no token |
 
-Transcription, image, audio, video and PDF conversion, OCR, link cleaning and the support reminder make no network requests (transcription was checked with all network denied by `sandbox-exec`). Opening the app makes none either. Downloads started from the browser are confined to public addresses (see browser-extension.md, Download boundary).
+Transcription, image, audio, video and PDF conversion, OCR, link cleaning and the support reminder make no network requests (transcription was checked with all network denied by `sandbox-exec`). Opening the app makes none either. Downloads started from the browser are confined to public addresses (see browser-extension.md, Downloads and fetches started from the browser).
 
 ## Stored on this Mac
 

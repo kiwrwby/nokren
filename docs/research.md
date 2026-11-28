@@ -6,7 +6,7 @@ Checked on 2026-11-21 via the GitHub API and source reading. Only findings that 
 
 - **Dinky** (MIT) keeps its engine in a SwiftPM package (`DinkyCoreImage`) with the app and a `dinky` CLI on top. **mediashift** (MIT) splits the same way (`ConversionCore`/`ConversionKit` + CLI + app).
 - **Dogubako** (AGPL, not reusable) defines each tool once as a spec and generates CLI, HTTP and MCP surfaces from it.
-- Decision: `NokrenCore` package with `JobSpec` as the single operation description; app, `nokren` CLI and future App Intents/Raycast all enqueue `JobSpec`s into the same `JobEngine`.
+- Decision: `NokrenCore` package with `JobSpec` as the single operation description; the app, the `nokren` CLI and the MCP server all run `JobSpec`s through the same `JobEngine`.
 
 ## yt-dlp
 
