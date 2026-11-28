@@ -27,11 +27,13 @@ nokren convert --format webp --quality 80 --max-size 2560 photos/*.heic
 nokren audio --format mp3 --quality 192 clips/*.mp4
 nokren video --format mkv --codec hevc --max-height 1080 movie.mov
 nokren transcribe --model small --language ru --format txt,srt --download-model talk.mp4
-nokren link clean 'https://youtu.be/dQw4w9WgXcQ?si=abc&t=42'   # → https://youtu.be/dQw4w9WgXcQ?t=42
+nokren link clean 'https://youtu.be/dQw4w9WgXcQ?si=abc&t=138'  # → https://youtu.be/dQw4w9WgXcQ?t=138
 pbpaste | nokren link clean --json --copy
 ```
 
 Result paths go to stdout, one per line; progress and errors go to stderr. Exit status 1 if any job failed. SIGINT or SIGTERM cancels the running jobs (their ffmpeg/yt-dlp processes stop, no partial file is left) and exits 130 or 143.
+
+`nokren link clean` prints one line per input (the cleaned link, or the input unchanged), or one JSON object per line with `--json` (`original`, `cleaned`, `status`: cleaned/clean/skipped/invalid, `removed`, `unwrapped`, `warnings`). It makes no network requests. Exit 0 when every input was a web link, 1 when one wasn't, 2 on a usage error.
 
 `nokren doc` converts PDFs on-device and lets agents read them in parts:
 
@@ -53,7 +55,7 @@ ln -s "$PWD/skills/nokren" ~/.claude/skills/nokren          # Claude Code (all p
 ln -s "$PWD/skills/nokren" <project>/.agents/skills/nokren  # Codex and OpenCode
 ```
 
-Checked on 2026-11-23 with Claude Code 2.1.316, Codex CLI 0.166 and OpenCode 1.19.5 on one task covering an image, audio extraction, a transcript, a PDF section with its page and a link, outputs verified by file. Codex and OpenCode used the skill from `.agents/skills`. Claude Code used it only when its skill listing had room for the description: with 134 skills installed it lists some, `nokren` included, by name alone and the model doesn't pick it. In Codex's `workspace-write` sandbox HEIC/AVIF conversion and transcription can't run (no IOSurface access); both now fail with an error that says so instead of a blank image or a crash.
+Checked on 2026-11-23 with Claude Code 2.1.316, Codex CLI 0.166 and OpenCode 1.19.5 on one task covering an image, audio extraction, a transcript, a PDF section with its page and a link, outputs verified by file. Codex and OpenCode used the skill from `.agents/skills`. Claude Code used it only when its skill listing had room for the description: with 134 skills installed it lists some, `nokren` included, by name alone and the model doesn't pick it. In Codex's `workspace-write` sandbox HEIC/AVIF conversion and transcription can't run (no IOSurface access); both fail with an error that says so instead of a blank image or a crash.
 
 `skills/nokren-pdf` is the earlier PDF-only skill, kept working for existing links. Don't install both.
 
@@ -66,8 +68,6 @@ claude mcp add --scope project nokren -- nokren mcp serve --root "$PWD"   # Clau
 codex mcp add nokren -- nokren mcp serve --root "$PWD"                    # Codex
 node scripts/mcp-e2e/run.mjs [--network]                                  # end-to-end check in a temporary folder
 ```
-
-`nokren link clean` prints one line per input (the cleaned link, or the input unchanged), or one JSON object per line with `--json` (`original`, `cleaned`, `status`: cleaned/clean/skipped/invalid, `removed`, `unwrapped`, `warnings`). It makes no network requests. Exit 0 when every input was a web link, 1 when one wasn't, 2 on a usage error.
 
 ## Docs
 

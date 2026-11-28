@@ -9,9 +9,9 @@ Firefox and Chromium: implemented and verified end to end (see Verification). Sa
 | Copy the page's link, cleaned | popup | `LinkCleaner` with the user's link settings; the app puts it on the clipboard (`AppModel.copyToClipboard`) |
 | Copy a link, or every link in a selection, cleaned | context menu | same |
 | Download the page's or a link's video or audio | popup, context menu | `Downloader` (yt-dlp) with `settings.download`, `mode = .audio` for audio |
-| Save the page as Markdown | popup, context menu | `ArticleConverter` (new): HTML captured by the browser on the click |
+| Save the page as Markdown | popup, context menu | `ArticleConverter`: HTML captured by the browser on the click |
 | Convert the PDF in this tab | popup | the browser fetches it (with its session) and uploads it in chunks → `DocumentConverter` |
-| Convert a PDF link | context menu; popup fallback | `WebDocumentFetcher` (new): Nokren fetches without any session → `DocumentConverter` |
+| Convert a PDF link | context menu; popup fallback | `WebDocumentFetcher`: Nokren fetches without any session → `DocumentConverter` |
 | Recent jobs: progress, cancel, open, show in Finder | popup | `JobQueue` events |
 
 Every job runs in the app's `JobQueue`, like Finder Services: it shows in the transfer table, lands in history and posts a notification when done. Outputs go to the configured folders: downloads to `downloadFolder`; articles and PDFs to `documentOutputFolder`, or `downloadFolder` when that is "next to originals" (a web page has no original folder). PDFs use the saved document preset.
