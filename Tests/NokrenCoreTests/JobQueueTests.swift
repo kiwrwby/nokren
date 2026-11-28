@@ -6,6 +6,8 @@ import Testing
 private final class GatedRunner: @unchecked Sendable {
     private let lock = NSLock()
     private var gates: [URL: CheckedContinuation<Void, Never>] = [:]
+    /// A job counts as started (and its state as running) before it reaches its gate, so a release can come first.
+    private var released: Set<URL> = []
     private(set) var started: [URL] = []
 
     var run: JobRunner {
@@ -15,7 +17,12 @@ private final class GatedRunner: @unchecked Sendable {
             progress(JobProgress(fraction: 0.5, title: "working"))
             await withTaskCancellationHandler {
                 await withCheckedContinuation { continuation in
-                    lock.withLock { gates[request.source] = continuation }
+                    let early = lock.withLock {
+                        guard released.remove(request.source) == nil else { return true }
+                        gates[request.source] = continuation
+                        return false
+                    }
+                    if early { continuation.resume() }
                 }
             } onCancel: { [self] in
                 self.release(request.source)
@@ -27,7 +34,11 @@ private final class GatedRunner: @unchecked Sendable {
     }
 
     func release(_ url: URL) {
-        let gate = lock.withLock { gates.removeValue(forKey: url) }
+        let gate = lock.withLock {
+            let gate = gates.removeValue(forKey: url)
+            if gate == nil { released.insert(url) }
+            return gate
+        }
         gate?.resume()
     }
 
