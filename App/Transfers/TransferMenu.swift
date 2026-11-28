@@ -7,10 +7,8 @@ struct TransferMenu: View {
 
     var body: some View {
         let selected = model.transfers(ids)
-        if selected.contains(where: { !$0.outputs.isEmpty }) {
-            Button("Open", systemImage: "arrow.up.forward.app") { model.openOutputs(ids) }
-            Button("Show in Finder", systemImage: "folder") { model.revealOutputs(ids) }
-            Button("Copy Path", systemImage: "doc.on.doc") { model.copy(selected.flatMap(\.outputs).map(\.path).joined(separator: "\n")) }
+        if selected.contains(where: { $0.status == .done && !$0.outputs.isEmpty }) {
+            ResultMenu(model: model, files: model.resultFiles(ids))
         }
         if selected.contains(where: \.isDownload) {
             Button("Copy Link", systemImage: "link") { model.copy(selected.filter(\.isDownload).map(\.source).joined(separator: "\n")) }

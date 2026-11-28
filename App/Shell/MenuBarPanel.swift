@@ -186,6 +186,9 @@ struct MenuBarPanel: View {
                     .help("Show in Finder")
             }
         }
+        .contextMenu {
+            if transfer.status == .done { ResultMenu(model: model, files: model.resultFiles([transfer.id])) }
+        }
     }
 
     private var footer: some View {

@@ -1,4 +1,5 @@
 import NokrenCore
+import QuickLook
 import SwiftUI
 
 struct MainView: View {
@@ -36,7 +37,7 @@ struct MainView: View {
                 // safeAreaInset, not safeAreaBar: the scroll edge effect renders in broken bands over NSTableView.
                 .safeAreaInset(edge: .bottom) { StatusBar() }
                 .inspector(isPresented: wideInspector) {
-                    TransferInspector(selection: selection)
+                    TransferInspector(selection: selection, select: select)
                         .inspectorColumnWidth(min: 260, ideal: 300, max: 400)
                 }
         }
@@ -46,7 +47,7 @@ struct MainView: View {
         .searchable(text: $search, placement: .toolbar, prompt: "Filter")
         .toolbar { MainToolbar(model: model, selection: selection, showsInspector: $showsInspector, isNarrow: isNarrow) }
         .sheet(isPresented: narrowInspector) {
-            TransferInspector(selection: selection)
+            TransferInspector(selection: selection, select: select)
                 .frame(minWidth: 460, idealWidth: 520, minHeight: 380, idealHeight: 480)
         }
         .sheet(item: $model.intake) { IntakeSheet(intake: $0) }
@@ -62,6 +63,20 @@ struct MainView: View {
         .onPasteCommand(of: [.fileURL, .url, .plainText]) { _ in model.pasteFromClipboard() }
         .onDeleteCommand { model.remove(selection) }
         .onAppear { model.openMainWindow = { openWindow(id: "main") } }
+        .focusedSceneValue(\.transferSelection, selection)
+        .quickLookPreview($model.quickLookURL, in: model.quickLookItems)
+        // Like Finder: an open preview follows the selection.
+        .onChange(of: selection) {
+            guard model.quickLookURL != nil else { return }
+            let files = model.resultFiles(selection).filter(\.isUsable)
+            // Arrowing onto a row without a usable file closes the preview instead of raising an alert.
+            if files.isEmpty { model.quickLookURL = nil } else { model.quickLook(files) }
+        }
+        .alert("Result Unavailable", isPresented: problemShown) {
+            Button("OK") {}
+        } message: {
+            Text(model.resultProblem ?? "")
+        }
     }
 
     /// The inspector is a trailing column while there is room for it and a sheet when there isn't.
@@ -71,6 +86,19 @@ struct MainView: View {
 
     private var narrowInspector: Binding<Bool> {
         Binding(get: { isNarrow && showsInspector }, set: { showsInspector = $0 })
+    }
+
+    private var problemShown: Binding<Bool> {
+        Binding(get: { model.resultProblem != nil }, set: { if !$0 { model.resultProblem = nil } })
+    }
+
+    /// Jumps to a related job, clearing a filter or search that would hide its row.
+    private func select(_ id: Transfer.ID) {
+        if let transfer = model.transfers([id]).first, !(filter ?? .all).includes(transfer) || !search.isEmpty {
+            filter = .all
+            search = ""
+        }
+        selection = [id]
     }
 
     private var subtitle: String {
@@ -83,4 +111,9 @@ struct MainView: View {
         drops += 1
         return true
     }
+}
+
+extension FocusedValues {
+    /// The main window's selected rows, for the File menu's result commands.
+    @Entry var transferSelection: Set<Transfer.ID>?
 }

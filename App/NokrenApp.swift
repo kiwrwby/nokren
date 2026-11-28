@@ -26,6 +26,7 @@ struct NokrenApp: App {
                 Button("Open Files…", action: model.chooseInputs)
                     .keyboardShortcut("o")
             }
+            ResultCommands(model: model)
             CommandGroup(after: .pasteboard) {
                 Button("Clear Finished", action: model.queue.removeFinished)
                     .keyboardShortcut("k")

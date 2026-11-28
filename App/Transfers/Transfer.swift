@@ -16,6 +16,10 @@ struct Transfer: Identifiable {
     let failure: JobFailure?
     let date: Date
     let isLive: Bool
+    /// The job whose result this one was started from.
+    let origin: UUID?
+    /// Outputs as last checked on disk; nil until the first check (or while not finished).
+    let files: [ResultFile]?
 
     var isDownload: Bool {
         if case .download = spec { true } else { false }
@@ -27,6 +31,15 @@ struct Transfer: Identifiable {
     }
 
     var outputs: [URL] { outcome?.outputs ?? [] }
+
+    /// Finished, but none of its outputs can be used now. Still a success: the job did its work.
+    var resultIsMissing: Bool {
+        status == .done && files.map { !$0.isEmpty && !$0.contains(where: \.isUsable) } ?? false
+    }
+
+    var resultIsPartlyMissing: Bool {
+        status == .done && !resultIsMissing && files?.contains { !$0.isUsable } == true
+    }
 
     var source: String {
         switch spec {
@@ -44,6 +57,7 @@ struct Transfer: Identifiable {
     var preview: URL? {
         switch spec {
         case .convertImage(let request):
+            if let files { return files.first(where: \.isUsable)?.url }
             return outputs.first ?? (isLive ? request.source : nil)
         default:
             return nil
@@ -76,7 +90,7 @@ struct Transfer: Identifiable {
 
 extension Transfer {
     @MainActor
-    init(job: Job) {
+    init(job: Job, files: [ResultFile]? = nil) {
         var progress: JobProgress?
         var outcome: JobOutcome?
         var failure: JobFailure?
@@ -97,16 +111,16 @@ extension Transfer {
             status = .cancelled
         }
         self.init(id: job.id, spec: job.spec, title: job.title, status: status, progress: progress,
-                  outcome: outcome, failure: failure, date: job.createdAt, isLive: true)
+                  outcome: outcome, failure: failure, date: job.createdAt, isLive: true, origin: job.origin, files: files)
     }
 
-    init(entry: HistoryEntry) {
+    init(entry: HistoryEntry, files: [ResultFile]? = nil) {
         let failed = entry.failure != nil
         self.init(
             id: entry.id, spec: entry.spec, title: entry.title, status: failed ? .failed : .done, progress: nil,
             outcome: failed ? nil : JobOutcome(outputs: entry.outputs, outputBytes: entry.outputBytes),
             failure: entry.failure.map { JobFailure(message: $0, log: []) },
-            date: entry.finishedAt, isLive: false
+            date: entry.finishedAt, isLive: false, origin: entry.origin, files: files
         )
     }
 }
