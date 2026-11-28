@@ -2,13 +2,13 @@
 
 ```
 nokren download [--audio] [--audio-format original|m4a|mp3|opus|flac] [--max-height N]
-                [--compatible] [--subs] [--playlist] [--to DIR] URL...
+                [--no-compatible] [--subs] [--playlist] [--to DIR] URL...
 ```
 
 Downloads video or audio from sites yt-dlp supports (YouTube, Vimeo, SoundCloud and many others). This is the one Nokren operation that uses the network. Requires yt-dlp (`nokren tools install`) and ffmpeg (`brew install ffmpeg`) for merging and audio extraction; see [install.md](install.md).
 
 ```bash
-nokren download --max-height 1080 --compatible --to ~/Movies 'https://www.youtube.com/watch?v=jNQXAC9IVRw'
+nokren download --max-height 1080 --to ~/Movies 'https://www.youtube.com/watch?v=jNQXAC9IVRw'
 nokren download --audio --audio-format m4a --to ./out 'https://www.youtube.com/watch?v=jNQXAC9IVRw'
 # → ./out/Me at the zoo [jNQXAC9IVRw].m4a
 ```
@@ -18,7 +18,7 @@ nokren download --audio --audio-format m4a --to ./out 'https://www.youtube.com/w
 | `--audio` | Audio only (best audio stream, extracted) |
 | `--audio-format` | With `--audio`: `original` (default, no re-encode), `m4a`, `mp3`, `opus`, `flac` |
 | `--max-height N` | Best video up to N pixels tall |
-| `--compatible` | Prefer H.264 + AAC in an MP4 (plays everywhere, may be lower quality) |
+| `--no-compatible` | Best streams regardless of codec, usually VP9 or AV1 in WebM, which QuickTime can't open. Without it H.264 + AAC in MP4 is preferred (YouTube offers it up to 1080p); nothing is re-encoded. If the site has no H.264 at the requested height, the best stream is kept and a `note:` names its codec. `--compatible` is accepted and changes nothing. |
 | `--subs` | Also write subtitles (`en.*`, `ru.*` when the site has them) |
 | `--playlist` | A link to a video inside a playlist (`watch?v=…&list=…`) downloads the whole playlist. Without it only that video is downloaded; a link to the playlist page itself downloads every item either way. `--no-playlist` is accepted and changes nothing. |
 | `--to DIR` | Destination. Default: the user's Downloads folder. |

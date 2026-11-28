@@ -110,7 +110,7 @@ extension NokrenTools {
                     "audio_only": boolean("Download only the audio."),
                     "audio_format": string("With audio_only: original (no re-encode, default), m4a, mp3, opus, flac.", enum: ["original", "m4a", "mp3", "opus", "flac"]),
                     "max_height": integer("Best video up to this many pixels tall.", 144...8640),
-                    "compatible": boolean("Prefer H.264/AAC in MP4 for playback everywhere."),
+                    "compatible": boolean("Prefer H.264/AAC in MP4 so the file plays in QuickTime (default true; YouTube offers H.264 up to 1080p). false: best streams, usually VP9/AV1 WebM."),
                     "subtitles": boolean("Also save subtitles (en, ru) when available."),
                     "output_dir": string("Folder to write into, inside a root; created if missing. Default: the first root."),
                     "wait_seconds": wait,

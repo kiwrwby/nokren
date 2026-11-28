@@ -29,6 +29,7 @@ public enum YTDLP {
     static let progressPrefix = "NOKREN_PROGRESS "
     static let itemPrefix = "NOKREN_ITEM "
     static let filePrefix = "NOKREN_FILE "
+    static let codecPrefix = "NOKREN_CODEC "
 
     public static func arguments(for request: DownloadRequest, toolchain: Toolchain) throws -> [String] {
         guard let scheme = request.url.scheme?.lowercased(), scheme == "http" || scheme == "https" else {
@@ -47,6 +48,7 @@ public enum YTDLP {
             "--progress-template",
             "download:\(progressPrefix)%(progress.downloaded_bytes)s|%(progress.total_bytes)s|%(progress.total_bytes_estimate)s|%(progress.speed)s|%(progress.eta)s|%(progress.fragment_index)s|%(progress.fragment_count)s|%(progress.status)s",
             "--print", "before_dl:\(itemPrefix)%(format_id)s|%(playlist_index)s|%(n_entries)s|%(title)s",
+            "--print", "before_dl:\(codecPrefix)%(vcodec)s",
             "--print", "after_move:\(filePrefix)%(filepath)s",
             "--paths", request.destination.path,
             "--output", template,
@@ -86,6 +88,7 @@ public enum YTDLP {
         case item(title: String, streams: Int, index: Int?, count: Int?)
         case progress(done: Int64?, total: Int64?, speed: Double?, eta: Int?, finished: Bool)
         case file(URL)
+        case videoCodec(String)
     }
 
     public static func parse(_ line: String) -> Event? {
@@ -108,11 +111,30 @@ public enum YTDLP {
             let streams = max(1, fields[0].split(separator: "+").count)
             return .item(title: fields[3], streams: streams, index: number(fields[1]).map { Int($0) }, count: number(fields[2]).map { Int($0) })
         }
+        if line.hasPrefix(codecPrefix) {
+            return .videoCodec(String(line.dropFirst(codecPrefix.count)))
+        }
         if line.hasPrefix(filePrefix) {
             let path = String(line.dropFirst(filePrefix.count))
             return path.hasPrefix("/") ? .file(URL(filePath: path)) : nil
         }
         return nil
+    }
+
+    /// Prefer MP4 only sorts the site's formats. When none is H.264 (YouTube above 1080p, sites that serve only VP9 or
+    /// AV1), the best remaining stream is downloaded as it is; say so instead of leaving a file QuickTime refuses.
+    public static func compatibilityNote(videoCodecs: [String]) -> String? {
+        var names: [String] = []
+        for codec in videoCodecs {
+            let lower = codec.lowercased()
+            // NA: the site didn't say; none: audio only.
+            guard !["na", "none", ""].contains(lower),
+                  !["avc", "h264", "hvc1", "hev1", "h265", "hevc"].contains(where: lower.hasPrefix) else { continue }
+            let name = lower.hasPrefix("vp09") || lower.hasPrefix("vp9") ? "VP9" : lower.hasPrefix("av01") ? "AV1" : lower.hasPrefix("vp8") ? "VP8" : codec
+            if !names.contains(name) { names.append(name) }
+        }
+        guard !names.isEmpty else { return nil }
+        return "The site offered no H.264 video at this quality, so the file is \(names.joined(separator: ", ")). QuickTime may not play it; IINA or VLC can."
     }
 
     private static func number(_ field: String) -> Double? {
@@ -169,6 +191,7 @@ struct DownloadProgressTracker {
     private var streams = 1
     private var streamIndex = 0
     private(set) var files: [URL] = []
+    private(set) var videoCodecs: [String] = []
 
     mutating func consume(_ event: YTDLP.Event) {
         switch event {
@@ -196,6 +219,8 @@ struct DownloadProgressTracker {
             }
         case .file(let url):
             files.append(url)
+        case .videoCodec(let codec):
+            videoCodecs.append(codec)
         }
     }
 }
@@ -295,6 +320,10 @@ public struct Downloader: Sendable {
             .filter { $0.hasPrefix("WARNING:") }
             .suffix(3)
             .map { String($0.dropFirst("WARNING:".count)).trimmingCharacters(in: .whitespaces) }
+        if request.options.mode == .video, request.options.preferCompatible,
+           let note = YTDLP.compatibilityNote(videoCodecs: tracker.videoCodecs) {
+            notes.append(note)
+        }
         if result.exitCode != 0 {
             notes.insert("Some items failed: \(YTDLP.humanError(from: stderrTail, fromBrowser: request.fromBrowser))", at: 0)
         }
@@ -386,10 +415,13 @@ private final class LockedTracker: @unchecked Sendable {
     func consume(_ event: YTDLP.Event) -> JobProgress? {
         lock.withLock {
             tracker.consume(event)
-            if case .file = event { return nil }
-            return tracker.progress
+            switch event {
+            case .file, .videoCodec: return nil
+            case .item, .progress: return tracker.progress
+            }
         }
     }
 
     var files: [URL] { lock.withLock { tracker.files } }
+    var videoCodecs: [String] { lock.withLock { tracker.videoCodecs } }
 }

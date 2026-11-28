@@ -18,6 +18,8 @@ public struct NokrenSettings: Codable, Sendable, Equatable {
     /// Serve the browser extension and keep its native host registered. On by default: the
     /// registration does nothing until the extension is installed.
     public var browserExtension = true
+    /// Which changes of defaults saved settings already went through. 2: Prefer MP4 on (2026-11).
+    var defaultsRevision = 2
 
     public init() {}
 
@@ -41,6 +43,10 @@ public struct NokrenSettings: Codable, Sendable, Equatable {
         documentOutputFolder = try container.decodeIfPresent(URL.self, forKey: .documentOutputFolder)
         links = try container.decodeIfPresent(LinkSettings.self, forKey: .links) ?? fallback.links
         browserExtension = try container.decodeIfPresent(Bool.self, forKey: .browserExtension) ?? fallback.browserExtension
+        // Settings saved before revision 2 say Prefer MP4 off because that was the default, not a choice.
+        if try container.decodeIfPresent(Int.self, forKey: .defaultsRevision) ?? 1 < 2 {
+            download.preferCompatible = true
+        }
     }
 
     public func imageDestination(for source: URL) -> URL {

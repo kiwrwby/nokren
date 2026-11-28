@@ -113,6 +113,26 @@ struct SettingsTests {
         #expect(!NokrenSettings().download.allowPlaylist)
     }
 
+    /// NK-002: Prefer MP4 used to default to off and every saved settings blob says `false`; settings saved before
+    /// the default changed get the new default once, later choices are kept.
+    @Test @MainActor func preferMP4BecomesTheDefaultOnceForOldSettings() throws {
+        let suite = "nokren-tests-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        var old = try JSONSerialization.jsonObject(with: JSONEncoder().encode(NokrenSettings())) as! [String: Any]
+        old.removeValue(forKey: "defaultsRevision")
+        var download = old["download"] as! [String: Any]
+        download["preferCompatible"] = false
+        old["download"] = download
+        defaults.set(try JSONSerialization.data(withJSONObject: old), forKey: SettingsStore.key)
+        let store = SettingsStore(defaults: defaults)
+        #expect(store.settings.download.preferCompatible)
+        #expect(NokrenSettings().download.preferCompatible)
+
+        store.settings.download.preferCompatible = false
+        #expect(!SettingsStore(defaults: defaults).settings.download.preferCompatible, "a choice made after the change is kept")
+    }
+
     @Test @MainActor func historyPersistsFinishedJobs() async throws {
         let file = FileManager.default.temporaryDirectory.appending(path: "nokren-history-\(UUID().uuidString).json")
         defer { try? FileManager.default.removeItem(at: file) }
