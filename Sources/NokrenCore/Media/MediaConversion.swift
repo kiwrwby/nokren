@@ -93,7 +93,7 @@ public struct MediaConversionOptions: Codable, Sendable, Hashable {
     public var container: VideoContainer = .mp4
     public var codec: VideoCodec = .h264
     public var videoQuality: VideoQuality = .balanced
-    /// Longest? No: caps the height, like yt-dlp's --max-height. Never upscales.
+    /// Caps the height, like yt-dlp's --max-height. Never upscales.
     public var maxHeight: Int?
     /// Remux instead of re-encoding when the existing stream already fits the target. Default for audio
     /// extraction; for video it trades compatibility for speed and is opt-in.

@@ -228,7 +228,6 @@ final class DocumentTests {
         let index = try DocumentConverter.index(in: package)
         let manifest = try JSONDecoder().decode(DocumentPackage.Manifest.self, from: Data(contentsOf: package.appending(path: "manifest.json")))
 
-        // Manifest lists every file with its real hash; every chunk file exists.
         for output in manifest.outputs {
             let data = try Data(contentsOf: package.appending(path: output.path))
             #expect(DocumentPackage.sha256(data) == output.sha256 && data.count == output.bytes, "\(output.path)")
@@ -369,7 +368,7 @@ final class DocumentTests {
         #expect(published.isEmpty, "published after cancel: \(published)")
     }
 
-    // MARK: Figures (Phase A)
+    // MARK: Figures
 
     /// Every `![…](assets/…)` reference in document.md resolves to a real file in the package.
     func assetReferencesResolve(_ markdown: String, in package: URL) throws -> [String] {
@@ -418,7 +417,6 @@ final class DocumentTests {
         let references = try assetReferencesResolve(markdown, in: package)
         #expect(references.filter { $0 == repeated.file }.count == 2, "\(references)")
 
-        // The manifest lists every asset with its real hash.
         let manifest = try JSONDecoder().decode(DocumentPackage.Manifest.self, from: Data(contentsOf: package.appending(path: "manifest.json")))
         for asset in index.assets {
             let entry = try #require(manifest.outputs.first { $0.path == asset.file })

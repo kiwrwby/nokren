@@ -95,7 +95,7 @@ struct SettingsTests {
         #expect(store.settings.transcription == TranscriptionOptions())
     }
 
-    /// NK-001: Whole Playlist used to default to on and was saved with every other download option, so every saved
+    /// Whole Playlist used to default to on and was saved with every other download option, so every saved
     /// settings blob says `true` whether or not anyone chose it. It is now chosen per download in the sheet.
     @Test @MainActor func savedWholePlaylistIsNotRestored() throws {
         let suite = "nokren-tests-\(UUID().uuidString)"
@@ -113,7 +113,7 @@ struct SettingsTests {
         #expect(!NokrenSettings().download.allowPlaylist)
     }
 
-    /// NK-002: Prefer MP4 used to default to off and every saved settings blob says `false`; settings saved before
+    /// Prefer MP4 used to default to off and every saved settings blob says `false`; settings saved before
     /// the default changed get the new default once, later choices are kept.
     @Test @MainActor func preferMP4BecomesTheDefaultOnceForOldSettings() throws {
         let suite = "nokren-tests-\(UUID().uuidString)"

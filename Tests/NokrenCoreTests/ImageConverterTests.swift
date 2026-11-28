@@ -62,7 +62,6 @@ struct ImageConverterTests {
         let decoded = try read(output).image
         #expect(decoded.width == 400 && decoded.height == 200)
         #expect(pixel(decoded, x: 50, y: 100)[0] > 200, "red half survives")
-        // No temp files left behind.
         let leftovers = try FileManager.default.contentsOfDirectory(atPath: output.deletingLastPathComponent().path).filter { $0.hasPrefix(".nokren-") }
         #expect(leftovers.isEmpty)
     }
@@ -136,7 +135,7 @@ struct ImageConverterTests {
         #expect(throws: ImageConversionError.self) { try convert(bogus, .init(format: .png)) }
     }
 
-    // MARK: Truncated files (NK-003, 2026-11-26)
+    // MARK: Truncated files
 
     /// Noise compresses badly, so the scan data is most of the file and a cut lands inside it.
     func noise(width: Int = 900, height: Int = 600) throws -> CGImage {
@@ -206,7 +205,7 @@ struct ImageConverterTests {
         }
     }
 
-    // MARK: Decoder returning no pixels (Codex workspace-write sandbox, 2026-11-23)
+    // MARK: Decoder returning no pixels (Codex workspace-write sandbox)
 
     func solid(gray: CGFloat, alpha: CGFloat, width: Int = 64, height: Int = 48) throws -> CGImage {
         let context = try #require(CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,

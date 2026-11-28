@@ -67,7 +67,6 @@ public enum YTDLPInstaller {
     static let assetName = "yt-dlp_macos"
 
     /// Returns the installed version string.
-    /// Returns the installed version string.
     @discardableResult
     public static func install(into directory: URL = Toolchain.managedDirectory, session: URLSession = .shared) async throws -> String {
         // Resolve "latest" once, so the checksum file and the binary come from the same release.
