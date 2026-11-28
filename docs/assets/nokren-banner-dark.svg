@@ -1,26 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="720" height="120" viewBox="0 0 720 120" role="img" aria-label="Nokren, a local macOS multitool">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="400" viewBox="0 0 1200 400" role="img" aria-label="Nokren">
   <defs>
-    <linearGradient id="nk-edge" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#64d3d0" stop-opacity="0.1"/>
-      <stop offset="0.5" stop-color="#64d3d0" stop-opacity="0.7"/>
-      <stop offset="1" stop-color="#8292a7" stop-opacity="0.1"/>
+    <linearGradient id="nk-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1d1d1f"/>
+      <stop offset="1" stop-color="#121214"/>
     </linearGradient>
-    <pattern id="nk-scan" width="4" height="4" patternUnits="userSpaceOnUse">
-      <rect width="4" height="1" fill="#ffffff" opacity="0.025"/>
-    </pattern>
+    <filter id="nk-shadow" x="-30%" y="-30%" width="160%" height="170%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000000" flood-opacity="0.55"/>
+    </filter>
   </defs>
-
-  <rect width="720" height="120" fill="#0b1117"/>
-  <rect x="1.5" y="1.5" width="717" height="117" fill="none" stroke="#16242c" stroke-width="3"/>
-  <rect x="7.5" y="7.5" width="705" height="105" fill="none" stroke="#2c4250"/>
-
-  <path d="M150 29h70l15 13h45M698 29H640l-15 13h-45M150 96h70l10-10h40M698 96H640l-10-10h-40" fill="none" stroke="url(#nk-edge)" stroke-width="1.5"/>
-  <circle cx="280" cy="42" r="2.5" fill="#64d3d0" opacity="0.8"/>
-  <circle cx="580" cy="42" r="2.5" fill="#8292a7" opacity="0.8"/>
-  <circle cx="270" cy="86" r="2.5" fill="#8292a7" opacity="0.65"/>
-  <circle cx="590" cy="86" r="2.5" fill="#64d3d0" opacity="0.65"/>
-
-  <svg x="34" y="14" width="92" height="92" viewBox="0 0 1024 1024">
+  <rect x="0.5" y="0.5" width="1199" height="399" rx="28" fill="url(#nk-bg)" stroke="#2c2c2e"/>
+  <g filter="url(#nk-shadow)">
+    <svg x="536" y="74" width="128" height="128" viewBox="0 0 1024 1024">
   <defs>
     <path id="tile" d="M302 8 C132 8 7 111 7 291 L7 741 C7 915 126 1016 307 1016 L728 1016 C897 1016 1011 915 1011 739 L1011 292 C1011 108 896 8 724 8 Z"/>
     <clipPath id="tileClip"><use xlink:href="#tile"/></clipPath>
@@ -137,10 +127,7 @@
     <path d="M307 13 C142 13 13 114 13 292 L13 742 C13 910 132 1010 306 1010 L728 1010 C897 1010 1006 912 1006 738 L1006 292 C1006 113 891 13 724 13 Z" fill="none" stroke="#f0f8fa" stroke-opacity=".46" stroke-width="5"/>
   </g>
 </svg>
-
-  <text x="430" y="52" text-anchor="middle" font-family="-apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="32" font-weight="600" letter-spacing="10" fill="#e8edf1">NOKREN</text>
-  <text x="430" y="74" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="10" letter-spacing="2" fill="#7fc9d8">DOWNLOAD · CONVERT · TRANSCRIBE · READ</text>
-  <text x="430" y="93" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="7" letter-spacing="1.5" fill="#8fa3b6">LOCAL macOS MULTITOOL · NO ACCOUNT · NO TELEMETRY</text>
-
-  <rect width="720" height="120" fill="url(#nk-scan)"/>
+  </g>
+  <text x="600" y="280" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="56" font-weight="600" letter-spacing="-1.1" fill="#f5f5f7">Nokren</text>
+  <text x="600" y="324" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="22" font-weight="400" fill="#a1a1a6">Download, convert, transcribe and read files on your Mac.</text>
 </svg>
