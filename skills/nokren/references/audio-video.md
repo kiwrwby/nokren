@@ -10,7 +10,7 @@ nokren audio [--format m4a|mp3|flac|wav|opus] [--quality KBPS] [--reencode] [--t
 
 ```bash
 nokren audio --format mp3 --to ./out clip.mp4      # → ./out/clip.mp3
-nokren audio --format m4a interview.mov            # copies the AAC stream, no quality loss
+nokren audio --format m4a watamote-01.mp4          # copies the AAC stream, no quality loss
 ```
 
 - Default format `m4a` (AAC), 192 kbps when encoding. `--quality` takes 48–320 kbps and is ignored for `flac` and `wav`.
