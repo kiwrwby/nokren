@@ -1,7 +1,6 @@
 import AppKit
 import NokrenCore
 
-/// The general pasteboard for `ClipboardLinkCleaner`.
 private final class GeneralPasteboard: LinkPasteboard {
     private let pasteboard = NSPasteboard.general
 

@@ -48,7 +48,7 @@ struct YTDLPTests {
         #expect(!plain.contains("--format-sort") && !plain.contains("--merge-output-format"))
     }
 
-    /// NK-002: the default download is H.264/AAC in MP4, picked from the site's streams, never re-encoded.
+    /// The default download is H.264/AAC in MP4, picked from the site's streams, never re-encoded.
     @Test func defaultVideoIsQuickTimeCompatibleWithoutReencoding() throws {
         let args = try YTDLP.arguments(for: request(), toolchain: tools)
         let sort = try #require(args.firstIndex(of: "--format-sort"))
@@ -69,7 +69,7 @@ struct YTDLPTests {
         #expect(YTDLP.parse("NOKREN_CODEC av01.0.08M.08") == .videoCodec("av01.0.08M.08"))
     }
 
-    /// NK-001: a `watch?v=…&list=…` link is what the address bar holds while watching from a playlist.
+    /// A `watch?v=…&list=…` link is what the address bar holds while watching from a playlist.
     @Test func defaultsDownloadOnlyTheLinkedVideo() throws {
         let link = "https://www.youtube.com/watch?v=Q1fMMYyt0I4&list=PLav47HAVZMjkxzzLDqYpTCosbsWjosUN0"
         let args = try YTDLP.arguments(for: request(link), toolchain: tools)

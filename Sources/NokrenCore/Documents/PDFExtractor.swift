@@ -701,7 +701,6 @@ public struct PDFExtractor: Sendable {
         return context.makeImage()
     }
 
-    /// Tabular text pages: at least three rows where PDFKit reports two or more separate fragments on the same baseline.
     /// Tabular text pages: at least three rows split into the same 3+ column starts, or into the same 2
     /// starts with a short first cell (a key and its description). Two-column prose (long lines on both
     /// sides of a gutter) and tables of contents (title + page number) don't qualify.

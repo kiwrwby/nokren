@@ -71,7 +71,6 @@ public actor MCPServer {
 
     public var hasRequestsInFlight: Bool { !inFlight.isEmpty }
 
-    /// One line from the client.
     public func receive(_ line: Data) {
         guard let message = try? JSONDecoder().decode(JSONValue.self, from: line) else {
             return reply(nil, error: -32700, "Parse error: each line must be one JSON-RPC message.")
