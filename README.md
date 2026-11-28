@@ -75,4 +75,3 @@ node scripts/mcp-e2e/run.mjs [--network]                                  # end-
 - [Research](docs/research.md): reference projects and the decisions they led to
 - [Dependencies](docs/dependencies.md): licenses
 - [MCP server](docs/mcp.md): protocol versions, tools, access policy, jobs, client setup
-- [Backlog](docs/backlog.md)
