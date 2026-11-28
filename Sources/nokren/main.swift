@@ -10,7 +10,7 @@ import Synchronization
 let usage = """
 usage:
   nokren download [--audio] [--audio-format original|m4a|mp3|opus|flac] [--max-height N]
-                  [--compatible] [--subs] [--no-playlist] [--to DIR] URL...
+                  [--compatible] [--subs] [--playlist] [--to DIR] URL...
   nokren convert  [--format jpeg|png|webp|avif|heic|tiff|gif] [--quality 0-100] [--lossless]
                   [--max-size PX] [--keep-metadata] [--to DIR] FILE...
   nokren audio    [--format m4a|mp3|flac|wav|opus] [--quality KBPS] [--reencode] [--to DIR] FILE...
@@ -170,7 +170,8 @@ case "download":
     }
     options.preferCompatible = args.flags.contains("--compatible")
     options.subtitles = args.flags.contains("--subs")
-    options.allowPlaylist = !args.flags.contains("--no-playlist")
+    // --no-playlist was the opt-out before the default flipped; it is still accepted and changes nothing.
+    options.allowPlaylist = args.flags.contains("--playlist")
     let destination = folder(args.values["--to"]) ?? settings.downloadFolder
     let links = InputClassifier.links(in: args.positional.joined(separator: " "))
     guard !links.isEmpty else { fail("no http(s) links given\n\(usage)") }

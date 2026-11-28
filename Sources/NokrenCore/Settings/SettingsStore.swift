@@ -27,6 +27,9 @@ public struct NokrenSettings: Codable, Sendable, Equatable {
         let fallback = NokrenSettings()
         downloadFolder = try container.decodeIfPresent(URL.self, forKey: .downloadFolder) ?? fallback.downloadFolder
         download = try container.decodeIfPresent(DownloadOptions.self, forKey: .download) ?? fallback.download
+        // Whole Playlist is chosen per download in the sheet. Saved settings say `true` because that was the default
+        // until 2026-11, and restoring it would turn every watch link opened from a playlist into a playlist download.
+        download.allowPlaylist = false
         image = try container.decodeIfPresent(ImageConversionOptions.self, forKey: .image) ?? fallback.image
         media = try container.decodeIfPresent(MediaConversionOptions.self, forKey: .media) ?? fallback.media
         transcription = try container.decodeIfPresent(TranscriptionOptions.self, forKey: .transcription) ?? fallback.transcription

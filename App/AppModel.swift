@@ -195,8 +195,8 @@ final class AppModel {
 
     // MARK: Actions
 
-    func startDownloads(_ links: [URL]) {
-        for link in links { enqueueDownload(link) }
+    func startDownloads(_ links: [URL], wholePlaylist: Bool = false) {
+        for link in links { enqueueDownload(link, wholePlaylist: wholePlaylist) }
         intake = nil
     }
 
@@ -287,9 +287,11 @@ final class AppModel {
     }
 
     @discardableResult
-    private func enqueueDownload(_ link: URL) -> Job {
+    private func enqueueDownload(_ link: URL, wholePlaylist: Bool = false) -> Job {
         let current = settings.settings
-        return queue.enqueue(.download(DownloadRequest(url: link, destination: current.downloadFolder, options: current.download)))
+        var options = current.download
+        options.allowPlaylist = wholePlaylist
+        return queue.enqueue(.download(DownloadRequest(url: link, destination: current.downloadFolder, options: options)))
     }
 
     @discardableResult

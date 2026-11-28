@@ -2,14 +2,14 @@
 
 ```
 nokren download [--audio] [--audio-format original|m4a|mp3|opus|flac] [--max-height N]
-                [--compatible] [--subs] [--no-playlist] [--to DIR] URL...
+                [--compatible] [--subs] [--playlist] [--to DIR] URL...
 ```
 
 Downloads video or audio from sites yt-dlp supports (YouTube, Vimeo, SoundCloud and many others). This is the one Nokren operation that uses the network. Requires yt-dlp (`nokren tools install`) and ffmpeg (`brew install ffmpeg`) for merging and audio extraction; see [install.md](install.md).
 
 ```bash
-nokren download --no-playlist --max-height 1080 --compatible --to ~/Movies 'https://www.youtube.com/watch?v=jNQXAC9IVRw'
-nokren download --audio --audio-format m4a --no-playlist --to ./out 'https://www.youtube.com/watch?v=jNQXAC9IVRw'
+nokren download --max-height 1080 --compatible --to ~/Movies 'https://www.youtube.com/watch?v=jNQXAC9IVRw'
+nokren download --audio --audio-format m4a --to ./out 'https://www.youtube.com/watch?v=jNQXAC9IVRw'
 # → ./out/Me at the zoo [jNQXAC9IVRw].m4a
 ```
 
@@ -20,7 +20,7 @@ nokren download --audio --audio-format m4a --no-playlist --to ./out 'https://www
 | `--max-height N` | Best video up to N pixels tall |
 | `--compatible` | Prefer H.264 + AAC in an MP4 (plays everywhere, may be lower quality) |
 | `--subs` | Also write subtitles (`en.*`, `ru.*` when the site has them) |
-| `--no-playlist` | A link to a video inside a playlist downloads only that video. Without it the whole playlist is downloaded. |
+| `--playlist` | A link to a video inside a playlist (`watch?v=…&list=…`) downloads the whole playlist. Without it only that video is downloaded; a link to the playlist page itself downloads every item either way. `--no-playlist` is accepted and changes nothing. |
 | `--to DIR` | Destination. Default: the user's Downloads folder. |
 
 Behaviour:

@@ -4,6 +4,8 @@ import SwiftUI
 struct DownloadSheet: View {
     @Environment(AppModel.self) private var model
     @State private var text: String
+    /// Per download, never saved: left on, the next watch link opened from a playlist would fetch the whole playlist.
+    @State private var wholePlaylist = false
 
     init(links: [URL]) {
         _text = State(initialValue: links.map(\.absoluteString).joined(separator: "\n"))
@@ -56,7 +58,8 @@ struct DownloadSheet: View {
                 }
                 Section("Options") {
                     Toggle("Subtitles", isOn: $store.settings.download.subtitles)
-                    Toggle("Whole Playlist", isOn: $store.settings.download.allowPlaylist)
+                    Toggle("Whole Playlist", isOn: $wholePlaylist)
+                        .help("Off: a link to a video in a playlist downloads only that video. A link to the playlist itself downloads all of it.")
                     LabeledContent("Save To") {
                         FolderMenu(folder: store.settings.downloadFolder) { picked in
                             if let picked { store.settings.downloadFolder = picked }
@@ -86,6 +89,6 @@ struct DownloadSheet: View {
     }
 
     private func start() {
-        model.startDownloads(links)
+        model.startDownloads(links, wholePlaylist: wholePlaylist)
     }
 }

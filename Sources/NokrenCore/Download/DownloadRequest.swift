@@ -19,7 +19,8 @@ public struct DownloadOptions: Codable, Sendable, Hashable {
     public var subtitles = false
     /// yt-dlp `--sub-langs` syntax, e.g. "en.*,ru.*".
     public var subtitleLanguages = "en.*,ru.*"
-    public var allowPlaylist = true
+    /// Off: a `watch?v=…&list=…` link downloads only that video. A link to a playlist page downloads the playlist either way.
+    public var allowPlaylist = false
     /// At most this many items from a playlist (`--playlist-items 1:N`); nil = all. MCP downloads use 1:
     /// `--no-playlist` doesn't stop a link that is only a playlist.
     public var maxItems: Int?
