@@ -1,10 +1,89 @@
-# Nokren
+<div align="center">
+  <img src="./docs/assets/nokren-header.svg" alt="Nokren, a local macOS multitool" width="100%" />
+</div>
 
-Local-first macOS multitool: download video and audio with yt-dlp, convert and compress images, convert media with ffmpeg, transcribe speech on-device with WhisperKit. No accounts, no telemetry, nothing leaves the Mac except the downloads you ask for.
+<br>
+
+```text
++══════════════════════════════════════════════════════════════════════+
+║                                NOKREN                                ║
++══════════════════════════════════════════════════════════════════════+
+║                                                                      ║
+║   local macOS multitool · macOS 26+                                  ║
+║                                                                      ║
+║ ├──│» downloads                                                      ║
+║ │     └──│» yt-dlp · video or audio · H.264/AAC MP4 by default       ║
+║ │                                                                    ║
+║ ├──│» conversion                                                     ║
+║ │     ├──│» images: ImageIO + libwebp                                ║
+║ │     └──│» audio / video: ffmpeg, VideoToolbox for H.264/HEVC       ║
+║ │                                                                    ║
+║ ├──│» transcription                                                  ║
+║ │     └──│» WhisperKit on-device · txt / srt / vtt / json            ║
+║ │                                                                    ║
+║ ├──│» PDF to Markdown                                                ║
+║ │     └──│» PDFKit + Vision · sections · page markers · figures      ║
+║ │                                                                    ║
+║ ├──│» links                                                          ║
+║ │     └──│» tracking parameters out · redirect wrappers unwrapped    ║
+║ │                                                                    ║
+║ ├──│» surfaces                                                       ║
+║ │     ├──│» app · menu bar · Finder Quick Actions · browser          ║
+║ │     └──│» nokren CLI · MCP server · Agent Skill                    ║
+║ │                                                                    ║
+║ └──│» no accounts · no telemetry · originals never modified          ║
+║                                                                      ║
++══════════════════════════════════════════════════════════════════════+
+```
+
+<div align="center">
+  <code>network: on request&nbsp; / &nbsp;accounts: none&nbsp; / &nbsp;telemetry: none&nbsp; / &nbsp;originals: untouched</code>
+</div>
+
+## what it is
+
+Local-first macOS multitool: download video and audio with yt-dlp, convert and compress images, convert media with ffmpeg, transcribe speech on-device with WhisperKit, turn PDFs into Markdown agents can read in parts, and clean tracking parameters out of links. No accounts, no telemetry, nothing leaves the Mac except the downloads you ask for.
 
 Requires macOS 26+. Development: Xcode 27, Swift 6, [XcodeGen](https://github.com/yonaskolb/XcodeGen).
 
-## Build
+## works now
+
+```text
+downloads (yt-dlp)                    [██████████] implemented
+image conversion (ImageIO, libwebp)   [██████████] implemented
+audio / video conversion (ffmpeg)     [██████████] implemented
+on-device transcription (WhisperKit)  [██████████] implemented
+PDF to Markdown + figures             [██████████] implemented
+link cleaning + clipboard             [██████████] implemented
+nokren CLI                            [██████████] implemented
+MCP server (stdio)                    [██████████] implemented
+Agent Skill                           [██████████] implemented
+browser extension: Firefox, Chromium  [██████████] implemented
+browser extension: Safari             [░░░░░░░░░░] not started
+Developer ID + notarization           [░░░░░░░░░░] blocked: no signing identity
+bundled ffmpeg, updates               [░░░░░░░░░░] not started
+```
+
+## one job flow
+
+```text
+window · menu bar · Finder        browser extension         nokren mcp serve
+          │                               │                         │
+          │                     nokren-browser-host                 │
+          │                               │                         │
+          ▼                               ▼                         ▼
+   AppModel.queue  <──────────────  app socket              JobQueue (own)
+          │                                                         │
+          └───────────────────────────┬─────────────────────────────┘
+                                      ▼
+                     JobSpec ──> JobEngine <── nokren CLI
+                                      │
+       yt-dlp · ImageIO + libwebp · ffmpeg · WhisperKit · PDFKit + Vision
+```
+
+Every surface describes an operation as a `JobSpec`. The app, the browser extension and the MCP server queue it on a `JobQueue` (separate network and local lanes); the CLI runs it on `JobEngine` directly. Results go to a hidden temp file and are published with an exclusive rename, so an existing file is never replaced (`name 2.ext`). Details: [architecture.md](docs/architecture.md).
+
+## build
 
 ```sh
 swift test                      # engine tests
@@ -17,7 +96,7 @@ open build/DerivedData/Build/Products/Debug/Nokren.app
 scripts/release/build.sh        # universal release app with the CLI and skill inside (docs/distribution.md)
 ```
 
-## CLI
+## cli
 
 ```sh
 nokren tools install            # fetch yt-dlp, verify SHA-256
@@ -46,6 +125,8 @@ nokren doc read --section s0012 manual.pdf                  # one section, start
 
 Exit status: 1 conversion failed, 2 usage, 3 password needed or wrong, 4 no such section or page.
 
+## agents
+
 ### Agent Skill
 
 `skills/nokren` teaches coding agents every `nokren` command: downloads, images, audio and video, transcription, PDFs (inspect, sections, read with page citations) and link cleaning, with the rules for untrusted content, collisions and failures. `SKILL.md` is short; details live in `skills/nokren/references/`. Put `nokren` on PATH (`swift build -c release`, then copy or link `.build/release/nokren`), then link the skill where the agent looks for skills:
@@ -69,9 +150,39 @@ codex mcp add nokren -- nokren mcp serve --root "$PWD"                    # Code
 node scripts/mcp-e2e/run.mjs [--network]                                  # end-to-end check in a temporary folder
 ```
 
-## Docs
+## layout
+
+```text
+nokren/
+├── App/                      SwiftUI app: window, menu bar, Finder Services, browser bridge
+├── Sources/
+│   ├── NokrenCore/           operations, job queue, settings, history; no UI
+│   ├── nokren/               CLI
+│   ├── NokrenMCP/            MCP server: stdio JSON-RPC, tools, access policy
+│   ├── NokrenBridge/         browser protocol, URL policy, socket server, host manifests
+│   ├── nokren-browser-host/  native messaging relay
+│   └── CGPDFShim/            C content-stream scanner for PDF figures
+├── Extension/                Firefox / Chromium extension
+├── skills/                   Agent Skills (nokren, nokren-pdf)
+├── scripts/                  release build and verify, end-to-end checks
+├── Vendored/libwebp/         libwebp 1.6.0, built with -O3
+└── Tests/                    Swift Testing + XCTest
+```
+
+## docs worth opening
 
 - [Architecture](docs/architecture.md): operation flow, file-safety rules, download staging
+- [Browser extension](docs/browser-extension.md): protocol, security boundary, verification
+- [MCP server](docs/mcp.md): protocol versions, tools, access policy, jobs, client setup
+- [Privacy](docs/privacy.md): what is stored and every network connection
+- [Distribution](docs/distribution.md): release build, signing, what is verified
 - [Research](docs/research.md): reference projects and the decisions they led to
 - [Dependencies](docs/dependencies.md): licenses
-- [MCP server](docs/mcp.md): protocol versions, tools, access policy, jobs, client setup
+
+<div align="center">
+  <img src="./Artwork/AppIcon/Nokren-icon.svg" alt="" width="26" />
+  <br><br>
+  <code>FILES IN &lt;-&gt; FILES OUT</code>
+  <br><br>
+  <sub>originals stay where they were.</sub>
+</div>
