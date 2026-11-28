@@ -21,10 +21,8 @@ public enum BrowserDownloadSandbox {
     /// keychain): a compromised tool can't use them to step out.
     static let forbiddenPrograms = ["/usr/bin/open", "/usr/bin/osascript", "/usr/bin/security", "/usr/bin/automator", "/usr/bin/shortcuts"]
 
-    /// - Parameters:
-    ///   - writable: the only places writes may go (staging, temporary folder); readable too.
-    ///   - readable: folders under the home folder the tools need (yt-dlp, ffmpeg, the JavaScript
-    ///     runtime when they live there). Nothing else in the home folder can be read.
+    /// Writes go only to `writable`; `readable` adds tool folders under the home folder, and nothing else in it
+    /// can be read.
     public static func profile(proxyPort: UInt16, writable: [URL], readable: [URL] = [], home: URL = URL(filePath: NSHomeDirectory())) -> String {
         func quoted(_ path: String) -> String {
             "\"" + path.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"") + "\""
@@ -59,16 +57,14 @@ public enum BrowserDownloadSandbox {
         return String(cString: parent) + "/" + url.lastPathComponent
     }
 
-    /// yt-dlp options for a confined run, placed before the "--" that ends the options.
     public static func restrict(_ arguments: [String]) -> [String] {
         let extra = ["--use-extractors", "default,-generic", "--no-cache-dir"]
         guard let end = arguments.lastIndex(of: "--") else { return arguments + extra }
         return Array(arguments[..<end]) + extra + Array(arguments[end...])
     }
 
-    /// The child environment with the guard as its only proxy, and deno's cache (yt-dlp's
-    /// JavaScript runtime) inside a writable folder. The proxy URL, token included, goes in the
-    /// environment: other users can read any process's arguments with `ps`, not its environment.
+    /// The proxy URL, token included, goes in the environment: other users can read any process's arguments with
+    /// `ps`, not its environment.
     public static func environment(_ base: [String: String], proxy: String, denoDirectory: URL) -> [String: String] {
         var environment = base.filter { !$0.key.lowercased().hasSuffix("_proxy") }
         for key in ["http_proxy", "https_proxy", "HTTP_PROXY", "HTTPS_PROXY"] { environment[key] = proxy }

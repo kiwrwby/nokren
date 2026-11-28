@@ -31,8 +31,7 @@ public enum ImageConversionError: Error, LocalizedError {
 }
 
 public enum ImageConverter {
-    /// Synchronous and CPU-bound; the job engine calls it off the main actor.
-    /// `checkCancellation` runs right before the result is published, so a cancelled job leaves no file behind.
+    /// `checkCancellation` runs right before the result is published, so a cancelled job leaves no file.
     public static func convert(_ request: ImageConversionRequest, checkCancellation: () throws -> Void = {}) throws -> JobOutcome {
         let options = request.options
         let format = options.format
@@ -168,16 +167,14 @@ public enum ImageConverter {
         return result
     }
 
-    /// When the HEIF/AVIF decoder can't get an IOSurface (Codex's Seatbelt profile denies `IOSurfaceRootUserClient`), ImageIO
-    /// still returns a correctly sized image whose provider has no bytes; drawing it yields a blank, so the job would "succeed".
-    /// One row is enough to tell, and stays cheap for tiled HEIC; a real white or transparent image has bytes.
+    /// Without IOSurface (Codex's Seatbelt profile) the HEIF/AVIF decoder returns a correctly sized image with no
+    /// bytes behind it; drawing it would "succeed" as a blank.
     static func hasPixelData(_ image: CGImage) -> Bool {
         image.cropping(to: CGRect(x: 0, y: image.height / 2, width: image.width, height: 1))?.dataProvider?.data != nil
     }
 
-    /// ImageIO decodes a cut-off JPEG or PNG without an error, filling the missing rows with gray or black, and its status
-    /// API reports such files as complete (file-backed and incremental sources alike, macOS 27). So check that the
-    /// container reaches its own end before decoding. Other formats already fail to decode when cut.
+    /// ImageIO decodes a cut-off JPEG or PNG without an error and reports it complete (macOS 27), so check that
+    /// the container reaches its own end.
     static func endsEarly(_ url: URL, type: String) -> Bool {
         guard let uti = UTType(type) else { return false }
         let walk: (UnsafeRawBufferPointer) -> Bool
@@ -194,9 +191,7 @@ public enum ImageConverter {
         return !data.withUnsafeBytes(walk)
     }
 
-    /// Walks the marker segments; after each SOS skips entropy-coded data (stuffed `FF 00` and restart markers) to the
-    /// next marker. Complete once EOI is reached; bytes after it are ignored. An EXIF thumbnail's EOI sits inside APP1,
-    /// which is skipped by its length.
+    /// An EXIF thumbnail's EOI sits inside APP1, which is skipped by its length.
     static func jpegReachesEnd(_ bytes: UnsafeRawBufferPointer) -> Bool {
         let count = bytes.count
         guard count >= 4, bytes[0] == 0xFF, bytes[1] == 0xD8 else { return true }
@@ -226,7 +221,6 @@ public enum ImageConverter {
         return false
     }
 
-    /// Complete once the IEND chunk fits in the file.
     static func pngReachesEnd(_ bytes: UnsafeRawBufferPointer) -> Bool {
         let count = bytes.count
         guard count >= 8 else { return true }
@@ -241,7 +235,6 @@ public enum ImageConverter {
         return false
     }
 
-    /// HEIF and AVIF are ISO BMFF: every top-level box must fit in the file. A truncated file cuts `mdat` short.
     static func boxesReachEnd(_ bytes: UnsafeRawBufferPointer) -> Bool {
         let count = bytes.count
         var index = 0
@@ -260,7 +253,6 @@ public enum ImageConverter {
         return true
     }
 
-    /// JPEG has no alpha: composite onto white instead of letting transparent pixels turn black.
     static func flattened(_ image: CGImage) throws -> CGImage {
         let space = image.colorSpace.flatMap { $0.model == .rgb && $0.copyICCData() != nil ? $0 : nil } ?? CGColorSpace(name: CGColorSpace.sRGB)!
         guard let context = CGContext(data: nil, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: 0,

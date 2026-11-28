@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// "−82%" when the file got smaller, "+12%" when it grew, nothing for downloads.
 struct SavingsText: View {
     let change: Double?
 

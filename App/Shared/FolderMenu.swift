@@ -1,10 +1,8 @@
 import AppKit
 import SwiftUI
 
-/// Destination picker: shows the folder, offers the choices that make sense for it.
 struct FolderMenu: View {
     let folder: URL?
-    /// Shown when `folder` is nil (e.g. "Next to Originals").
     var placeholder = "Choose Folder"
     var allowsPlaceholder = false
     let onChange: (URL?) -> Void

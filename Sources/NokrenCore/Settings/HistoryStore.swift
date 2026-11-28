@@ -10,10 +10,9 @@ public struct HistoryEntry: Codable, Sendable, Identifiable, Equatable {
     public var finishedAt: Date
     public var outputs: [URL]
     public var outputBytes: Int64?
-    /// nil on success.
     public var failure: String?
     public var spec: JobSpec
-    /// The job whose result this one was started from. Absent in history written before 2026-11.
+    /// Absent in history written before 2026-11.
     public var origin: UUID?
     /// `ResultFile.bookmark` per output, in order, so renamed or moved outputs can be found again.
     /// shortcut: only the first `bookmarkLimit` outputs get one; raise it if long playlists need rename tracking.
@@ -22,7 +21,6 @@ public struct HistoryEntry: Codable, Sendable, Identifiable, Equatable {
     static let bookmarkLimit = 4
 }
 
-/// Finished jobs, newest first, persisted to Application Support so they survive relaunch.
 @MainActor
 @Observable
 public final class HistoryStore {

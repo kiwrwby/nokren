@@ -30,7 +30,6 @@ struct Sidebar: View {
     }
 }
 
-/// The optional, occasional support note: inline at the foot of the sidebar, gone after any choice.
 struct SupportReminderCard: View {
     @Environment(AppModel.self) private var model
 

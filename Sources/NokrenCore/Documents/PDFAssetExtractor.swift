@@ -8,62 +8,38 @@ extension CGRect {
     var area: CGFloat { width * height }
 }
 
-/// An image XObject as the content stream scan saw it.
 struct EmbeddedImage {
     var width: Int
     var height: Int
-    /// The stream is JPEG data and no mask, stencil or Decode array would be lost by copying it through.
     var jpegPassthrough: Bool
     var contentHash: String
     var data: Data
 }
 
-/// Extracts a PDF's figures into real image files in a scratch folder. Embedded rasters keep their
-/// original bytes when possible (a JPEG stream without a mask is copied through untouched); masked,
-/// stencil or flate images are rendered from the page at their placement's native resolution, and
-/// regions of vector drawing are rasterized at a controlled scale. Nothing about an image is
-/// described or invented: the pixels are preserved for whatever needs to look at them.
+/// Nothing about an image is described or invented: the pixels are preserved for whatever needs to look at them.
 struct PDFAssetExtractor {
-    /// Files land directly here; the package build copies them into `assets/`.
     let assetsDirectory: URL
 
-    /// One figure placement in PDFKit page space (rotation applied), tied to its asset file.
     struct Placement {
         var rect: CGRect
         var file: String
         var page: Int
     }
 
-    // MARK: Thresholds
-
-    /// Smaller images than this are bullets, spacers and inline decorations.
     private static let minimumPixels = 32 * 32
-    /// A shorter side (pixels) or a longer aspect than this is a rule, a border strip or one slice of
-    /// a picture cut into strips; slices are reassembled before this test (`tiledGroups`).
+    /// Slices of a picture cut into strips are reassembled before this test (`tiledGroups`).
     private static let minimumShortSide = 16
     private static let maximumAspect = 20.0
-    /// A placement covering less than this share of the page is decoration, unless it is big in pixels.
     private static let decorationAreaShare = 0.005
-    /// A placement covering almost the whole page is the page itself: a scan or a background.
     private static let fullPageAreaShare = 0.95
-    /// An asset placed on this share of the pages is running decoration (a chapter banner); the file
-    /// stays in the package, but the Markdown isn't littered with one reference per page.
+    /// The file stays in the package; only the per-page references are dropped.
     private static let runningDecorationPageShare = 0.25
     private static let vectorMinimumAreaShare = 0.03
     private static let vectorMaximumAreaShare = 0.85
     private static let maximumVectorRegionsPerPage = 4
-    /// Vector regions render near this size on the long side, within 2–4× the PDF resolution.
     private static let vectorTargetPixels: CGFloat = 1400
     private static let rasterMaximumPixels: CGFloat = 4096
 
-    // MARK: Entry
-
-    /// - Parameters:
-    ///   - pageAt: 0-based page access through the caller's memory-bounded reader.
-    ///   - lines: text lines per page (pass 1), used to tell vector figures from panels behind text.
-    ///   - tabular: pages the table detector claimed (their grids of rules are not figures).
-    /// - Returns: the asset list for the index, each page's placements in reading order, and the
-    ///   1-based pages whose drawing exceeded the scan budget (figures past it are missing).
     func extract(url: URL, pageCount: Int, pageAt: (Int) -> PDFPage?,
                  lines: [[PDFExtractor.Line]], tabular: (Int) -> Bool,
                  progress: (Int, Int) -> Void) throws -> (assets: [DocumentAsset], placements: [Int: [Placement]], truncatedPages: [Int]) {
@@ -111,7 +87,6 @@ struct PDFAssetExtractor {
                     guard share >= Self.decorationAreaShare, share < Self.fullPageAreaShare, points.short >= 8,
                           Double(points.long / points.short) <= Self.maximumAspect,
                           !Self.liesUnderProse(region, lines: lines[index]) else { continue }
-                    // Same slices at the same offsets elsewhere: the same picture.
                     let signature = group.map { member in
                         "\(placed[member].image.contentHash)@\(Int(placed[member].rect.minX - region.minX)),\(Int(placed[member].rect.minY - region.minY))"
                     }.sorted().joined(separator: "|")
@@ -151,7 +126,6 @@ struct PDFAssetExtractor {
                         pagePlacements.append(Placement(rect: figure.rect, file: asset.file, page: index + 1))
                     case .raster(let image):
                         if let existing = assetIndexByHash[image.contentHash] {
-                            // Same bytes elsewhere in the document: one file, every placement references it.
                             if !allAssets[existing].pages.contains(index + 1) { allAssets[existing].pages.append(index + 1) }
                             pagePlacements.append(Placement(rect: figure.rect, file: allAssets[existing].file, page: index + 1))
                         } else {
@@ -174,10 +148,8 @@ struct PDFAssetExtractor {
             }
         }
 
-        // Assets placed on a large share of pages are usually running decoration (a logo, a section
-        // tab). The page-count test can't tell that from a diagram the document repeats, so the first
-        // placement keeps its reference and the file stays; only the repeats are dropped, sparing a
-        // 300-page manual 300 identical lines.
+        // The page-count test can't tell running decoration from a diagram the document repeats, so the first
+        // placement keeps its reference; only the repeats are dropped.
         let decorationThreshold = max(4, Double(pageCount) * Self.runningDecorationPageShare)
         for asset in allAssets where Double(asset.pages.count) > decorationThreshold {
             for page in asset.pages.dropFirst() { placements[page - 1]?.removeAll { $0.file == asset.file } }
@@ -189,13 +161,11 @@ struct PDFAssetExtractor {
 
     private enum FigureSource {
         case raster(EmbeddedImage)
-        /// Several images laid edge to edge: one picture the producer cut into strips or tiles.
         case tiled(hash: String, scale: CGFloat)
         case vector
     }
 
-    /// Groups placements that abut or overlap by less than half (strips or tiles of one picture);
-    /// everything else stays a group of one. A photo on a panel overlaps it, so it stays separate.
+    /// A photo on a panel overlaps it, so it stays separate.
     static func tiledGroups(_ rects: [CGRect]) -> [[Int]] {
         var parent = Array(rects.indices)
         func find(_ index: Int) -> Int {
@@ -221,9 +191,6 @@ struct PDFAssetExtractor {
         "page-\(String(format: "%03d", page))-figure-\(String(format: "%02d", figure))"
     }
 
-    /// What survives as a figure: real pixels (not a bullet), a real area of the page (not an icon,
-    /// not the page itself — a full-page placement is the scan or the background, and the page's own
-    /// text or OCR covers it).
     private func qualifiesAsFigure(_ image: EmbeddedImage, placement: CGRect, pageBounds: CGRect) -> Bool {
         guard image.width * image.height >= Self.minimumPixels else { return false }
         let short = min(image.width, image.height), long = max(image.width, image.height)
@@ -234,11 +201,8 @@ struct PDFAssetExtractor {
         return true
     }
 
-    // MARK: Writing
-
-    /// An embedded image becomes a file: the original JPEG bytes when nothing would be lost, a
-    /// native-resolution render of its placement otherwise (masks, stencils and exotic colour spaces
-    /// are applied by the renderer, so the pixels come out as the page shows them).
+    /// Masks, stencils and exotic colour spaces are applied by the renderer, so the pixels come out as the page
+    /// shows them.
     private func write(image: EmbeddedImage, rect: CGRect, page: PDFPage, pageNumber: Int, name: String) -> DocumentAsset? {
         if image.jpegPassthrough {
             let data = image.data
@@ -272,7 +236,6 @@ struct PDFAssetExtractor {
         return longSide > rasterMaximumPixels ? scale * rasterMaximumPixels / longSide : scale
     }
 
-    /// Renders `rect` (PDFKit page space) at `scale` pixels per point, on white, like the page prints.
     static func renderRegion(_ rect: CGRect, of page: PDFPage, at scale: CGFloat) -> CGImage? {
         let width = max(1, Int((rect.width * scale).rounded())), height = max(1, Int((rect.height * scale).rounded()))
         guard width <= 8192, height <= 8192,
@@ -287,9 +250,8 @@ struct PDFAssetExtractor {
         return context.makeImage()
     }
 
-    /// Nothing to look at: one flat colour (a spacer, a filled box), or nothing darker than near-white
-    /// (paper texture, a faint tint strip). Judged on a 128×128 reduction with high-quality filtering,
-    /// where a 1-pixel line on a 1,200-pixel drawing still reads around 220–228.
+    /// Judged on a 128×128 reduction with high-quality filtering, where a 1-pixel line on a 1,200-pixel drawing
+    /// still reads around 220–228.
     static func isBlank(_ image: CGImage) -> Bool {
         let side = 128
         var pixels = [UInt8](repeating: 0, count: side * side * 4)
@@ -322,26 +284,17 @@ struct PDFAssetExtractor {
         return data as Data
     }
 
-    // MARK: Vector figure regions
-
-    /// Two or more paragraph-length lines mostly inside `region`: a coloured panel, sidebar or page
-    /// background behind prose, which the Markdown already carries as text. Short label text inside
-    /// a diagram doesn't count.
     static func liesUnderProse(_ region: CGRect, lines: [PDFExtractor.Line]) -> Bool {
         lines.lazy.filter { line in
             line.text.count >= 90 && line.rect.intersection(region).area > line.rect.area * 0.5
         }.prefix(2).count == 2
     }
 
-    /// Clusters the page's vector drawing bounds into figure regions: connected boxes that together
-    /// cover a meaningful part of the page, without paragraph text inside (that's a panel behind
-    /// text) and without being the page frame. Tabular pages are excluded by the caller.
     static func figureRegions(boxes: [CGRect], page: PDFPage, lines: [PDFExtractor.Line]) -> [CGRect] {
         let bounds = page.bounds(for: .mediaBox)
         guard bounds.area > 0 else { return [] }
-        // A box spanning most of the page in both dimensions is the page border; it would merge every
-        // real figure into one oversized cluster. Thin boxes (axis lines, rules) take part in
-        // clustering — they bridge a diagram's parts — but can't qualify a cluster on their own.
+        // A box spanning most of the page is the page border and would merge every figure into one cluster. Thin
+        // boxes bridge a diagram's parts but can't qualify a cluster alone.
         let drawable = boxes.filter { box in
             box.width > 0.5 || box.height > 0.5
         }.filter { box in
@@ -349,8 +302,7 @@ struct PDFAssetExtractor {
         }
         guard drawable.count >= 2 else { return [] }
 
-        // Union-find over boxes that touch once grown by a small gap: separate strokes of one
-        // diagram routinely sit 10–20 pt apart, so a tighter gap shreds figures apart.
+        // Strokes of one diagram routinely sit 10–20 pt apart; a tighter gap shreds figures.
         let grown = drawable.map { $0.insetBy(dx: -12, dy: -12) }
         var parent = Array(grown.indices)
         func find(_ index: Int) -> Int {
@@ -393,9 +345,7 @@ struct PDFAssetExtractor {
 
 // MARK: - Page geometry
 
-/// Maps unrotated user space (where the content stream lives) to PDFKit's page space (where
-/// selections, bounds and renders live), applying the page's /Rotate. Rotation shows the page turned
-/// clockwise, so the unrotated corners move as: /Rotate 90 → (x, y) becomes (y, width − x).
+/// /Rotate turns the page clockwise: /Rotate 90 maps (x, y) to (y, width − x).
 struct PageGeometry {
     let rotation: Int
     let mediaBox: CGRect
@@ -423,15 +373,10 @@ struct PageGeometry {
 
 // MARK: - Content stream scan
 
-/// One page's image draws and vector drawing bounds. The C shim walks the content stream and tracks
-/// the graphics state (q/Q/cm), so placements come out in page coordinates.
 enum PageScanner {
     struct Result {
-        /// Image placements: the unit square under the CTM at the `Do`, in unrotated user space.
         var images: [(rect: CGRect, image: EmbeddedImage)] = []
-        /// Bounding boxes of painted paths and shadings, in unrotated user space.
         var vectorBoxes: [CGRect] = []
-        /// The page hit the shim's scan budget; the lists above are incomplete.
         var truncated = false
     }
 

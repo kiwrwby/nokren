@@ -2,9 +2,8 @@ import Foundation
 import libxml2
 import NokrenBridge
 
-/// A web page saved from the browser, to become one Markdown file.
 public struct ArticleConversionRequest: Codable, Sendable, Hashable {
-    /// The page's HTML as the browser rendered it, staged by the bridge. Removed after a successful run.
+    /// Removed after a successful run.
     public var source: URL
     public var pageURL: URL
     public var title: String
@@ -32,9 +31,7 @@ public enum ArticleError: LocalizedError, Equatable {
     }
 }
 
-/// HTML → Markdown for articles: picks the main content (Readability-style: `<article>`, `<main>`, or
-/// the element holding the most paragraph text), drops navigation, ads and scripts, and writes the
-/// rest as Markdown. Runs on the HTML the browser captured; nothing is fetched, images stay links.
+/// Runs on the HTML the browser captured: nothing is fetched, images stay links.
 public struct ArticleConverter: Sendable {
     public init() {}
 
@@ -82,7 +79,6 @@ public struct ArticleConverter: Sendable {
         var writer = MarkdownWriter(base: base)
         writer.blocks(of: content)
         var body = writer.output.trimmingCharacters(in: .whitespacesAndNewlines)
-        // The title usually opens the article too.
         let titleLine = "# " + MarkdownWriter.escape(title)
         if body.hasPrefix(titleLine + "\n") || body == titleLine { body = String(body.dropFirst(titleLine.count)).trimmingCharacters(in: .whitespacesAndNewlines) }
         let words = body.split(whereSeparator: \.isWhitespace).count
@@ -91,10 +87,8 @@ public struct ArticleConverter: Sendable {
         return Article(title: title, markdown: markdown, words: words)
     }
 
-    /// HTML5 → XMLDocument. Foundation's `.documentTidyHTML` knows only HTML 4 and drops `article`,
-    /// `nav`, `aside`, `figure`…, which is exactly the structure content selection needs. libxml2's
-    /// HTML parser keeps them; its XML serialization then loads as a plain XMLDocument. No network
-    /// (`HTML_PARSE_NONET`), and the DOCTYPE (an external DTD reference) is dropped.
+    /// Foundation's `.documentTidyHTML` is HTML 4 only and drops `article`, `nav`, `aside`; libxml2 keeps them. No
+    /// network, and the DOCTYPE (an external DTD reference) is dropped.
     static func parse(_ html: Data) -> XMLDocument? {
         let options = Int32(HTML_PARSE_NONET.rawValue | HTML_PARSE_NOERROR.rawValue | HTML_PARSE_NOWARNING.rawValue | HTML_PARSE_RECOVER.rawValue)
         let parsed = html.withUnsafeBytes { bytes -> htmlDocPtr? in
@@ -117,8 +111,6 @@ public struct ArticleConverter: Sendable {
         return try? XMLDocument(data: xml, options: [.nodeLoadExternalEntitiesNever])
     }
 
-    // MARK: Content selection
-
     static func title(preferred: String, root: XMLElement) -> String {
         let candidates = [preferred,
                           (try? root.nodes(forXPath: "//meta[@property='og:title']/@content").first?.stringValue) ?? nil,
@@ -130,11 +122,9 @@ public struct ArticleConverter: Sendable {
     static func mainContent(_ root: XMLElement) -> XMLElement? {
         func elements(_ xpath: String) -> [XMLElement] { ((try? root.nodes(forXPath: xpath)) ?? []).compactMap { $0 as? XMLElement } }
         func textLength(_ element: XMLElement) -> Int { paragraphText(element) }
-        // Explicit markup first: the largest <article>, an articleBody, then <main>.
         for xpath in ["//article", "//*[@itemprop='articleBody']", "//main", "//*[@role='main']"] {
             if let best = elements(xpath).max(by: { textLength($0) < textLength($1) }), textLength(best) >= 400 { return best }
         }
-        // Otherwise the parent that collects the most paragraph text, with a share for the grandparent.
         var scores: [ObjectIdentifier: (element: XMLElement, score: Double)] = [:]
         for paragraph in elements("//p | //pre | //blockquote") {
             let text = paragraph.stringValue ?? ""
@@ -148,7 +138,6 @@ public struct ArticleConverter: Sendable {
         return scores.values.max { $0.score < $1.score }?.element
     }
 
-    /// Characters inside paragraph-like elements; navigation lists and link farms barely count.
     static func paragraphText(_ element: XMLElement) -> Int {
         ((try? element.nodes(forXPath: ".//p | .//pre | .//blockquote | .//li")) ?? []).reduce(0) { $0 + ($1.stringValue?.count ?? 0) }
     }
@@ -161,9 +150,6 @@ public struct ArticleConverter: Sendable {
     static var unlikely: Regex<Substring> { /(?i)comment|share|social|related|promo|advert|\bads?\b|sponsor|sidebar|cookie|consent|newsletter|subscribe|signup|footer|\bnav|menu|breadcrumb|popup|modal|masthead|toolbar|pagination|byline-share|recirc|editsection/ }
     static var likely: Regex<Substring> { /(?i)article|body|content|main|post|story|entry|text/ }
 
-    /// A list that is navigation rather than content: a language switcher (links carrying
-    /// `hreflang`), or a long run of short items that are nothing but links. Short link lists
-    /// ("See also") stay.
     static func isLinkFarm(_ list: XMLElement) -> Bool {
         let items = (list.children ?? []).compactMap { $0 as? XMLElement }.filter { $0.localName?.lowercased() == "li" }
         guard items.count >= 5 else { return false }
@@ -176,7 +162,6 @@ public struct ArticleConverter: Sendable {
         return items.count >= 15 && text > 0 && Double(linkText) / Double(text) >= 0.9 && text / items.count < 40
     }
 
-    /// Removes what isn't article text, in place.
     static func clean(_ content: XMLElement) {
         var doomed: [XMLNode] = []
         func visit(_ node: XMLNode) {
@@ -202,7 +187,6 @@ public struct ArticleConverter: Sendable {
     }
 }
 
-/// Block and inline HTML → Markdown.
 struct MarkdownWriter {
     let base: URL
     private(set) var output = ""
@@ -221,7 +205,6 @@ struct MarkdownWriter {
         return escaped
     }
 
-    /// Line starts Markdown would read as structure.
     static func guardLineStart(_ text: String) -> String {
         guard let first = text.first else { return text }
         if "#>+=|~".contains(first) || (first == "-" && text.dropFirst().first.map { $0 == " " || $0 == "-" } != false)
@@ -287,8 +270,6 @@ struct MarkdownWriter {
         case "br":
             break
         default:
-            // Containers (div, section, header inside the article…): an element with only inline
-            // children is one paragraph; otherwise its children are blocks.
             if (element.children ?? []).allSatisfy(Self.isInline) {
                 paragraph(Self.guardLineStart(inline(element)))
             } else {
@@ -354,7 +335,6 @@ struct MarkdownWriter {
         }
     }
 
-    /// Inline content, whitespace collapsed as a browser would.
     private func inline(_ node: XMLNode) -> String {
         guard let element = node as? XMLElement else {
             guard node.kind == .text else { return "" }
@@ -397,7 +377,6 @@ struct MarkdownWriter {
 }
 
 extension ArticleConverter {
-    /// A file name from the title: no path separators, no leading dot, bounded length.
     static func fileName(_ title: String, url: URL) -> String {
         var name = title.replacing(/[\/:\\\u{0}-\u{1F}]/, with: " ").replacing(/\s+/, with: " ").trimmingCharacters(in: .whitespaces)
         while let first = name.first, first == "." || first.isWhitespace { name.removeFirst() }

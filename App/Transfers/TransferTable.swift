@@ -7,10 +7,8 @@ struct TransferTable: View {
     @Binding var selection: Set<Transfer.ID>
     @State private var sortOrder = [KeyPathComparator(\Transfer.date, order: .reverse)]
     @SceneStorage("transferColumns") private var columns = TableColumnCustomization<Transfer>()
-    /// Width the table actually received (after the sidebar and inspector took theirs). Drives column tiers.
     @State private var availableWidth: CGFloat = 800
 
-    /// How many columns fit: the table sheds low-priority columns instead of pushing them off-screen.
     private var tier: ColumnTier {
         if availableWidth >= 640 { return .full }
         if availableWidth >= 500 { return .medium }

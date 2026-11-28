@@ -29,7 +29,6 @@ default:
 
 signal(SIGPIPE, SIG_IGN)
 
-/// `…/Nokren.app/Contents/Helpers/nokren-browser-host` → `…/Nokren.app`.
 func containingApp() -> URL? {
     let app = executable.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
     return app.pathExtension == "app" ? app : nil
@@ -58,7 +57,6 @@ let input = STDIN_FILENO
 let output = STDOUT_FILENO
 
 guard let socket = connectToApp() else {
-    // Answer every request with the reason, then leave when the browser closes the port.
     while let frame = try? BridgeFrame.read(input, limit: Bridge.maxRequestBytes) {
         let id = BridgeRequest.id(in: frame)
         _ = BridgeFrame.write(BridgeReply.failure(id, BridgeError(.appUnavailable, "Nokren isn't running and couldn't be started.")), to: output)
@@ -66,9 +64,7 @@ guard let socket = connectToApp() else {
     exit(0)
 }
 
-/// Requests sent and replies received, to explain a connection the app closes without answering:
-/// that happens when the running Nokren isn't the copy this helper belongs to (its peer check pins
-/// its own helper).
+/// Explains a connection the app closes unanswered: the running Nokren isn't the copy this helper belongs to.
 final class Relay: @unchecked Sendable {
     private let lock = NSLock()
     private var lastRequest = ""

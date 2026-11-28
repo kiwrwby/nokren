@@ -1,31 +1,23 @@
 import Foundation
 import UniformTypeIdentifiers
 
-/// One output of a finished job, checked against the disk now. A succeeded job stays succeeded when its
-/// file is gone; this says whether the file can still be used and what it is.
+/// A succeeded job stays succeeded when its file is gone; this says whether the file can still be used.
 public struct ResultFile: Sendable, Hashable, Identifiable {
     public enum Availability: Sendable, Hashable {
         case available
-        /// Not at the recorded path, found through the bookmark taken when the job finished (renamed or moved).
         case moved
-        /// Deleted, moved to the Trash, or moved where the bookmark can't follow.
         case missing
-        /// The recorded path is on `/Volumes/<name>`, which isn't mounted.
         case volumeUnavailable(String)
         case noPermission
     }
 
-    /// What the file is, judged from the file itself rather than from the job that made it.
     public enum Kind: Sendable, Hashable {
         case image, video, audio, pdf, text
-        /// An Agent-Ready folder: `document.md` plus `manifest.json`.
         case documentPackage
         case folder, other
     }
 
-    /// Where the job wrote it.
     public let recorded: URL
-    /// Where it is now; differs from `recorded` only when `moved`.
     public let url: URL
     public let availability: Availability
     public let kind: Kind
@@ -49,7 +41,6 @@ public struct ResultFile: Sendable, Hashable, Identifiable {
         return ResultFile(recorded: recorded, url: recorded, availability: state, kind: state == .available ? kind(of: recorded) : guessKind(recorded))
     }
 
-    /// Small bookmark that follows renames and moves on the same volume. nil when the file can't be bookmarked.
     public static func bookmark(for url: URL) -> Data? {
         try? url.bookmarkData(options: [.minimalBookmark])
     }
@@ -102,7 +93,6 @@ public struct ResultFile: Sendable, Hashable, Identifiable {
         return (try? handle.read(upToCount: 5)) == Data("%PDF-".utf8)
     }
 
-    /// For a file that isn't there: the extension is all that's left, so the row can still show a fitting glyph.
     static func guessKind(_ url: URL) -> Kind {
         url.pathExtension.isEmpty ? .other : kind(for: InputClassifier.kind(of: url), extension: url.pathExtension)
     }
@@ -122,10 +112,8 @@ public struct ResultFile: Sendable, Hashable, Identifiable {
     }
 }
 
-/// A follow-up operation an existing engine can run on a result file. Derived from the file's kind only.
 public enum ResultOperation: String, Sendable, CaseIterable, Identifiable {
     case convertImage
-    /// Extract audio from a video, or convert an audio file to another audio format.
     case extractAudio
     case convertVideo
     case transcribe
@@ -143,7 +131,6 @@ public enum ResultOperation: String, Sendable, CaseIterable, Identifiable {
         }
     }
 
-    /// The usable files among `files` this operation accepts, in order, without duplicates.
     public func inputs(from files: [ResultFile]) -> [URL] {
         var seen = Set<URL>()
         return files.filter { $0.isUsable && Self.available(for: $0.kind).contains(self) }

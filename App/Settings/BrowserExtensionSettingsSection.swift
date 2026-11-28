@@ -1,9 +1,6 @@
 import NokrenBridge
 import SwiftUI
 
-/// The browser extension switch. On, Nokren serves the extension and keeps its native host
-/// registered with Firefox and the Chromium browsers present (repairing it at every launch). Off,
-/// it stops and removes this copy's registration.
 struct BrowserExtensionSettingsSection: View {
     @Environment(AppModel.self) private var model
     @State private var rows: [Row] = []
@@ -58,7 +55,6 @@ struct BrowserExtensionSettingsSection: View {
         }
     }
 
-    /// Profile folder → product name: "Google/Chrome Beta" → "Chrome Beta".
     static func displayName(_ folder: String) -> String {
         switch folder {
         case "BraveSoftware/Brave-Browser": "Brave"
@@ -67,7 +63,6 @@ struct BrowserExtensionSettingsSection: View {
         }
     }
 
-    /// `/Applications/Nokren.app/Contents/Helpers/…` → `/Applications/Nokren.app`.
     static func appName(of host: URL) -> String {
         host.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().path
     }

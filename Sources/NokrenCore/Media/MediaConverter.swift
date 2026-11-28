@@ -24,9 +24,6 @@ public enum MediaConversionError: Error, LocalizedError, DiagnosticError {
     }
 }
 
-/// Audio extraction and video conversion through the system-discovered ffmpeg, staged like every other
-/// job: encode to a hidden temp file in the destination folder, publish with an exclusive rename.
-/// The original file is never touched.
 public struct MediaConverter: Sendable {
     public var toolchain: Toolchain
 
@@ -86,8 +83,6 @@ public struct MediaConverter: Sendable {
         )
     }
 
-    // MARK: Probing
-
     public struct Probe: Sendable {
         public struct Stream: Sendable {
             public var codecType: String
@@ -146,7 +141,6 @@ public struct MediaConverter: Sendable {
         return probe
     }
 
-    /// "30000/1001" → 29.97.
     static func rate(_ fraction: String) -> Double? {
         let parts = fraction.split(separator: "/")
         guard parts.count == 2, let denominator = Double(parts[1]), denominator > 0 else {
@@ -155,9 +149,6 @@ public struct MediaConverter: Sendable {
         return Double(parts[0]).map { $0 / denominator }
     }
 
-    // MARK: Argument building
-
-    /// True when the source audio codec can be muxed into the target format as-is.
     static func canCopy(codec: String, to format: MediaConversionOptions.AudioFormat) -> Bool {
         switch format {
         case .mp3: codec == "mp3"
@@ -168,7 +159,6 @@ public struct MediaConverter: Sendable {
         }
     }
 
-    /// Video codecs each container accepts for stream copy.
     static func copyableVideoCodecs(in container: MediaConversionOptions.VideoContainer) -> Set<String> {
         switch container {
         case .mp4, .mov: ["h264", "hevc"]
@@ -177,7 +167,6 @@ public struct MediaConverter: Sendable {
         }
     }
 
-    /// WebM only accepts VP8/VP9/AV1 video, so the codec follows the container when they disagree.
     static func effectiveCodec(options: MediaConversionOptions) -> MediaConversionOptions.VideoCodec {
         options.codec.containers.contains(options.container) ? options.codec : .vp9
     }
@@ -255,7 +244,6 @@ public struct MediaConverter: Sendable {
         return Int((Double(width) * Double(targetHeight) / Double(height)).rounded())
     }
 
-    /// Bitrate target from bits per pixel, computed for the post-scale dimensions.
     static func videoBitrate(quality: MediaConversionOptions.VideoQuality, codec: MediaConversionOptions.VideoCodec,
                              width: Int, height: Int, rate: Double) -> String? {
         guard width > 0, height > 0, rate > 0 else { return nil }
@@ -265,7 +253,6 @@ public struct MediaConverter: Sendable {
     }
 }
 
-/// Folds ffmpeg `-progress pipe:1` output into job progress. Lines arrive as "key=value".
 final class MediaProgressTracker: @unchecked Sendable {
     private let duration: Double
     private var lastSize: Int64 = 0

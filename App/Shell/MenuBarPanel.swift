@@ -2,7 +2,6 @@ import AppKit
 import NokrenCore
 import SwiftUI
 
-/// The menu bar window: what's running and how fast, quick add, recent results. Shares AppModel with the app.
 struct MenuBarPanel: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -54,8 +53,7 @@ struct MenuBarPanel: View {
         .animation(Theme.motion(reduceMotion), value: model.linkCleaning)
     }
 
-    /// One slot, two sources: with the field empty it is the system Paste button (a user paste, so
-    /// macOS doesn't ask for clipboard access); with text in the field it cleans that text.
+    /// With the field empty this is the system PasteButton: a user paste, so macOS doesn't ask for clipboard access.
     @ViewBuilder
     private var cleanButton: some View {
         if quickLink.isEmpty {

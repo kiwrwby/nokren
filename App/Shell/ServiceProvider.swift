@@ -1,9 +1,7 @@
 import AppKit
 import NokrenCore
 
-/// Finder "Quick Actions → Convert with Nokren". Services are delivered to this process, so they share
-/// JobQueue, settings and history with the window; there is no second conversion engine.
-/// Registered by AppDelegate from the NSServices entries in Info.plist.
+/// Services are delivered to this process, so they share JobQueue, settings and history with the window.
 @MainActor
 final class ServiceProvider: NSObject {
     private let model: AppModel
@@ -13,8 +11,6 @@ final class ServiceProvider: NSObject {
         super.init()
     }
 
-    /// Converts immediately with the saved image preset. Originals are never touched; collisions get
-    /// Finder-style "name 2" names from OutputFile.place.
     @objc func convertImages(_ pasteboard: NSPasteboard, userData: String, error: AutoreleasingUnsafeMutablePointer<NSString>?) {
         let images = Self.imageFiles(from: pasteboard)
         guard !images.isEmpty else {
@@ -24,7 +20,6 @@ final class ServiceProvider: NSObject {
         model.startQuickConversions(images)
     }
 
-    /// Opens the add-images sheet preloaded with the selection, for changing format, size and destination first.
     @objc func convertImagesWithOptions(_ pasteboard: NSPasteboard, userData: String, error: AutoreleasingUnsafeMutablePointer<NSString>?) {
         let images = Self.imageFiles(from: pasteboard)
         guard !images.isEmpty else {
@@ -36,7 +31,6 @@ final class ServiceProvider: NSObject {
         model.receive(images)
     }
 
-    /// "Convert to Markdown with Nokren": saved document options, straight into the queue.
     @objc func convertDocuments(_ pasteboard: NSPasteboard, userData: String, error: AutoreleasingUnsafeMutablePointer<NSString>?) {
         let urls = (pasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL]) ?? []
         let documents = urls.filter { InputClassifier.kind(of: $0) == .document }

@@ -1,6 +1,6 @@
 import Foundation
 
-/// A JSON value that keeps integers apart from doubles, so JSON-RPC ids round-trip exactly.
+/// Keeps integers apart from doubles, so JSON-RPC ids round-trip exactly.
 public enum JSONValue: Sendable, Hashable, Codable {
     case null
     case bool(Bool)
@@ -54,13 +54,12 @@ public enum JSONValue: Sendable, Hashable, Codable {
         if case .object(let value) = self { value } else { nil }
     }
 
-    /// Any Encodable value as JSON (dates and URLs as their default Codable forms).
     public init(encoding value: some Encodable) throws {
         let data = try JSONEncoder().encode(value)
         self = try JSONDecoder().decode(JSONValue.self, from: data)
     }
 
-    /// One line of compact JSON. JSONEncoder escapes control characters, so the line holds no newline.
+    /// JSONEncoder escapes control characters, so the line holds no newline.
     public func line() -> Data {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]

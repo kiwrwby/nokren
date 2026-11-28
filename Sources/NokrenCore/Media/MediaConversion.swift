@@ -1,6 +1,5 @@
 import Foundation
 
-/// One media job: audio extraction or video conversion, described the same way for GUI, CLI and history.
 public struct MediaConversionRequest: Codable, Sendable, Hashable {
     public var source: URL
     public var destinationDirectory: URL
@@ -25,7 +24,6 @@ public struct MediaConversionOptions: Codable, Sendable, Hashable {
 
         public var fileExtension: String { self == .aac ? "m4a" : rawValue }
         public var isLossless: Bool { self == .flac || self == .wav }
-        /// The ffmpeg encoder for this format; `nil` means stream copy.
         var encoder: String? {
             switch self {
             case .mp3: "libmp3lame"
@@ -37,7 +35,6 @@ public struct MediaConversionOptions: Codable, Sendable, Hashable {
         }
     }
 
-    /// Bitrate for lossy audio; lossless formats ignore it.
     public enum AudioQuality: Codable, Sendable, Hashable {
         case kilobitsPerSecond(Int)
         case lossless
@@ -63,7 +60,6 @@ public struct MediaConversionOptions: Codable, Sendable, Hashable {
             }
         }
 
-        /// Containers this codec can be muxed into.
         public var containers: Set<VideoContainer> {
             switch self {
             case .h264, .hevc: [.mp4, .mov, .mkv]
@@ -75,7 +71,6 @@ public struct MediaConversionOptions: Codable, Sendable, Hashable {
     public enum VideoQuality: String, Codable, Sendable, Hashable, CaseIterable {
         case high, balanced, compact
 
-        /// Bits per pixel per frame at the target resolution; newer codecs need less for the same look.
         func bitsPerPixel(codec: VideoCodec) -> Double {
             let base: Double = switch self {
             case .high: 0.12
@@ -93,7 +88,7 @@ public struct MediaConversionOptions: Codable, Sendable, Hashable {
     public var container: VideoContainer = .mp4
     public var codec: VideoCodec = .h264
     public var videoQuality: VideoQuality = .balanced
-    /// Caps the height, like yt-dlp's --max-height. Never upscales.
+    /// Never upscales.
     public var maxHeight: Int?
     /// Remux instead of re-encoding when the existing stream already fits the target. Default for audio
     /// extraction; for video it trades compatibility for speed and is opt-in.

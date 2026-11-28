@@ -78,7 +78,6 @@ struct TransferDetail: View {
         .monospacedDigit()
     }
 
-    /// Light navigation between a job and the jobs started from its result.
     @ViewBuilder private var related: some View {
         let parent = transfer.origin.flatMap { model.transfers([$0]).first }
         let children = model.transfers.filter { $0.origin == transfer.id }
@@ -107,7 +106,6 @@ struct TransferDetail: View {
     }
 }
 
-/// One output in the inspector: what it is, whether it is still there, and its actions.
 struct ResultFileRow: View {
     let model: AppModel
     let file: ResultFile
@@ -170,7 +168,6 @@ struct ResultFileRow: View {
     }
 }
 
-/// What an Agent-Ready package holds, read from its `index.json` off the main thread.
 struct PackageSummary: View {
     let url: URL
     @State private var index: DocumentPackage.Index?

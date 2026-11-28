@@ -1,7 +1,6 @@
 import NokrenCore
 import SwiftUI
 
-/// PDF → Markdown options for the dropped documents. Everything runs on this Mac; originals stay untouched.
 struct DocumentSheet: View {
     @Environment(AppModel.self) private var model
     let files: [URL]

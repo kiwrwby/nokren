@@ -24,7 +24,7 @@ public enum DownloadError: Error, LocalizedError, DiagnosticError, Equatable {
     }
 }
 
-/// Builds yt-dlp invocations and interprets their output. Pure functions: no I/O here.
+/// Pure functions: no I/O here.
 public enum YTDLP {
     static let progressPrefix = "NOKREN_PROGRESS "
     static let itemPrefix = "NOKREN_ITEM "
@@ -121,8 +121,8 @@ public enum YTDLP {
         return nil
     }
 
-    /// Prefer MP4 only sorts the site's formats. When none is H.264 (YouTube above 1080p, sites that serve only VP9 or
-    /// AV1), the best remaining stream is downloaded as it is; say so instead of leaving a file QuickTime refuses.
+    /// When no stream is H.264 the best remaining one is downloaded as is; say so instead of leaving a file
+    /// QuickTime refuses.
     public static func compatibilityNote(videoCodecs: [String]) -> String? {
         var names: [String] = []
         for codec in videoCodecs {
@@ -142,9 +142,7 @@ public enum YTDLP {
         return value
     }
 
-    /// Turns yt-dlp's last ERROR line into something a person can act on.
     public static func humanError(from stderr: [String], fromBrowser: Bool = false) -> String {
-        // Confined runs (links from the browser or MCP) use only site-specific extractors (see BrowserDownloadSandbox).
         if fromBrowser, stderr.contains(where: { $0.hasPrefix("ERROR:") && $0.lowercased().contains("unsupported url") }) {
             return "Links from the browser or an agent are downloaded only from sites yt-dlp supports directly, and this page isn't one."
         }
@@ -185,7 +183,6 @@ public enum YTDLP {
     }
 }
 
-/// Tracks a multi-stream, multi-item yt-dlp run and folds it into one overall fraction.
 struct DownloadProgressTracker {
     private(set) var progress = JobProgress(phase: "Starting")
     private var streams = 1
@@ -238,9 +235,8 @@ public struct Downloader: Sendable {
         self.stagingRoot = stagingRoot
     }
 
-    /// yt-dlp only ever sees a private staging folder. Pointed at the real destination it treats a same-named
-    /// file there as "already downloaded", post-processes it and deletes it (e.g. audio extraction ate an existing video).
-    /// Finished files are then moved into the destination without overwriting anything.
+    /// yt-dlp only sees a private staging folder: pointed at the real destination it treats a same-named file as
+    /// already downloaded, post-processes it and deletes it.
     public func run(_ request: DownloadRequest, progress: @escaping @Sendable (JobProgress) -> Void) async throws -> JobOutcome {
         guard let ytdlp = toolchain.ytdlp else { throw DownloadError.ytdlpMissing }
         do {
@@ -305,7 +301,6 @@ public struct Downloader: Sendable {
         let stderrTail = egress.map { BrowserDownloadSandbox.scrub(result.stderrTail, token: $0.token) } ?? result.stderrTail
         // A playlist where some items fail still exits non-zero; finished items are real results, deliver them.
         guard result.exitCode == 0 || !tracker.files.isEmpty else {
-            // Keep partial files so a retry resumes; drop the folder if there is nothing to resume.
             if (try? FileManager.default.contentsOfDirectory(atPath: staging.path))?.isEmpty == true {
                 try? FileManager.default.removeItem(at: staging)
             }
@@ -331,7 +326,6 @@ public struct Downloader: Sendable {
         return JobOutcome(outputs: outputs, outputBytes: outputs.isEmpty ? nil : bytes, notes: notes)
     }
 
-    /// Leftovers of downloads that failed and were never retried. Run at launch, before any download starts.
     public static func removeStaleStaging(olderThan age: TimeInterval = 7 * 24 * 3600, in root: URL = Downloader.defaultStagingRoot) {
         let folders = (try? FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
         for folder in folders {
@@ -345,8 +339,6 @@ public struct Downloader: Sendable {
         return SHA256.hash(data: key).prefix(12).map { String(format: "%02x", $0) }.joined()
     }
 
-    /// Moves every finished file from staging into `destination`, keeping template subfolders.
-    /// Returns path relative to staging → final URL.
     static func publish(staging: URL, into destination: URL) throws -> [String: URL] {
         var moved: [String: URL] = [:]
         // Relative subpaths sidestep /var vs /private/var and on-disk case differences of the root.
@@ -362,8 +354,7 @@ public struct Downloader: Sendable {
         return moved
     }
 
-    /// Path of a file yt-dlp reported, relative to staging. yt-dlp echoes the `--paths` we gave it, but accept the
-    /// symlink-resolved spellings too.
+    /// yt-dlp echoes the `--paths` we gave it; accept the symlink-resolved spellings too.
     static func relativePath(of file: URL, in staging: URL) -> String? {
         var roots = [staging.path, staging.resolvingSymlinksInPath().path, "/private" + staging.path]
         if let resolved = realpath(staging.path, nil) {
@@ -379,8 +370,7 @@ public struct Downloader: Sendable {
     }
 }
 
-/// Exclusive use of a staging folder, held via flock on "<name>.lock" next to it. flock conflicts between
-/// separate opens, so it guards against both a second job in this process and the CLI running alongside the app.
+/// flock conflicts between separate opens, so it also guards against the CLI running alongside the app.
 final class StagingLease: @unchecked Sendable {
     let name: String
     private let descriptor: Int32
@@ -390,7 +380,6 @@ final class StagingLease: @unchecked Sendable {
         self.descriptor = descriptor
     }
 
-    /// Takes `preferred` if nobody holds it, otherwise a fresh private name (no resume, but no shared files).
     static func acquire(_ preferred: String, in root: URL) throws -> StagingLease {
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         for name in [preferred, "\(preferred)-\(UUID().uuidString.prefix(8))"] {

@@ -1,10 +1,8 @@
 import Foundation
 
-/// Limits for the document conversion cache. Zero disables a limit.
+/// Zero disables a limit.
 public struct DocumentCacheSettings: Codable, Sendable, Equatable {
-    /// Maximum total size of cached packages; 0 = unlimited.
     public var limitBytes: Int = 2_000_000_000
-    /// Packages untouched for longer than this many days are removed on the next cleanup; 0 = keep forever.
     public var maxAgeDays: Int = 30
 
     public init() {}
@@ -17,17 +15,11 @@ public struct DocumentCacheSettings: Codable, Sendable, Equatable {
     }
 }
 
-/// The lifecycle of `~/Library/Caches/Nokren/documents`: listing, manual clearing, and age + size
-/// cleanup. Only entries this cache created are touched (folders named by a 64-hex cache key, their
-/// `.lock` files, `.staging-*` and `.trash-*`), never originals or published output.
-///
-/// The app and the CLI share the cache. Whoever reads, copies or builds a package holds a shared
-/// flock on `<key>.lock`, taken *before* checking that the package exists. Cleanup takes the same
-/// lock exclusively and skips a package it can't lock, so nothing is removed from under a reader.
+/// Readers, copiers and builders hold a shared flock on `<key>.lock`, taken before checking that the package
+/// exists; cleanup locks exclusively and skips packages it can't lock.
 public enum DocumentCache {
     public static let defaultDirectory = URL.cachesDirectory.appending(path: "Nokren/documents", directoryHint: .isDirectory)
 
-    /// A flock on one `<key>.lock`. Released when it deinits.
     public final class Lease {
         private var descriptor: Int32
 
@@ -35,7 +27,6 @@ public enum DocumentCache {
             self.descriptor = descriptor
         }
 
-        /// Releases early; deinit does the same.
         func release() {
             guard descriptor >= 0 else { return }
             flock(descriptor, LOCK_UN)
@@ -52,10 +43,8 @@ public enum DocumentCache {
         public let key: String
         public let url: URL
         public let bytes: Int64
-        /// The package folder's modification time: set when the package is built and on every cache
-        /// hit, so it is the least-recently-used marker.
+        /// Set at build and on every cache hit: the least-recently-used marker.
         public let lastUse: Date
-        /// No manifest: a package that was damaged on disk. Never served, removed by cleanup.
         public let isIncomplete: Bool
     }
 
@@ -67,9 +56,8 @@ public enum DocumentCache {
         directory.appending(path: "\(key).lock")
     }
 
-    /// Non-blocking flock of `path`. Cleanup unlinks a lock file once the package is gone, so a lock is
-    /// only valid if the path still names the inode we locked; otherwise a reader and a cleaner could
-    /// each hold "the" lock on different inodes.
+    /// Cleanup unlinks a lock file once the package is gone, so a lock is valid only if the path still names the
+    /// inode we locked.
     private static func lock(_ path: String, _ operation: Int32) -> Lease? {
         let descriptor = open(path, O_CREAT | O_RDWR | O_CLOEXEC | O_NOFOLLOW, 0o644)
         guard descriptor >= 0 else { return nil }
@@ -83,8 +71,6 @@ public enum DocumentCache {
         return nil
     }
 
-    /// A shared lease on `key`, retrying while a cleanup removes that package (one folder, a short
-    /// hold). nil only if the lock can't be created or a cleanup holds it for seconds.
     static func sharedLease(for key: String, in directory: URL) async throws -> Lease? {
         let path = lockURL(for: key, in: directory).path
         for _ in 0..<100 {
@@ -94,8 +80,7 @@ public enum DocumentCache {
         return nil
     }
 
-    /// Removes the folder at `key` when it has no manifest (damaged on disk): a build can't rename its
-    /// staging folder onto a non-empty one, so it would fail until the next cleanup.
+    /// A build can't rename its staging folder onto a non-empty one.
     static func removeIfDamaged(_ key: String, in directory: URL) {
         let fileManager = FileManager.default
         guard fileManager.fileExists(atPath: directory.appending(path: key).path),
@@ -104,9 +89,6 @@ public enum DocumentCache {
         evict(entry, in: directory, into: &cleanup)
     }
 
-    // MARK: Listing
-
-    /// Every package in the cache (complete or damaged), most recently used first.
     public static func entries(in directory: URL = defaultDirectory) -> [Entry] {
         let fileManager = FileManager.default
         let keys: [URLResourceKey] = [.isDirectoryKey, .isSymbolicLinkKey, .contentModificationDateKey]
@@ -122,8 +104,7 @@ public enum DocumentCache {
         return result.sorted { $0.lastUse > $1.lastUse }
     }
 
-    /// Bytes of regular files under `url`. The enumerator doesn't follow symlinks, so a link inside a
-    /// package can't make it count (or later remove) anything outside the cache.
+    /// The enumerator doesn't follow symlinks, so a link can't make cleanup count or remove anything outside the cache.
     static func directorySize(_ url: URL) -> Int64 {
         guard let enumerator = FileManager.default.enumerator(at: url, includingPropertiesForKeys: [.totalFileAllocatedSizeKey, .isRegularFileKey]) else { return 0 }
         var total: Int64 = 0
@@ -135,16 +116,12 @@ public enum DocumentCache {
         return total
     }
 
-    // MARK: Cleanup
-
     public struct Cleanup: Sendable, Equatable {
         public var removed = 0
         public var freedBytes: Int64 = 0
-        /// Packages that would have been removed but were in use.
         public var skipped = 0
     }
 
-    /// Removes every package that isn't in use, here or in another process.
     @discardableResult
     public static func clear(in directory: URL = defaultDirectory) -> Cleanup {
         // Blocking: a policy run in progress finishes first, then everything left goes.
@@ -160,9 +137,8 @@ public enum DocumentCache {
         return cleanup
     }
 
-    /// Age first, then size, least recently used first. A package in use is skipped and counts
-    /// towards the next run. When another process is already cleaning up, this run does nothing:
-    /// two cleaners working from the same snapshot would remove more than the limit requires.
+    /// Two cleaners working from the same snapshot would remove more than the limit requires, so a second one does
+    /// nothing.
     @discardableResult
     public static func applyPolicy(_ settings: DocumentCacheSettings, in directory: URL = defaultDirectory) -> Cleanup {
         guard FileManager.default.fileExists(atPath: directory.path),
@@ -189,9 +165,7 @@ public enum DocumentCache {
         }
     }
 
-    /// Moves the package out of its key path in one rename, then deletes it: a crash mid-delete leaves
-    /// a `.trash-*` folder, never a half package where a reader would look. With `unlessUsedSince`,
-    /// a package touched after the listing (a cache hit that already finished) is kept.
+    /// One rename first: a crash mid-delete leaves `.trash-*`, never a half package where a reader would look.
     @discardableResult
     private static func evict(_ entry: Entry, in directory: URL, into cleanup: inout Cleanup, unlessUsedSince listed: Date? = nil) -> Bool {
         let lockPath = lockURL(for: entry.key, in: directory).path
@@ -215,9 +189,7 @@ public enum DocumentCache {
         }
     }
 
-    /// Figure scratch folders (`nokren-assets-*` in the temporary directory) of builds that were killed;
-    /// a cancelled build removes its own. A live extraction adds files as it goes, so a day without a
-    /// change means nobody owns the folder.
+    /// A live extraction adds files as it goes, so a day without a change means nobody owns the folder.
     static func removeAbandonedFigureScratch() {
         let fileManager = FileManager.default
         let temporary = fileManager.temporaryDirectory
@@ -228,8 +200,7 @@ public enum DocumentCache {
         }
     }
 
-    /// `.trash-*` (a delete that didn't finish), `.staging-*` older than an hour (a build killed before
-    /// its rename; a live build writes its staging folder in seconds), and lock files with no package.
+    /// `.staging-*` older than an hour: a live build writes its staging folder in seconds.
     static func removeLeftovers(in directory: URL) {
         let fileManager = FileManager.default
         guard let contents = try? fileManager.contentsOfDirectory(at: directory, includingPropertiesForKeys: [.contentModificationDateKey]) else { return }
@@ -246,8 +217,7 @@ public enum DocumentCache {
         }
     }
 
-    /// Unlinks `<key>.lock` when there is no package and nobody holds the lock. The package check is
-    /// under the lock: a build holds it shared until its package is in place.
+    /// The package check is under the lock: a build holds it shared until its package is in place.
     static func removeLockIfUnused(_ key: String, in directory: URL) {
         let path = lockURL(for: key, in: directory).path
         guard FileManager.default.fileExists(atPath: path),

@@ -5,9 +5,7 @@ public enum FileKind: String, Sendable, Codable {
     case image, video, audio, document, other
 }
 
-/// Decides what the user handed us: links to download or local files to process.
 public enum InputClassifier {
-    /// Extracts http(s) links from pasted text, one per whitespace-separated token, de-duplicated in order.
     public static func links(in text: String) -> [URL] {
         var seen = Set<String>()
         return text.split(whereSeparator: { $0.isWhitespace }).compactMap { token in

@@ -13,16 +13,13 @@ final class AppModel {
     private(set) var toolchain = Toolchain.discover()
     private(set) var toolInstall: ToolInstallState = .idle
     private(set) var ytdlpVersion: String?
-    /// Presents the main window from outside it (menu bar, Finder services). Set by MainView on appear.
     @ObservationIgnored var openMainWindow: (() -> Void)?
-    /// Jobs started from the menu bar or Finder: the user isn't looking at the table, so tell them when it's done.
+    /// The user isn't looking at the table for these jobs, so they report through a notification.
     @ObservationIgnored private var backgroundJobs: Set<Job.ID> = []
-    /// Last link cleaned by hand or from the clipboard, shown in the menu bar until dismissed.
     var linkCleaning: LinkCleaningNote?
 
     struct LinkCleaningNote: Equatable {
         var result: LinkCleaning
-        /// Cleaned by the clipboard watcher rather than by a click.
         var automatic: Bool
     }
     @ObservationIgnored private let clipboardWatcher = ClipboardWatcher()
@@ -60,26 +57,20 @@ final class AppModel {
 
     // MARK: Support
 
-    /// Where "Support Development" leads; nil when the build has no destination, and then nothing offers it.
     let supportURL = SupportDestination.url(infoValue: Bundle.main.object(forInfoDictionaryKey: "NokrenSupportURL"))
     @ObservationIgnored private let supportStore = SupportUsageStore()
-    /// Due by `SupportReminderPolicy`, decided from the store at launch and when work finishes.
     private(set) var supportReminderDue = false
-    /// The appearance is recorded once; the card then stays available for this launch (hidden while jobs run).
     @ObservationIgnored private var supportReminderShown = false
 
-    /// The inline card in the sidebar: never while anything is queued or running.
     var showsSupportReminder: Bool { supportReminderDue && supportURL != nil && activeJobCount == 0 }
 
-    /// Every surface of the app (window, menu bar, Finder, browser) runs jobs through this one queue, and a job
-    /// id counts once, so an operation is never counted twice. Idle time isn't counted.
+    /// A job id counts once, so a job seen by several surfaces is never counted twice.
     private func countForSupport(_ job: Job) {
         guard case .succeeded = job.state else { return }
         refreshSupportReminder(recording: job.id, evaluate: activeJobCount == 0)
     }
 
-    /// Records `operation` (if any) and decides from the usage that write returned, so the decision never
-    /// runs ahead of the count it depends on.
+    /// Decides from the usage the write returned, so the decision never runs ahead of the count.
     private func refreshSupportReminder(recording operation: UUID? = nil, evaluate: Bool = true) {
         let store = supportStore
         let decides = evaluate && supportURL != nil && !supportReminderShown
@@ -115,7 +106,6 @@ final class AppModel {
 
     // MARK: Links
 
-    /// Cleans `text` and, when it is a web link, puts the result on the clipboard.
     @discardableResult
     func cleanAndCopyLink(_ text: String) -> LinkCleaning {
         let result = settings.settings.links.cleaner.clean(text)
@@ -130,7 +120,6 @@ final class AppModel {
         clipboardWatcher.skipCurrentChange()
     }
 
-    /// Call after the link settings change.
     func updateClipboardWatcher() {
         let links = settings.settings.links
         clipboardWatcher.update(enabled: links.cleansClipboard, cleaner: links.cleaner)
@@ -138,7 +127,7 @@ final class AppModel {
 
     // MARK: Intake
 
-    /// Accepts dropped/opened/pasted URLs. Files opened one by one from Finder accumulate into one batch.
+    /// Files opened one by one from Finder accumulate into one batch.
     func receive(_ urls: [URL]) {
         let files = urls.filter(\.isFileURL)
         let links = InputClassifier.links(in: urls.filter { !$0.isFileURL }.map(\.absoluteString).joined(separator: " "))
@@ -231,9 +220,7 @@ final class AppModel {
         var task: Task<Void, Never>?
     }
 
-    /// In-flight model downloads by model name; jobs with a missing model are blocked at the sheet instead.
     private(set) var modelDownloads: [String: ModelDownload] = [:]
-    /// Last failure per model, shown next to its Download button until the next attempt.
     private(set) var modelDownloadFailures: [String: String] = [:]
 
     func downloadTranscriptionModel(_ name: String) {
@@ -271,7 +258,6 @@ final class AppModel {
         intake = nil
     }
 
-    /// Finder quick action: converts with the saved document options and reports through a notification.
     func startQuickDocumentConversions(_ files: [URL]) {
         for file in files { markBackground(enqueueDocument(file)) }
     }
@@ -314,8 +300,6 @@ final class AppModel {
 
     // MARK: Background intake (menu bar, Finder services)
 
-    /// Runs with the saved settings instead of the intake sheet, for surfaces with no room for options.
-    /// Returns false when the text contained no usable link.
     @discardableResult
     func startQuickDownloads(_ text: String) -> Bool {
         let links = InputClassifier.links(in: text)
@@ -324,8 +308,6 @@ final class AppModel {
         return true
     }
 
-    /// Runs with the saved image preset and reports completion through a notification.
-    /// Returns the number of images queued.
     @discardableResult
     func startQuickConversions(_ urls: [URL]) -> Int {
         let images = urls.flatMap(expandFolder).filter { InputClassifier.kind(of: $0) == .image }
@@ -334,10 +316,8 @@ final class AppModel {
         return images.count
     }
 
-    /// Why the browser bridge isn't serving, for Settings; nil when it is.
     var browserBridgeError: String? { (NSApp.delegate as? AppDelegate)?.browserBridge.startError }
 
-    /// Browser extension jobs: saved settings, reported through a notification like Finder Services.
     func enqueueFromBrowser(_ spec: JobSpec) -> Job {
         let job = queue.enqueue(spec)
         markBackground(job)
@@ -393,7 +373,6 @@ final class AppModel {
 
     // MARK: Transfers
 
-    /// Live jobs first (newest on top), then history that isn't already shown as a live job.
     var transfers: [Transfer] {
         let live = queue.jobs.reversed().map { Transfer(job: $0, files: results[$0.id]) }
         let liveIDs = Set(live.map(\.id))
@@ -404,7 +383,6 @@ final class AppModel {
         transfers.filter { ids.contains($0.id) }
     }
 
-    /// Sum of all running download speeds, for the status bar.
     var totalSpeed: Double {
         queue.jobs.reduce(0) { total, job in
             if case .running(let progress) = job.state { total + (progress.bytesPerSecond ?? 0) } else { total }
@@ -415,7 +393,6 @@ final class AppModel {
         queue.jobs.filter { ids.contains($0.id) }.forEach(queue.cancel)
     }
 
-    /// Live jobs restart in place; finished ones from history are queued again as new jobs.
     func retry(_ ids: Set<Transfer.ID>) {
         for transfer in transfers(ids) where transfer.status == .failed || transfer.status == .cancelled {
             if let job = queue.jobs.first(where: { $0.id == transfer.id }) {
@@ -426,7 +403,7 @@ final class AppModel {
         }
     }
 
-    /// Removes rows from the list. Files on disk are never touched.
+    /// Files on disk are never touched.
     func remove(_ ids: Set<Transfer.ID>) {
         queue.remove(ids)
         history.remove(ids)
@@ -434,19 +411,15 @@ final class AppModel {
 
     // MARK: Results
 
-    /// Checked outputs per finished job. Filled off the main thread at launch, when a job finishes and when the
-    /// app becomes active; a job without an entry hasn't been checked yet.
+    /// A job without an entry hasn't been checked yet.
     private(set) var results: [Transfer.ID: [ResultFile]] = [:]
-    /// Per job, the newest check started; an older check that finishes later is dropped.
+    /// An older check that finishes later is dropped.
     @ObservationIgnored private var resultChecks: [Transfer.ID: Int] = [:]
     @ObservationIgnored private var resultCheckCounter = 0
-    /// A result that couldn't be opened or used, shown as an alert by the main window.
     var resultProblem: String?
-    /// Quick Look panel state, bound by the main window.
     var quickLookURL: URL?
     var quickLookItems: [URL] = []
 
-    /// Outputs and their bookmarks for every succeeded job, live or from history.
     private func recordedOutputs(_ ids: Set<Transfer.ID>?) -> [(Transfer.ID, [URL], [Data])] {
         var seen = Set<Transfer.ID>()
         var targets: [(Transfer.ID, [URL], [Data])] = []
@@ -481,7 +454,6 @@ final class AppModel {
         }
     }
 
-    /// Result files of the given rows, in table order. Rows not checked yet are checked now, on the spot.
     func resultFiles(_ ids: Set<Transfer.ID>) -> [ResultFile] {
         transfers(ids).filter { $0.status == .done }.flatMap { transfer in
             transfer.files ?? inspectNow(transfer.id)
@@ -495,7 +467,6 @@ final class AppModel {
         return outputs.enumerated().map { ResultFile.inspect($1, bookmark: $0 < bookmarks.count ? bookmarks[$0] : nil) }
     }
 
-    /// The finished job that produced `file`, newest first, so a follow-up job can record where it came from.
     func origin(of file: URL) -> Transfer.ID? {
         let target = file.standardizedFileURL
         for job in queue.jobs.reversed() {
@@ -509,7 +480,6 @@ final class AppModel {
         reveal(resultFiles(ids))
     }
 
-    /// Double-click: the first usable output of each finished row.
     func openOutputs(_ ids: Set<Transfer.ID>) {
         let done = transfers(ids).filter { $0.status == .done && !$0.outputs.isEmpty }
         guard !done.isEmpty else { return }
@@ -555,7 +525,6 @@ final class AppModel {
         }
     }
 
-    /// Plain URLs, already checked by the caller (the browser bridge).
     func open(_ urls: [URL]) {
         urls.forEach { NSWorkspace.shared.open($0) }
     }
@@ -592,7 +561,6 @@ final class AppModel {
         }
     }
 
-    /// Copies the files themselves, so Finder, Mail and Messages paste them.
     func copyFiles(_ files: [ResultFile]) {
         let urls = usable(files)
         guard !urls.isEmpty else { return }
@@ -605,7 +573,6 @@ final class AppModel {
         copyToClipboard(files.map(\.url.path).joined(separator: "\n"))
     }
 
-    /// Opens the existing options sheet with `inputs` preloaded; the new jobs record their origin when started.
     func process(_ operation: ResultOperation, _ inputs: [URL]) {
         guard !inputs.isEmpty else { return }
         switch operation {

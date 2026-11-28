@@ -1,8 +1,6 @@
 import NokrenCore
 import SwiftUI
 
-/// File menu commands for the selected rows' results, so every result action is reachable from the
-/// keyboard (shortcuts, or the menu bar with Full Keyboard Access).
 struct ResultCommands: Commands {
     let model: AppModel
     @FocusedValue(\.transferSelection) private var selection

@@ -1,6 +1,5 @@
 import Foundation
 
-/// The one place where a `JobSpec` turns into work. GUI, CLI and future integrations all go through here.
 public struct JobEngine: Sendable {
     public var toolchain: @Sendable () -> Toolchain
 

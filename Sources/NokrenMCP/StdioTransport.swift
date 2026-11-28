@@ -3,15 +3,11 @@ import Foundation
 import NokrenCore
 import Synchronization
 
-/// The stdio binding: one JSON-RPC message per line on stdin and stdout.
 public enum MCPStdio {
-    /// Lines longer than this are discarded unread and answered with a parse error.
     static let maxLineBytes = 4 << 20
-    /// How long shutdown may take before the process exits anyway (ProcessRunner kills children after 5 s).
+    /// ProcessRunner kills children after 5 s.
     static let shutdownGrace: Duration = .seconds(15)
 
-    /// Serves until stdin closes or SIGINT/SIGTERM arrives, then cancels every request and job, waits for
-    /// their processes to stop, and exits.
     @MainActor
     public static func serve(policy: AccessPolicy, modelDownloadLimit: Int64 = NokrenTools.defaultModelDownloadLimit) async -> Never {
         signal(SIGPIPE, SIG_IGN)
@@ -63,8 +59,7 @@ public enum MCPStdio {
         exit(1)
     }
 
-    /// Lines from `descriptor` on a thread of their own (a blocking read must not hold up the main actor).
-    /// An overlong line arrives as nil, without its bytes.
+    /// A blocking read must not hold up the main actor; an overlong line arrives as nil.
     static func readLines(_ descriptor: Int32) -> AsyncStream<Data?> {
         let (stream, continuation) = AsyncStream<Data?>.makeStream()
         Thread {
@@ -101,7 +96,7 @@ public enum MCPStdio {
     }
 }
 
-/// Whole lines to a descriptor, one writer at a time, so concurrent responses never interleave.
+/// One writer at a time, so concurrent responses never interleave.
 final class LineWriter: Sendable {
     private let descriptor: Int32
     private let lock = Mutex(())

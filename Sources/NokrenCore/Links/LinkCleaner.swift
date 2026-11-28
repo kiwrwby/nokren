@@ -4,22 +4,15 @@ import Foundation
 /// `nokren_clean_link` MCP tool.
 public struct LinkCleaning: Codable, Sendable, Equatable {
     public enum Status: String, Codable, Sendable {
-        /// Tracking parameters were removed or a redirect wrapper was unwrapped.
         case cleaned
-        /// A web link with nothing to remove.
         case clean
-        /// A web link deliberately left unchanged (signed, authenticated, excepted host); see `warnings`.
         case skipped
-        /// Not a single http(s) link.
         case invalid
     }
 
     public struct Removal: Codable, Sendable, Equatable {
-        /// Parameter name as decoded from the query.
         public var name: String
-        /// How many times it appeared.
         public var count: Int
-        /// Rule that matched: "Tracking" or a site name.
         public var rule: String
     }
 
@@ -27,16 +20,12 @@ public struct LinkCleaning: Codable, Sendable, Equatable {
     public var cleaned: String
     public var status: Status
     public var removed: [Removal]
-    /// Hosts of redirect wrappers that were peeled off, outermost first.
     public var unwrapped: [String]
     public var warnings: [String]
 }
 
-/// Deterministic, offline link cleaner. It only removes parameters a rule names and only unwraps
-/// redirect wrappers whose destination is in the URL itself; unknown parameters, fragments and the
-/// spelling of everything it keeps (percent-encoding, Unicode, parameter order) stay byte for byte.
-/// Links that look signed or authenticated are left alone, because removing anything from them can
-/// invalidate the signature or leak into a different meaning.
+/// Unknown parameters, fragments and the spelling of everything kept stay byte for byte; signed or authenticated
+/// links are left alone.
 public struct LinkCleaner: Sendable {
     public var rules: LinkRules
 
@@ -89,14 +78,10 @@ public struct LinkCleaner: Sendable {
     }
 }
 
-/// A validated http(s) URL kept as the original text, split so only the query (and, for one rule, the
-/// path) is ever rewritten.
+/// Kept as the original text, so only the query (and, for one rule, the path) is ever rewritten.
 struct WebLink {
-    /// Everything before `?` (or before `#` when there's no query).
     var head: String
-    /// Raw query pieces between `&`, without the leading `?`; nil when there's no `?`.
     var query: [Substring]?
-    /// Raw fragment including `#`, or "".
     var fragment: String
     let host: String
     let path: String
@@ -128,7 +113,6 @@ struct WebLink {
         return head + "?" + query.joined(separator: "&") + fragment
     }
 
-    /// Decoded parameter names in order, duplicates included.
     var parameterNames: [String] {
         (query ?? []).map(Self.name)
     }
@@ -148,7 +132,6 @@ struct WebLink {
         return nil
     }
 
-    /// Removes every piece whose decoded name `rule(for:)` claims; returns what went, in first-seen order.
     mutating func removeParameters(rule: (String) -> String?) -> [LinkCleaning.Removal] {
         guard let pieces = query else { return [] }
         var removals: [LinkCleaning.Removal] = []

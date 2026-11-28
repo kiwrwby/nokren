@@ -1,7 +1,6 @@
 import NokrenCore
 import SwiftUI
 
-/// Result of the last link cleaning in the menu bar: the link, what changed, and copy/download actions.
 struct LinkCleaningCard: View {
     @Environment(AppModel.self) private var model
     let note: AppModel.LinkCleaningNote

@@ -1,10 +1,8 @@
 import Foundation
 
-/// The browser bridge protocol (v1): browser extension ⇄ native host ⇄ app, the same JSON at every hop.
-/// See docs/browser-extension.md. Requests are validated here, once, before anything acts on them.
+/// Requests are validated here, once, before anything acts on them.
 public enum Bridge {
     public static let version = 1
-    /// Native messaging host name, as registered in the browsers' host manifests.
     public static let hostName = "app.nokren.browser"
     /// Browser → host. Browsers allow far more; an article's HTML is the largest legitimate request.
     public static let maxRequestBytes = 16 << 20
@@ -31,21 +29,18 @@ public struct BridgeError: Error, Codable, Sendable, Equatable {
     }
 }
 
-/// What the extension may ask for. There is deliberately no operation that names a local path.
+/// There is deliberately no operation that names a local path.
 public enum BridgeOperation: Sendable, Equatable {
     case hello
-    /// Cleans each link with the user's link settings; `copy` puts the result on the clipboard.
     case cleanLinks([String], copy: Bool)
     case download(URL, audio: Bool)
     case saveArticle(url: URL, title: String, html: String)
-    /// Nokren fetches the PDF itself, without the browser's cookies.
+    /// Without the browser's cookies.
     case convertDocument(URL)
-    /// The browser fetched the PDF (with its own session) and streams the bytes.
     case beginUpload(name: String, bytes: Int, source: URL)
     case uploadChunk(upload: UUID, offset: Int, data: Data)
     case finishUpload(UUID)
     case listJobs
-    /// Job events for this connection until it closes.
     case subscribe
     case cancelJob(UUID)
     case revealJob(UUID)
@@ -61,15 +56,13 @@ public struct BridgeRequest: Sendable, Equatable {
         self.operation = operation
     }
 
-    /// The id of a request that failed validation, when it can still be read, so the error reaches
-    /// the right caller.
     public static func id(in data: Data) -> String {
         guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let id = object["id"] as? String, id.count <= 64 else { return "" }
         return id
     }
 
-    /// Decodes and validates a request. Every rejection is a `BridgeError` with a message safe to show.
+    /// Every rejection is a `BridgeError` with a message safe to show.
     public static func decode(_ data: Data) throws(BridgeError) -> BridgeRequest {
         guard data.count <= Bridge.maxRequestBytes else { throw BridgeError(.tooLarge, "The request is too large.") }
         let envelope: Envelope
@@ -139,7 +132,6 @@ public struct BridgeRequest: Sendable, Equatable {
         var params: Params?
     }
 
-    /// Every parameter any operation takes; each operation checks the ones it needs.
     private struct Params: Decodable {
         var links: [String]?
         var copy: Bool?
@@ -156,7 +148,7 @@ public struct BridgeRequest: Sendable, Equatable {
     }
 }
 
-/// A job as the extension sees it: no paths, only what a status row needs.
+/// No paths: only what a status row needs.
 public struct BridgeJob: Codable, Sendable, Equatable {
     public enum Kind: String, Codable, Sendable { case download, article, document, other }
     public enum State: String, Codable, Sendable { case queued, running, succeeded, failed, cancelled }
@@ -167,9 +159,8 @@ public struct BridgeJob: Codable, Sendable, Equatable {
     public var state: State
     public var fraction: Double?
     public var phase: String?
-    /// Failure message, or a note about the result.
     public var message: String?
-    /// File name of the first output, never its folder.
+    /// Never its folder.
     public var output: String?
     public var outputs: Int
 
@@ -208,8 +199,7 @@ public enum BridgeResult: Sendable, Equatable {
     case done
 }
 
-/// Response and event encoding. Kept as plain dictionaries of Encodable fields so the wire shape
-/// is exactly what docs/browser-extension.md shows.
+/// Plain dictionaries, so the wire shape is exactly what docs/browser-extension.md shows.
 public enum BridgeReply {
     public static func success(_ id: String, _ result: BridgeResult) -> Data {
         encode(Success(v: Bridge.version, id: id, ok: true, result: ResultBody(result)))

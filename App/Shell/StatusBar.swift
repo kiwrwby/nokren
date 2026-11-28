@@ -1,7 +1,5 @@
 import SwiftUI
 
-/// Floating glass bar under the table: throughput, counts and tool readiness.
-/// ViewThatFits sheds the completed count, then the tool badges, instead of truncating.
 struct StatusBar: View {
     @Environment(AppModel.self) private var model
 

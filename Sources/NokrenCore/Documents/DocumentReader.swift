@@ -1,8 +1,6 @@
 import Foundation
 
-/// Reads one part of a converted package: a chunk, a section (heading to the next heading of the same
-/// or a higher level) or a page range. Every result starts with the page marker it begins on, so a
-/// reader can cite pages without seeing the rest of the document.
+/// Every result starts with the page marker it begins on, so a reader can cite pages without the rest of the document.
 public struct DocumentReader: Sendable {
     public enum Selection: Sendable {
         case chunk(String)
@@ -22,7 +20,6 @@ public struct DocumentReader: Sendable {
         public var source: String
         public var selection: String
         public var title: String?
-        /// First and last source page of the returned text.
         public var pages: [Int]
         public var tokens: Int
         public var markdown: String

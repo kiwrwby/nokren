@@ -26,8 +26,7 @@ enum {
 /// Image bytes copied per page (each distinct stream once): a decompression bomb stops here.
 static const long kMaxBlobBytes = 256L * 1024 * 1024;
 
-// Collects the scan results shared by a page's whole stream tree (page stream + nested form
-// XObjects). Owned by a single page scan on one thread.
+// Shared by a page's whole stream tree; owned by one page scan on one thread.
 typedef struct {
     NokrenImagePlacement *images;
     /// The image stream behind each placement: a stream drawn again reuses its bytes in the blob.
@@ -38,25 +37,22 @@ typedef struct {
     unsigned char *blob;
     long blob_length, blob_capacity;
     int form_calls;
-    /// Forms currently being scanned, outermost first: a form drawing itself is skipped.
+    /// A form drawing itself is skipped.
     CGPDFStreamRef form_chain[kMaxFormDepth + 1];
     int form_chain_length;
     CGPDFStreamRef forms_seen[kMaxDistinctForms];
     int form_seen_calls[kMaxDistinctForms];
     int forms_seen_count;
-    /// Image streams that couldn't be read: not decoded again on the next draw.
     CGPDFStreamRef failed_images[kMaxFailedImages];
     int failed_image_count;
     int truncated;
 } ScanOutput;
 
-// One content stream (page or form) with its own graphics state, contributing to shared output.
 typedef struct {
     ScanOutput *out;
     CGPDFContentStreamRef stream;
     CGAffineTransform ctm[128];
     int depth;
-    /// Remaining form nesting; forms deeper than this are not followed.
     int form_depth;
     CGPoint *points;
     int point_count, point_capacity;
@@ -113,7 +109,6 @@ static NokrenVectorBox *next_box(ScanOutput *out) {
     return &out->boxes[out->box_count++];
 }
 
-/// Copies stream bytes into the shared blob and returns the offset.
 static long append_blob(ScanOutput *out, const void *bytes, long length) {
     if (out->blob_length + length > kMaxBlobBytes) {
         out->truncated = 1;
@@ -149,7 +144,6 @@ static void op_pop(CGPDFScannerRef scanner, void *info) { pop_ctm(info); }
 
 static void place_unit_square(const ScanState *s, NokrenImagePlacement *placement);
 
-/// Forward: `Do` on a form recurses into the form's own content stream.
 static void scan_stream_with_base(CGPDFContentStreamRef content, ScanOutput *out, CGAffineTransform base, int depth);
 
 static void op_cm(CGPDFScannerRef scanner, void *info) {
@@ -177,9 +171,7 @@ static void op_do(CGPDFScannerRef scanner, void *info) {
     if (!CGPDFDictionaryGetName(dict, "Subtype", &subtype) || !subtype) return;
 
     if (strcmp(subtype, "Form") == 0) {
-        // A form is a nested content stream; its content draws in the caller's coordinate space,
-        // premultiplied by the form's /Matrix (identity by default). Quartz wraps image draws in
-        // forms, so recursing is the common case, not an exception.
+        // Quartz wraps image draws in forms, so recursing is the common case, not an exception.
         ScanOutput *out = s->out;
         if (s->form_depth <= 0 || out->form_chain_length > kMaxFormDepth) return;
         for (int i = 0; i < out->form_chain_length; i++) {
@@ -209,7 +201,6 @@ static void op_do(CGPDFScannerRef scanner, void *info) {
             for (int i = 0; i < 6; i++) CGPDFArrayGetNumber(matrix, i, &values[i]);
             base = CGAffineTransformConcat(CGAffineTransformMake(values[0], values[1], values[2], values[3], values[4], values[5]), base);
         }
-        // The nested stream's own /Resources; NULL falls back to the parent chain.
         CGPDFDictionaryRef form_resources = NULL;
         CGPDFDictionaryGetDictionary(dict, "Resources", &form_resources);
         CGPDFContentStreamRef nested = CGPDFContentStreamCreateWithStream(stream, form_resources, s->stream);
@@ -284,7 +275,6 @@ static void op_do(CGPDFScannerRef scanner, void *info) {
     CFRelease(data);
 }
 
-/// The image occupies the unit square in user space; its placement is that square under the CTM.
 static void place_unit_square(const ScanState *s, NokrenImagePlacement *placement) {
     CGAffineTransform ctm = current_ctm(s);
     CGPoint corners[4] = {
@@ -386,8 +376,6 @@ static void op_sh(CGPDFScannerRef scanner, void *info) {
     op_paint(scanner, info);
 }
 
-/// Scans one content stream (a page or a form) into the shared output, starting from `base` as the
-/// initial CTM. Forms nested deeper than `depth` are not followed.
 static void scan_stream_with_base(CGPDFContentStreamRef content, ScanOutput *out, CGAffineTransform base, int depth) {
     if (!content || depth < 0) return;
     ScanState state;

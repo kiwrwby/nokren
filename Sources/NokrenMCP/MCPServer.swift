@@ -1,6 +1,5 @@
 import Foundation
 
-/// A tool as `tools/list` describes it.
 public struct MCPTool: Sendable {
     public var name: String
     public var title: String
@@ -14,14 +13,13 @@ public struct MCPTool: Sendable {
     }
 }
 
-/// What a tool call produced. `isError` results are tool execution errors the model can act on;
-/// protocol problems (unknown tool) are JSON-RPC errors instead.
+/// `isError` results are tool errors the model can act on; protocol problems are JSON-RPC errors.
 public struct MCPToolResult: Sendable {
     public var content: [JSONValue]
     public var structuredContent: JSONValue?
     public var isError: Bool
 
-    /// The value as structured content plus the same JSON as text, for clients that read only `content`.
+    /// Also as text, for clients that read only `content`.
     public static func structured(_ value: JSONValue) -> MCPToolResult {
         MCPToolResult(content: [["type": "text", "text": .string(String(decoding: value.line(), as: UTF8.self))]],
                       structuredContent: value, isError: false)
@@ -41,27 +39,21 @@ public struct MCPToolResult: Sendable {
 public protocol MCPToolHandler: Sendable {
     var tools: [MCPTool] { get async }
     var instructions: String { get }
-    /// nil when there is no tool by that name.
     func call(_ name: String, arguments: [String: JSONValue]) async -> MCPToolResult?
 }
 
-/// JSON-RPC over newline-delimited messages, serving two protocol eras at once:
-/// - 2026-07-28 ("modern"): stateless; every request carries its version and client capabilities in `_meta`.
-/// - 2025-11-25, 2025-06-18, 2025-03-26 ("legacy"): an `initialize` handshake scoped to the process.
-/// Installed clients differ (Claude Code probes `server/discover` and falls back; Codex and OpenCode only
-/// send `initialize`), so both are served. Requests run concurrently; each can be cancelled.
+/// Serves the stateless 2026-07-28 protocol and the legacy `initialize` handshake: Claude Code probes
+/// `server/discover`, Codex and OpenCode only send `initialize`.
 public actor MCPServer {
     public static let modernVersions = ["2026-07-28"]
     public static let legacyVersions = ["2025-11-25", "2025-06-18", "2025-03-26"]
     public static let serverInfo: JSONValue = ["name": "nokren", "title": "Nokren", "version": "0.1.0"]
-    /// Concurrent requests one client may have open; more are refused rather than queued without bound.
     static let maxInFlight = 32
 
     private let handler: any MCPToolHandler
     private let send: @Sendable (Data) -> Void
     private var legacyVersion: String?
-    /// Open requests by id. The token tells a request apart from a later one that reuses its id after a
-    /// cancellation (the client may: a cancelled request never gets a response).
+    /// The token tells a request apart from a later one that reuses its id after a cancellation.
     private var inFlight: [JSONValue: (token: UUID, task: Task<Void, Never>)] = [:]
 
     public init(handler: any MCPToolHandler, send: @escaping @Sendable (Data) -> Void) {
@@ -99,12 +91,10 @@ public actor MCPServer {
         inFlight[id] = (token, Task { await self.respond(to: id, token: token, method: method, params: params) })
     }
 
-    /// A line over the transport's size limit, discarded unread.
     public func rejectOversizedMessage() {
         reply(nil, error: -32700, "Parse error: the message is larger than the 4 MB limit.")
     }
 
-    /// Cancels every open request, for shutdown.
     public func cancelAll() {
         for request in inFlight.values { request.task.cancel() }
         inFlight.removeAll()
@@ -116,7 +106,6 @@ public actor MCPServer {
             guard let requestID = params?["requestId"], let request = inFlight.removeValue(forKey: requestID) else { return }
             request.task.cancel()
         default:
-            // notifications/initialized and anything unknown: nothing to do.
             break
         }
     }
@@ -172,7 +161,6 @@ public actor MCPServer {
 
     private func modern(method: String, params: JSONValue?) async -> Result<JSONValue, Failure> {
         guard method == "server/discover" else { return await common(method: method, params: params) }
-        // serverInfo goes into _meta with every modern result (see `answer`).
         return .success([
             "supportedVersions": .array((Self.modernVersions + Self.legacyVersions).map(JSONValue.string)),
             "capabilities": ["tools": [:]],
@@ -180,8 +168,6 @@ public actor MCPServer {
         ])
     }
 
-    /// Legacy handshake: the client's version if this server speaks it, otherwise the newest legacy one
-    /// (the client then decides whether it can continue).
     private func initialize(_ params: JSONValue?) -> JSONValue {
         let requested = params?["protocolVersion"]?.stringValue ?? ""
         let version = Self.legacyVersions.contains(requested) ? requested : Self.legacyVersions[0]
@@ -190,7 +176,6 @@ public actor MCPServer {
                 "serverInfo": Self.serverInfo, "instructions": .string(handler.instructions)]
     }
 
-    /// Methods with the same meaning in both eras.
     private func common(method: String, params: JSONValue?) async -> Result<JSONValue, Failure> {
         switch method {
         case "ping":
@@ -226,7 +211,6 @@ public actor MCPServer {
         return ["jsonrpc": "2.0", "id": id ?? .null, "error": .object(error)]
     }
 
-    /// JSON-RPC ids are strings or integers; MCP forbids null.
     private static func usable(_ id: JSONValue?) -> JSONValue? {
         switch id {
         case .string, .int: id

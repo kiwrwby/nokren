@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Cancel (esc) and the primary action (⏎), in Liquid Glass button styles.
 struct SheetFooter<Leading: View>: View {
     let primaryTitle: String
     var isPrimaryEnabled = true

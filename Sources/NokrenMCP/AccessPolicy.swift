@@ -7,16 +7,8 @@ public struct AccessError: Error, Equatable, CustomStringConvertible {
     init(_ message: String) { self.message = message }
 }
 
-/// Which files the MCP tools may read and where they may write. The client launching the server is
-/// trusted to choose the roots; the requests that follow are not (a prompt-injected agent sends them).
-///
-/// - Roots are folders given with `--root`, or the folder the server was started in. `/` is never a
-///   root, nor the home folder unless named explicitly.
-/// - Every path is resolved with realpath(3), symlinks included, and must land inside a root. A link
-///   inside a root that points elsewhere is refused.
-/// - Inside any root, credential and app-data locations stay closed: `~/Library` (except iCloud Drive),
-///   top-level hidden folders in the home folder (`~/.ssh`, `~/.aws`, …) and system folders.
-/// - Output folders that don't exist are created inside a root, one component at a time, never through `..`.
+/// The client that launches the server chooses the roots; the requests that follow are not trusted (a
+/// prompt-injected agent sends them). Rules: docs/mcp.md, Access policy.
 public struct AccessPolicy: Sendable {
     public let roots: [String]
     let home: String
@@ -41,7 +33,6 @@ public struct AccessPolicy: Sendable {
         self.roots = resolved
     }
 
-    /// `--root` arguments if any, otherwise the launch folder, which must not be `/` or the home folder.
     public static func forLaunch(roots arguments: [String], currentDirectory: String, home: String = NSHomeDirectory()) throws(AccessError) -> AccessPolicy {
         if !arguments.isEmpty { return try AccessPolicy(roots: arguments, home: home) }
         let real = realPath(currentDirectory) ?? currentDirectory
@@ -51,7 +42,6 @@ public struct AccessPolicy: Sendable {
         return try AccessPolicy(roots: [currentDirectory], home: home)
     }
 
-    /// An existing regular file inside a root, at most `maxBytes` long.
     public func source(_ raw: String, maxBytes: Int64) throws(AccessError) -> URL {
         let real = try resolveExisting(raw)
         var info = stat()
@@ -63,7 +53,6 @@ public struct AccessPolicy: Sendable {
         return URL(filePath: real)
     }
 
-    /// A folder inside a root to write into, created if missing. nil means `fallback`.
     public func outputDirectory(_ raw: String?, fallback: URL) throws(AccessError) -> URL {
         guard let raw else { return fallback }
         let absolute = try absolutePath(raw)
@@ -72,7 +61,6 @@ public struct AccessPolicy: Sendable {
             guard Self.isDirectory(real) else { throw AccessError("\(raw) exists and isn't a folder.") }
             return URL(filePath: real, directoryHint: .isDirectory)
         }
-        // Walk up to the nearest existing folder; everything below it is created here.
         var components = absolute.split(separator: "/", omittingEmptySubsequences: true).map(String.init)
         var missing: [String] = []
         var base: String?
@@ -111,7 +99,6 @@ public struct AccessPolicy: Sendable {
         return real
     }
 
-    /// Relative paths are relative to the first root; `~` is the home folder.
     func absolutePath(_ raw: String) throws(AccessError) -> String {
         guard !raw.isEmpty else { throw AccessError("The path is empty.") }
         guard raw.utf8.count <= Self.maxPathBytes, !raw.contains("\0") else { throw AccessError("That path is too long or malformed.") }

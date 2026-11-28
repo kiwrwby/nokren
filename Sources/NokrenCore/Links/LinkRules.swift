@@ -1,14 +1,10 @@
 import Foundation
 
-/// What `LinkCleaner` may remove or unwrap. Plain data (Codable) so the same rule set can be exported to
-/// other consumers. Parameter patterns are lowercase names; a trailing `*` makes a prefix (`utm_*`).
-/// Host patterns match the host and its subdomains (`youtube.com` covers `m.youtube.com`); `google.*`
-/// matches the label followed by a country or generic TLD (`google.co.uk`, `google.de`).
+/// `google.*` matches the label followed by a country or generic TLD (`google.co.uk`, `google.de`).
 public struct LinkRules: Codable, Sendable {
     public struct Site: Codable, Sendable {
         public var name: String
         public var hosts: [String]
-        /// Path prefixes the rule applies to; empty means every path.
         public var paths: [String] = []
         public var parameters: [String]
         public var stripsRefPathSegment = false
@@ -19,14 +15,11 @@ public struct LinkRules: Codable, Sendable {
         }
     }
 
-    /// A wrapper URL that carries its destination inside itself, so it can be unwrapped offline.
     public struct Redirect: Codable, Sendable {
         public enum Source: Codable, Sendable {
-            /// Percent-encoded URL in a query parameter; the first parameter present wins.
+            /// The first parameter present wins.
             case parameter([String])
-            /// Bing's `/ck/a?u=a1<base64url>`.
             case bingBase64(String)
-            /// Google AMP viewer: `/amp/s/<host>/<path>` means `https://<host>/<path>`.
             case ampPath
         }
 
@@ -34,7 +27,6 @@ public struct LinkRules: Codable, Sendable {
         public var path: String
         public var source: Source
 
-        /// `path` is exact, or a prefix when it ends in `*` (and always for the AMP viewer).
         func matches(_ link: WebLink) -> Bool {
             guard hosts.contains(where: { LinkRules.host(link.host, matches: $0) }) else { return false }
             if case .ampPath = source { return link.path.hasPrefix(path) }
@@ -63,15 +55,12 @@ public struct LinkRules: Codable, Sendable {
         }
     }
 
-    /// Removed from every link.
     public var tracking: [String]
     public var sites: [Site]
     public var redirects: [Redirect]
-    /// Hosts whose links are never changed, and whose redirect wrappers are never unwrapped. A redirect
-    /// *to* an excepted host is still unwrapped; only the destination's parameters are kept.
+    /// A redirect *to* an excepted host is still unwrapped; only the destination's parameters are kept.
     public var exceptions: [String] = []
 
-    /// Standard rules plus the user's own exceptions and extra parameters.
     public func adding(exceptions: [String], parameters: [String]) -> LinkRules {
         var rules = self
         rules.exceptions += exceptions.compactMap(Self.exceptionHost)
@@ -81,8 +70,6 @@ public struct LinkRules: Codable, Sendable {
         return rules
     }
 
-    /// Accepts what people type for a site: `https://www.example.com/path`, `*.example.com`,
-    /// `example.com:8080`, `Example.com.` all mean `example.com` (and its subdomains).
     static func exceptionHost(_ entry: String) -> String? {
         var text = entry.trimmingCharacters(in: .whitespaces).lowercased()
         if let scheme = text.range(of: "://") { text = String(text[scheme.upperBound...]) }
@@ -113,9 +100,8 @@ public struct LinkRules: Codable, Sendable {
         return host == pattern || host.hasSuffix("." + pattern)
     }
 
-    /// Names that mark a link as signed or carrying credentials. Signed URLs (S3, GCS, CloudFront, Azure
-    /// SAS via `sig`, Laravel-style `signature`) cover the whole query, so even removing `utm_source` breaks
-    /// them. Names that are tracking somewhere (Bing `sp`, Amazon `sr`) must not appear here.
+    /// Signed URLs (S3, GCS, CloudFront, Azure SAS) cover the whole query, so even removing `utm_source` breaks
+    /// them. Names that track somewhere (Bing `sp`, Amazon `sr`) must not appear here.
     static func isSensitive(_ name: String) -> Bool {
         let name = name.lowercased()
         return sensitiveNames.contains(name)
@@ -133,9 +119,7 @@ public struct LinkRules: Codable, Sendable {
 }
 
 extension LinkRules {
-    /// Conservative defaults modelled on Firefox's query-stripping list and ClearURLs, limited to
-    /// parameters that only track. Navigation parameters (YouTube `v`, `list`, `t`, `index`; search `q`;
-    /// Amazon `th`, `psc`) are never listed.
+    /// Navigation parameters (YouTube `v`, `list`, `t`, `index`; search `q`; Amazon `th`, `psc`) are never listed.
     public static let standard = LinkRules(
         tracking: [
             "utm_*", "fbclid", "gclid", "gclsrc", "dclid", "gbraid", "wbraid", "gad_source", "msclkid", "yclid",

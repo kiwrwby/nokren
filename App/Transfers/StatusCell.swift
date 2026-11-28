@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Status as symbol + word, so it never depends on color alone.
 struct StatusCell: View {
     let transfer: Transfer
 
