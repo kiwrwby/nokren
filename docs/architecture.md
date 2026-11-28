@@ -247,6 +247,15 @@ Layout follows a torrent client: `NavigationSplitView` with a filter sidebar (Al
 
 Adding works like "Add Torrent": a link (toolbar, ⌘L, ⌘V anywhere), files opened from Finder, or a drop anywhere on the window opens a sheet (`IntakeSheet`) with the options. Changes there are written straight to `SettingsStore`, so the last choice becomes the default.
 
+### Results
+
+A finished job's outputs are actionable. `ResultFile.inspect` (NokrenCore) checks one output on disk: `available`, `moved`, `missing`, `volumeUnavailable(name)` (path under an unmounted `/Volumes/<name>`) or `noPermission`, plus its `Kind` judged from the file itself (type from the extension, `%PDF-` bytes for yt-dlp's `.unknown_video`, a folder with `document.md` + `manifest.json` is an Agent-Ready package). `ResultOperation.available(for:)` maps a kind to follow-up operations of existing engines (image → convert/resize; video → extract audio, convert, transcribe; audio → convert, transcribe; PDF → Markdown); `inputs(from:)` keeps only usable, compatible files, so a mixed multi-selection offers each operation for the files it fits.
+
+- `AppModel.results` caches checks per job. Checks run off the main thread at launch, after each job finishes and on `didBecomeActive`; a per-job check counter drops a slower, older check. Actions re-check the path right before acting and show an alert for a file that is gone. A job stays `Done` when its files are gone; the status reads Missing.
+- Moved and renamed outputs: `HistoryEntry.bookmarks` holds a minimal bookmark for the first 4 outputs, resolved only when the recorded path is missing, without UI or mounting. A bookmark that resolves into a Trash counts as deleted. 300 entries with 4 outputs each make history.json about 2.1 MB (300 KB without bookmarks) and a save about 5.6 ms instead of 2.4 ms (debug build).
+- Follow-up operations open the existing sheet (`Intake`, with `MediaSheet.Mode` preselected) with the output as input, so the user's presets apply and engines write a new file next to it (`OutputFile.commit`, never replacing). `Job.origin` / `HistoryEntry.origin` record the job whose output was the input, found by output path; old history without the field still loads. The inspector links "Made From" and "Used For" rows.
+- One menu builder (`ResultMenu`) serves the table's context menu, the inspector's per-file menu, the menu bar panel and File › Result Actions. Double-click and ⌘↓ open, Space (table focus only) and ⌘Y toggle Quick Look, ⌘R shows in Finder, ⌘C copies the files. Drags offer file contents with a suggested name, so Finder copies and never moves the result. Removing a row never touches files.
+
 ### Responsive layout
 
 The window minimum is 600×440 (`.windowResizability(.contentMinSize)` keeps it enforced); behavior at every width is derived from measured geometry, not fixed breakpoints:

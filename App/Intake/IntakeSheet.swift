@@ -9,8 +9,8 @@ struct IntakeSheet: View {
             DownloadSheet(links: links)
         case .images(let images):
             ImageSheet(images: images)
-        case .media(let files):
-            MediaSheet(files: files)
+        case .media(let files, let mode):
+            MediaSheet(files: files, preferredMode: mode)
         case .documents(let files):
             DocumentSheet(files: files)
         case .unsupported(let files):

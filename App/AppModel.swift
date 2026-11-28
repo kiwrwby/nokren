@@ -35,6 +35,7 @@ final class AppModel {
     init() {
         queue.onFinish = { [history, weak self] job in
             history.record(job)
+            self?.refreshResults([job.id])
             self?.finishBackground(job)
             self?.countForSupport(job)
             // Cache cleanup walks every package folder: never on the main thread.
@@ -50,6 +51,11 @@ final class AppModel {
         clipboardWatcher.onCleaned = { [weak self] in self?.linkCleaning = LinkCleaningNote(result: $0, automatic: true) }
         updateClipboardWatcher()
         refreshSupportReminder()
+        refreshResults()
+        // Files change while Nokren is in the background; coming back is the moment to look again.
+        NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.refreshResults() }
+        }
     }
 
     // MARK: Support
@@ -162,8 +168,8 @@ final class AppModel {
                 intake = .documents(documents)
             }
         } else if !media.isEmpty {
-            if case .media(let existing) = intake {
-                intake = .media(existing + media.filter { !existing.contains($0) })
+            if case .media(let existing, let mode) = intake {
+                intake = .media(existing + media.filter { !existing.contains($0) }, mode: mode)
             } else {
                 intake = .media(media)
             }
@@ -212,7 +218,7 @@ final class AppModel {
                 source: file,
                 destinationDirectory: current.mediaDestination(for: file),
                 options: current.media
-            )))
+            )), origin: origin(of: file))
         }
         intake = nil
     }
@@ -274,14 +280,16 @@ final class AppModel {
     private func enqueueDocument(_ file: URL) -> Job {
         let current = settings.settings
         let destination = current.documentOutputFolder ?? file.deletingLastPathComponent()
-        return queue.enqueue(.convertDocument(DocumentConversionRequest(source: file, destinationDirectory: destination, options: current.document)))
+        return queue.enqueue(.convertDocument(DocumentConversionRequest(source: file, destinationDirectory: destination, options: current.document)),
+                             origin: origin(of: file))
     }
 
     func startTranscriptions(_ files: [URL]) {
         let current = settings.settings
         for file in files {
             let destination = current.transcriptionOutputFolder ?? file.deletingLastPathComponent()
-            queue.enqueue(.transcribe(TranscriptionRequest(source: file, destinationDirectory: destination, options: current.transcription)))
+            queue.enqueue(.transcribe(TranscriptionRequest(source: file, destinationDirectory: destination, options: current.transcription)),
+                          origin: origin(of: file))
         }
         intake = nil
     }
@@ -301,7 +309,7 @@ final class AppModel {
             source: image,
             destinationDirectory: current.imageDestination(for: image),
             options: current.image
-        )))
+        )), origin: origin(of: image))
     }
 
     // MARK: Background intake (menu bar, Finder services)
@@ -387,9 +395,9 @@ final class AppModel {
 
     /// Live jobs first (newest on top), then history that isn't already shown as a live job.
     var transfers: [Transfer] {
-        let live = queue.jobs.reversed().map(Transfer.init(job:))
+        let live = queue.jobs.reversed().map { Transfer(job: $0, files: results[$0.id]) }
         let liveIDs = Set(live.map(\.id))
-        return live + history.entries.filter { !liveIDs.contains($0.id) }.map(Transfer.init(entry:))
+        return live + history.entries.filter { !liveIDs.contains($0.id) }.map { Transfer(entry: $0, files: results[$0.id]) }
     }
 
     func transfers(_ ids: Set<Transfer.ID>) -> [Transfer] {
@@ -413,7 +421,7 @@ final class AppModel {
             if let job = queue.jobs.first(where: { $0.id == transfer.id }) {
                 queue.retry(job)
             } else {
-                queue.enqueue(transfer.spec)
+                queue.enqueue(transfer.spec, origin: transfer.origin)
             }
         }
     }
@@ -424,21 +432,190 @@ final class AppModel {
         history.remove(ids)
     }
 
+    // MARK: Results
+
+    /// Checked outputs per finished job. Filled off the main thread at launch, when a job finishes and when the
+    /// app becomes active; a job without an entry hasn't been checked yet.
+    private(set) var results: [Transfer.ID: [ResultFile]] = [:]
+    /// Per job, the newest check started; an older check that finishes later is dropped.
+    @ObservationIgnored private var resultChecks: [Transfer.ID: Int] = [:]
+    @ObservationIgnored private var resultCheckCounter = 0
+    /// A result that couldn't be opened or used, shown as an alert by the main window.
+    var resultProblem: String?
+    /// Quick Look panel state, bound by the main window.
+    var quickLookURL: URL?
+    var quickLookItems: [URL] = []
+
+    /// Outputs and their bookmarks for every succeeded job, live or from history.
+    private func recordedOutputs(_ ids: Set<Transfer.ID>?) -> [(Transfer.ID, [URL], [Data])] {
+        var seen = Set<Transfer.ID>()
+        var targets: [(Transfer.ID, [URL], [Data])] = []
+        let bookmarks = Dictionary(history.entries.map { ($0.id, $0.bookmarks ?? []) }, uniquingKeysWith: { first, _ in first })
+        for job in queue.jobs {
+            guard case .succeeded(let outcome) = job.state, ids?.contains(job.id) ?? true, seen.insert(job.id).inserted else { continue }
+            targets.append((job.id, outcome.outputs, bookmarks[job.id] ?? []))
+        }
+        for entry in history.entries where entry.failure == nil && (ids?.contains(entry.id) ?? true) && seen.insert(entry.id).inserted {
+            targets.append((entry.id, entry.outputs, entry.bookmarks ?? []))
+        }
+        return targets
+    }
+
+    func refreshResults(_ ids: Set<Transfer.ID>? = nil) {
+        let targets = recordedOutputs(ids)
+        guard !targets.isEmpty else { return }
+        resultCheckCounter += 1
+        let check = resultCheckCounter
+        for target in targets { resultChecks[target.0] = check }
+        Task {
+            let checked = await Task.detached(priority: .utility) {
+                targets.map { id, outputs, bookmarks in
+                    (id, outputs.enumerated().map { index, url in
+                        ResultFile.inspect(url, bookmark: index < bookmarks.count ? bookmarks[index] : nil)
+                    })
+                }
+            }.value
+            for (id, files) in checked where resultChecks[id] == check && results[id] != files {
+                results[id] = files
+            }
+        }
+    }
+
+    /// Result files of the given rows, in table order. Rows not checked yet are checked now, on the spot.
+    func resultFiles(_ ids: Set<Transfer.ID>) -> [ResultFile] {
+        transfers(ids).filter { $0.status == .done }.flatMap { transfer in
+            transfer.files ?? inspectNow(transfer.id)
+        }
+    }
+
+    private func inspectNow(_ id: Transfer.ID) -> [ResultFile] {
+        guard let (_, outputs, bookmarks) = recordedOutputs([id]).first else { return [] }
+        // Called from menus while SwiftUI builds them: the cache is filled asynchronously, never during the update.
+        refreshResults([id])
+        return outputs.enumerated().map { ResultFile.inspect($1, bookmark: $0 < bookmarks.count ? bookmarks[$0] : nil) }
+    }
+
+    /// The finished job that produced `file`, newest first, so a follow-up job can record where it came from.
+    func origin(of file: URL) -> Transfer.ID? {
+        let target = file.standardizedFileURL
+        for job in queue.jobs.reversed() {
+            if case .succeeded(let outcome) = job.state, outcome.outputs.contains(where: { $0.standardizedFileURL == target }) { return job.id }
+        }
+        if let entry = history.entries.first(where: { $0.outputs.contains { $0.standardizedFileURL == target } }) { return entry.id }
+        return results.first { $0.value.contains { $0.url.standardizedFileURL == target } }?.key
+    }
+
     func revealOutputs(_ ids: Set<Transfer.ID>) {
-        let urls = transfers(ids).flatMap(\.outputs).filter { FileManager.default.fileExists(atPath: $0.path) }
-        if !urls.isEmpty { reveal(urls) }
+        reveal(resultFiles(ids))
     }
 
+    /// Double-click: the first usable output of each finished row.
     func openOutputs(_ ids: Set<Transfer.ID>) {
-        open(transfers(ids).compactMap { $0.outputs.first }.filter { FileManager.default.fileExists(atPath: $0.path) })
+        let done = transfers(ids).filter { $0.status == .done && !$0.outputs.isEmpty }
+        guard !done.isEmpty else { return }
+        open(done.compactMap { transfer in
+            let files = transfer.files ?? inspectNow(transfer.id)
+            return files.first(where: \.isUsable) ?? files.first
+        })
     }
 
+    /// Re-checks right before acting: the cached state can be seconds old.
+    private func usable(_ files: [ResultFile]) -> [URL] {
+        var urls: [URL] = []
+        var missing: [ResultFile] = []
+        for file in files {
+            let current = ResultFile.availability(ofPath: file.url.path)
+            if current == .available { urls.append(file.url) } else { missing.append(file) }
+        }
+        if let first = missing.first {
+            resultProblem = missing.count == 1 ? Self.describe(first) : "\(missing.count) files are no longer available. \(Self.describe(first))"
+            refreshResults()
+        }
+        return urls
+    }
+
+    static func describe(_ file: ResultFile) -> String {
+        let name = file.recorded.lastPathComponent
+        switch ResultFile.availability(ofPath: file.url.path) {
+        case .available, .moved: return "“\(name)” is available."
+        case .missing: return "“\(name)” is no longer at \(file.recorded.deletingLastPathComponent().path). It was moved, renamed or deleted."
+        case .volumeUnavailable(let volume): return "“\(name)” is on “\(volume)”, which isn't connected."
+        case .noPermission: return "Nokren doesn't have permission to read “\(name)”."
+        }
+    }
+
+    func open(_ files: [ResultFile]) {
+        for url in usable(files) {
+            NSWorkspace.shared.open(url, configuration: NSWorkspace.OpenConfiguration()) { _, error in
+                guard let error else { return }
+                Task { @MainActor [weak self] in
+                    self?.resultProblem = "Couldn't open “\(url.lastPathComponent)”: \(error.localizedDescription)"
+                }
+            }
+        }
+    }
+
+    /// Plain URLs, already checked by the caller (the browser bridge).
     func open(_ urls: [URL]) {
         urls.forEach { NSWorkspace.shared.open($0) }
     }
 
+    func reveal(_ files: [ResultFile]) {
+        let urls = usable(files)
+        if !urls.isEmpty { reveal(urls) }
+    }
+
     func reveal(_ urls: [URL]) {
         NSWorkspace.shared.activateFileViewerSelecting(urls)
+    }
+
+    /// Quick Look shows an Agent-Ready package through its `document.md`; a folder alone previews as an icon.
+    static func previewURL(_ file: ResultFile) -> URL {
+        file.kind == .documentPackage ? file.url.appending(path: "document.md") : file.url
+    }
+
+    func quickLook(_ files: [ResultFile]) {
+        let items = files.filter(\.isUsable).map(Self.previewURL)
+        guard !items.isEmpty else {
+            if let first = files.first { resultProblem = Self.describe(first) }
+            return
+        }
+        quickLookItems = items
+        quickLookURL = items[0]
+    }
+
+    func toggleQuickLook(_ ids: Set<Transfer.ID>) {
+        if quickLookURL != nil {
+            quickLookURL = nil
+        } else {
+            quickLook(resultFiles(ids))
+        }
+    }
+
+    /// Copies the files themselves, so Finder, Mail and Messages paste them.
+    func copyFiles(_ files: [ResultFile]) {
+        let urls = usable(files)
+        guard !urls.isEmpty else { return }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.writeObjects(urls.map { $0 as NSURL })
+        clipboardWatcher.skipCurrentChange()
+    }
+
+    func copyPaths(_ files: [ResultFile]) {
+        copyToClipboard(files.map(\.url.path).joined(separator: "\n"))
+    }
+
+    /// Opens the existing options sheet with `inputs` preloaded; the new jobs record their origin when started.
+    func process(_ operation: ResultOperation, _ inputs: [URL]) {
+        guard !inputs.isEmpty else { return }
+        switch operation {
+        case .convertImage: intake = .images(inputs)
+        case .extractAudio: intake = .media(inputs, mode: .audio)
+        case .convertVideo: intake = .media(inputs, mode: .video)
+        case .transcribe: intake = .media(inputs, mode: .transcribe)
+        case .convertToMarkdown: intake = .documents(inputs)
+        }
+        openMainWindow?()
     }
 
     func copy(_ text: String) {

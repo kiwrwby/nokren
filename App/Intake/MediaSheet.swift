@@ -5,6 +5,7 @@ struct MediaSheet: View {
     @Environment(AppModel.self) private var model
     @AppStorage("mediaSheetMode") private var mode = "audio"
     let files: [URL]
+    var preferredMode: Mode?
 
     enum Mode: String, CaseIterable, Identifiable {
         case audio, video, transcribe
@@ -139,6 +140,7 @@ struct MediaSheet: View {
                         onCancel: model.dismissIntake, onPrimary: start)
         }
         .frame(width: 520)
+        .onChange(of: preferredMode, initial: true) { if let preferredMode { mode = preferredMode.rawValue } }
     }
 
     private var symbol: String {
