@@ -1,7 +1,7 @@
 import Foundation
 
-/// Result of cleaning one link. Codable: it is the `nokren link clean --json` output and the shape any
-/// future consumer (browser extension, MCP tool, Shortcuts) gets.
+/// Result of cleaning one link. Codable: it is the `nokren link clean --json` output and each result of the
+/// `nokren_clean_link` MCP tool.
 public struct LinkCleaning: Codable, Sendable, Equatable {
     public enum Status: String, Codable, Sendable {
         /// Tracking parameters were removed or a redirect wrapper was unwrapped.
