@@ -1,70 +1,31 @@
-<div align="center">
-  <img src="./docs/assets/nokren-header.svg" alt="Nokren, a local macOS multitool" width="100%" />
-</div>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/nokren-banner-dark.svg">
+    <img src="./docs/assets/nokren-banner-light.svg" alt="Nokren" width="100%">
+  </picture>
+</p>
 
-<br>
-
-```text
-+══════════════════════════════════════════════════════════════════════+
-║                                NOKREN                                ║
-+══════════════════════════════════════════════════════════════════════+
-║                                                                      ║
-║   local macOS multitool · macOS 26+                                  ║
-║                                                                      ║
-║ ├──│» downloads                                                      ║
-║ │     └──│» yt-dlp · video or audio · H.264/AAC MP4 by default       ║
-║ │                                                                    ║
-║ ├──│» conversion                                                     ║
-║ │     ├──│» images: ImageIO + libwebp                                ║
-║ │     └──│» audio / video: ffmpeg, VideoToolbox for H.264/HEVC       ║
-║ │                                                                    ║
-║ ├──│» transcription                                                  ║
-║ │     └──│» WhisperKit on-device · txt / srt / vtt / json            ║
-║ │                                                                    ║
-║ ├──│» PDF to Markdown                                                ║
-║ │     └──│» PDFKit + Vision · sections · page markers · figures      ║
-║ │                                                                    ║
-║ ├──│» links                                                          ║
-║ │     └──│» tracking parameters out · redirect wrappers unwrapped    ║
-║ │                                                                    ║
-║ ├──│» surfaces                                                       ║
-║ │     ├──│» app · menu bar · Finder Quick Actions · browser          ║
-║ │     └──│» nokren CLI · MCP server · Agent Skill                    ║
-║ │                                                                    ║
-║ └──│» no accounts · no telemetry · originals never modified          ║
-║                                                                      ║
-+══════════════════════════════════════════════════════════════════════+
-```
-
-<div align="center">
-  <code>network: on request&nbsp; / &nbsp;accounts: none&nbsp; / &nbsp;telemetry: none&nbsp; / &nbsp;originals: untouched</code>
-</div>
-
-## what it is
+## What it is
 
 Local-first macOS multitool: download video and audio with yt-dlp, convert and compress images, convert media with ffmpeg, transcribe speech on-device with WhisperKit, turn PDFs into Markdown agents can read in parts, and clean tracking parameters out of links. No accounts, no telemetry, nothing leaves the Mac except the downloads you ask for.
 
 Requires macOS 26+. Development: Xcode 27, Swift 6, [XcodeGen](https://github.com/yonaskolb/XcodeGen).
 
-## works now
+<p align="center">
+  <img src="./docs/assets/nokren-transfers.webp" alt="The transfers table with finished image, PDF, transcription and download jobs and one video conversion in progress" width="100%">
+</p>
+<p align="center">
+  <img src="./docs/assets/nokren-inspector.webp" alt="The inspector for a PDF converted to an Agent-Ready package" width="49%">
+  <img src="./docs/assets/nokren-transcribe.webp" alt="The transcription sheet with the Small model on this Mac" width="49%">
+</p>
 
-```text
-downloads (yt-dlp)                    [██████████] implemented
-image conversion (ImageIO, libwebp)   [██████████] implemented
-audio / video conversion (ffmpeg)     [██████████] implemented
-on-device transcription (WhisperKit)  [██████████] implemented
-PDF to Markdown + figures             [██████████] implemented
-link cleaning + clipboard             [██████████] implemented
-nokren CLI                            [██████████] implemented
-MCP server (stdio)                    [██████████] implemented
-Agent Skill                           [██████████] implemented
-browser extension: Firefox, Chromium  [██████████] implemented
-browser extension: Safari             [░░░░░░░░░░] not started
-Developer ID + notarization           [░░░░░░░░░░] blocked: no signing identity
-bundled ffmpeg, updates               [░░░░░░░░░░] not started
-```
+## Status
 
-## one job flow
+Implemented: downloads (yt-dlp), image conversion (ImageIO, libwebp), audio and video conversion (ffmpeg), on-device transcription (WhisperKit), PDF to Markdown with figures, link cleaning and clipboard cleaning, the `nokren` CLI, the MCP server (stdio), the Agent Skill, and the browser extension for Firefox and Chromium.
+
+Not done: the Safari extension, a bundled ffmpeg and an update mechanism. Developer ID signing and notarization are blocked: there is no signing identity yet.
+
+## Job flow
 
 ```text
 window · menu bar · Finder        browser extension         nokren mcp serve
@@ -83,7 +44,7 @@ window · menu bar · Finder        browser extension         nokren mcp serve
 
 Every surface describes an operation as a `JobSpec`. The app, the browser extension and the MCP server queue it on a `JobQueue` (separate network and local lanes); the CLI runs it on `JobEngine` directly. Results go to a hidden temp file and are published with an exclusive rename, so an existing file is never replaced (`name 2.ext`). Details: [architecture.md](docs/architecture.md).
 
-## build
+## Build
 
 ```sh
 swift test                      # engine tests
@@ -96,7 +57,7 @@ open build/DerivedData/Build/Products/Debug/Nokren.app
 scripts/release/build.sh        # universal release app with the CLI and skill inside (docs/distribution.md)
 ```
 
-## cli
+## CLI
 
 ```sh
 nokren tools install            # fetch yt-dlp, verify SHA-256
@@ -125,7 +86,7 @@ nokren doc read --section s0012 manual.pdf                  # one section, start
 
 Exit status: 1 conversion failed, 2 usage, 3 password needed or wrong, 4 no such section or page.
 
-## agents
+## Agents
 
 ### Agent Skill
 
@@ -150,7 +111,7 @@ codex mcp add nokren -- nokren mcp serve --root "$PWD"                    # Code
 node scripts/mcp-e2e/run.mjs [--network]                                  # end-to-end check in a temporary folder
 ```
 
-## layout
+## Layout
 
 ```text
 nokren/
@@ -169,7 +130,7 @@ nokren/
 └── Tests/                    Swift Testing + XCTest
 ```
 
-## docs worth opening
+## Docs
 
 - [Architecture](docs/architecture.md): operation flow, file-safety rules, download staging
 - [Browser extension](docs/browser-extension.md): protocol, security boundary, verification
@@ -178,11 +139,3 @@ nokren/
 - [Distribution](docs/distribution.md): release build, signing, what is verified
 - [Research](docs/research.md): reference projects and the decisions they led to
 - [Dependencies](docs/dependencies.md): licenses
-
-<div align="center">
-  <img src="./Artwork/AppIcon/Nokren-icon.svg" alt="" width="26" />
-  <br><br>
-  <code>FILES IN &lt;-&gt; FILES OUT</code>
-  <br><br>
-  <sub>originals stay where they were.</sub>
-</div>
