@@ -38,3 +38,34 @@ import Testing
         #expect(update[0].bytesDone == 500)
     }
 }
+
+@Suite struct MediaArgumentsTests {
+    private let probe = MediaConverter.Probe(
+        duration: 10,
+        video: .init(codecType: "video", codecName: "h264", width: 1920, height: 1080),
+        audio: .init(codecType: "audio", codecName: "aac"),
+        frameRate: 30
+    )
+
+    private func arguments(_ configure: (inout MediaConversionOptions) -> Void) -> [String] {
+        var options = MediaConversionOptions()
+        options.purpose = .convertVideo
+        configure(&options)
+        let request = MediaConversionRequest(source: URL(filePath: "/tmp/in.mov"), destinationDirectory: URL(filePath: "/tmp"), options: options)
+        return MediaConverter.arguments(request: request, probe: probe)
+    }
+
+    @Test func hardwareEncodesDecodeInHardwareBeforeTheInput() {
+        for codec in [MediaConversionOptions.VideoCodec.h264, .hevc] {
+            let args = arguments { $0.codec = codec; $0.maxHeight = 720 }
+            #expect(Array(args.prefix(3)) == ["-hwaccel", "videotoolbox", "-i"])
+            #expect(args.contains("scale=-2:720"))
+        }
+    }
+
+    @Test func copyVP9AndAudioExtractionKeepTheSoftwareDecoder() {
+        #expect(!arguments { $0.copyVideoWhenPossible = true }.contains("-hwaccel"))
+        #expect(!arguments { $0.container = .webm; $0.codec = .vp9 }.contains("-hwaccel"))
+        #expect(!arguments { $0.purpose = .extractAudio }.contains("-hwaccel"))
+    }
+}
