@@ -253,40 +253,44 @@ public struct MediaConverter: Sendable {
     }
 }
 
+/// ffmpeg's `-progress` output is a block of `key=value` lines ended by `progress=`. One update per block keeps
+/// the fraction and the speed together; separate updates made the speed flicker to zero on every tick.
 final class MediaProgressTracker: @unchecked Sendable {
     private let duration: Double
+    private var current = JobProgress()
     private var lastSize: Int64 = 0
-    private var lastTime = Date()
+    private var lastTime: Date
 
-    init(duration: Double) {
+    init(duration: Double, now: Date = Date()) {
         self.duration = duration
+        lastTime = now
     }
 
-    func ingest(_ line: String) -> JobProgress? {
+    func ingest(_ line: String, now: Date = Date()) -> JobProgress? {
         let parts = line.split(separator: "=", maxSplits: 1)
         guard parts.count == 2 else { return nil }
-        let key = String(parts[0]), value = String(parts[1]).trimmingCharacters(in: .whitespaces)
-        switch key {
+        let value = parts[1].trimmingCharacters(in: .whitespaces)
+        switch parts[0] {
         case "out_time_us":
-            guard let microseconds = Double(value) else { return nil }
-            return JobProgress(fraction: duration > 0 ? min(1, microseconds / 1_000_000 / duration) : nil)
+            if let microseconds = Double(value), duration > 0 {
+                current.fraction = min(1, max(0, microseconds / 1_000_000 / duration))
+            }
         case "total_size":
-            return rateUpdate(bytes: Int64(value))
+            if let bytes = Int64(value) { updateRate(bytes: bytes, now: now) }
+        case "progress":
+            return current
         default:
-            return nil
+            break
         }
+        return nil
     }
 
-    private func rateUpdate(bytes: Int64?) -> JobProgress? {
-        guard let bytes else { return nil }
-        let now = Date()
+    private func updateRate(bytes: Int64, now: Date) {
+        current.bytesDone = bytes
         let elapsed = now.timeIntervalSince(lastTime)
-        guard elapsed >= 0.5 else {
-            lastSize = bytes
-            return nil
-        }
-        defer { lastTime = now; lastSize = bytes }
-        let speed = max(0, Double(bytes - lastSize) / elapsed)
-        return JobProgress(bytesDone: bytes, bytesPerSecond: speed)
+        guard elapsed >= 0.5 else { return }
+        current.bytesPerSecond = max(0, Double(bytes - lastSize) / elapsed)
+        lastSize = bytes
+        lastTime = now
     }
 }
