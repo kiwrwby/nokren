@@ -248,10 +248,6 @@ Layout follows a torrent client: `NavigationSplitView` with a filter sidebar (Al
 
 Labels that change on every progress tick (percentages, speeds) have no `numericText` content transition: drawn through CoreGraphics, the rolling digits filled its glyph cache (`CGGlyphBuilderLockBitmaps`, ~270 MB after one 12 s video conversion) and kept the main thread at about half a core.
 
-Labels that change on every progress tick (percentages, speeds) have no `numericText` content transition: drawn through CoreGraphics, the rolling digits filled its glyph cache (`CGGlyphBuilderLockBitmaps`, ~270 MB after one 12 s video conversion) and kept the main thread at about half a core.
-
-Labels that change on every progress tick (percentages, speeds) have no `numericText` content transition: drawn through CoreGraphics, the rolling digits filled its glyph cache (`CGGlyphBuilderLockBitmaps`, ~270 MB after one 12 s video conversion) and kept the main thread at about half a core.
-
 Adding works like "Add Torrent": a link (toolbar, ⌘L, ⌘V anywhere), files opened from Finder, or a drop anywhere on the window opens a sheet (`IntakeSheet`) with the options. Changes there are written straight to `SettingsStore`, so the last choice becomes the default.
 
 ### Results
