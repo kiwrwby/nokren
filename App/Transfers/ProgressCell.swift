@@ -16,7 +16,6 @@ struct ProgressCell: View {
             Text(transfer.fraction.map(Formatting.percent) ?? "")
                 .foregroundStyle(.secondary)
                 .frame(width: 38, alignment: .trailing)
-                .contentTransition(.numericText(value: transfer.fraction ?? 0))
         }
         .controlSize(.small)
         .animation(.smooth(duration: 0.3), value: transfer.fraction)

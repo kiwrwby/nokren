@@ -24,7 +24,6 @@ struct StatusBar: View {
     private func bar(speed: Double, completed: Int?, tools: Bool) -> some View {
         HStack(spacing: Theme.Space.large) {
             Label("\(Formatting.bytes(Int64(speed)))/s", systemImage: "arrow.down")
-                .contentTransition(.numericText(value: speed))
                 .opacity(speed > 0 ? 1 : 0.45)
             Text("\(model.activeJobCount) active")
             if let completed {
