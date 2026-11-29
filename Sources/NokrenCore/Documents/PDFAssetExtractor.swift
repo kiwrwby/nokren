@@ -97,8 +97,10 @@ struct PDFAssetExtractor {
                     figures.append((region, .tiled(hash: DocumentPackage.sha256(Data(signature.utf8)), scale: min(8, max(2, resolution)))))
                 }
                 if !tabular(index) {
-                    for region in Self.figureRegions(boxes: scan.vectorBoxes.map(geometry.toPageSpace), page: kitPage, lines: lines[index]) {
-                        figures.append((region, .vector))
+                    if let regions = Self.figureRegions(boxes: scan.vectorBoxes.map(geometry.toPageSpace), page: kitPage, lines: lines[index]) {
+                        figures += regions.map { ($0, .vector) }
+                    } else if !scan.truncated {
+                        truncatedPages.append(index + 1)
                     }
                 }
 
@@ -290,7 +292,12 @@ struct PDFAssetExtractor {
         }.prefix(2).count == 2
     }
 
-    static func figureRegions(boxes: [CGRect], page: PDFPage, lines: [PDFExtractor.Line]) -> [CGRect] {
+    /// Bounds the clustering below, which compares overlapping boxes pairwise: about 0.1 s of work.
+    private static let maximumBoxComparisons = 50_000_000
+
+    /// nil when the page has too many overlapping boxes to cluster within `maximumComparisons`.
+    static func figureRegions(boxes: [CGRect], page: PDFPage, lines: [PDFExtractor.Line],
+                              maximumComparisons: Int = maximumBoxComparisons) -> [CGRect]? {
         let bounds = page.bounds(for: .mediaBox)
         guard bounds.area > 0 else { return [] }
         // A box spanning most of the page is the page border and would merge every figure into one cluster. Thin
@@ -313,8 +320,16 @@ struct PDFAssetExtractor {
             return root
         }
         func union(_ a: Int, _ b: Int) { parent[find(a)] = find(b) }
-        for a in grown.indices {
-            for b in (a + 1)..<grown.count where grown[a].intersects(grown[b]) { union(a, b) }
+        // Sweep by minX: only boxes that overlap horizontally can intersect.
+        let order = grown.indices.sorted { grown[$0].minX < grown[$1].minX }
+        var comparisons = 0
+        for (position, a) in order.enumerated() {
+            for b in order[(position + 1)...] {
+                guard grown[b].minX <= grown[a].maxX else { break }
+                comparisons += 1
+                if comparisons > maximumComparisons { return nil }
+                if grown[a].intersects(grown[b]) { union(a, b) }
+            }
         }
         var clusters: [Int: CGRect] = [:]
         for index in drawable.indices {

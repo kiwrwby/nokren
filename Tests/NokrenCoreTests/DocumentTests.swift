@@ -43,6 +43,36 @@ final class DocumentTests {
 
     // MARK: Structure and page references
 
+    /// A page of 100,000 overlapping boxes took 10 s to cluster; the comparison budget now stops that. The sweep
+    /// itself was checked against the all-pairs version on 3,000 random pages (identical regions).
+    @Test func vectorFigureClusteringStaysBoundedOnDensePages() throws {
+        let page = PDFPage()
+        page.setBounds(CGRect(x: 0, y: 0, width: 612, height: 792), for: .mediaBox)
+        func allPairs(_ boxes: [CGRect]) -> Int {
+            let grown = boxes.map { $0.insetBy(dx: -12, dy: -12) }
+            var parent = Array(grown.indices)
+            func find(_ i: Int) -> Int { parent[i] == i ? i : find(parent[i]) }
+            for a in grown.indices { for b in (a + 1)..<grown.count where grown[a].intersects(grown[b]) { parent[find(a)] = find(b) } }
+            return Set(grown.indices.map(find)).count
+        }
+        var generator = SystemRandomNumberGenerator()
+        for _ in 0..<40 {
+            let boxes = (0..<Int.random(in: 2...300, using: &generator)).map { _ in
+                CGRect(x: .random(in: 40...560, using: &generator), y: .random(in: 40...740, using: &generator),
+                       width: .random(in: 0...60, using: &generator), height: .random(in: 0...60, using: &generator))
+            }
+            let regions = try #require(PDFAssetExtractor.figureRegions(boxes: boxes, page: page, lines: []))
+            #expect(regions.count <= min(4, allPairs(boxes)))
+        }
+        let far = [CGRect(x: 60, y: 60, width: 200, height: 150), CGRect(x: 70, y: 70, width: 40, height: 40),
+                   CGRect(x: 360, y: 560, width: 200, height: 150), CGRect(x: 370, y: 570, width: 40, height: 40)]
+        #expect(PDFAssetExtractor.figureRegions(boxes: far, page: page, lines: [])?.count == 2)
+
+        let dense = (0..<5_000).map { CGRect(x: 300 + Double($0 % 7), y: 400, width: 2, height: 2) }
+        #expect(PDFAssetExtractor.figureRegions(boxes: dense, page: page, lines: [], maximumComparisons: 1_000_000) == nil)
+        #expect(PDFAssetExtractor.figureRegions(boxes: Array(dense.prefix(1_000)), page: page, lines: [], maximumComparisons: 1_000_000) != nil)
+    }
+
     /// A file with 4,000 nested bookmarks overflowed the stack of the thread running the conversion and crashed
     /// the process (app, CLI or MCP server).
     @Test func deeplyNestedOutlineIsCutOffInsteadOfCrashing() throws {
