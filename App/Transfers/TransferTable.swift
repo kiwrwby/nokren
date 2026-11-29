@@ -39,7 +39,7 @@ struct TransferTable: View {
                 .width(min: 90, ideal: 140)
                 .customizationID("progress")
             TableColumn("Status") { StatusCell(transfer: $0) }
-                .width(min: 90, ideal: 120)
+                .width(min: 110, ideal: 130)
                 .customizationID("status")
             if tier >= .medium {
                 TableColumn("Speed") { transfer in
