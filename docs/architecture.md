@@ -200,7 +200,7 @@ These are tokens of the byte-level BPE above. Markdown costs about the same as p
 
 - Stream copy first: audio extraction copies the source codec when the target container accepts it (AAC → m4a, MP3, FLAC, PCM → WAV, Opus); otherwise it re-encodes. Video copy is opt-in (`--copy`) and only when the source codec fits the container and no height cap applies. Copied jobs say so in their outcome notes.
 - Video encoding uses VideoToolbox (`h264_videotoolbox` / `hevc_videotoolbox`); WebM forces VP9 via libvpx (WebM only accepts VP8/VP9/AV1 and Opus/Vorbis audio — AAC audio in a WebM job is re-encoded to Opus). Bitrate comes from a bits-per-pixel table (quality preset × codec × post-scale dimensions), never a fixed number.
-- Progress: `-progress pipe:1` on stdout; `out_time_us / duration` is the fraction, `total_size` deltas (throttled to 2/s) give the byte rate. Cancellation is ProcessRunner's SIGINT → SIGKILL tree; a cancelled job leaves no temp file.
+- Progress: `-progress pipe:1` on stdout, one update per block (the `progress=` line ends it); `out_time_us / duration` is the fraction, `total_size` deltas (at least 0.5 s apart) give the byte rate. Fraction and rate travel in the same update: separate ones made the speed drop to zero between ticks. Cancellation is ProcessRunner's SIGINT → SIGKILL tree; a cancelled job leaves no temp file.
 - Errors: unreadable files and missing audio streams get human messages; ffmpeg failures keep the stderr tail for the inspector log. Quitting with an intake sheet open cancels termination once — standard macOS sheet behavior.
 
 ## Images
