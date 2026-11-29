@@ -9,7 +9,7 @@ struct UnsupportedSheet: View {
             ContentUnavailableView {
                 Label("Nothing to Do with These Yet", systemImage: "questionmark.folder")
             } description: {
-                Text("Nokren converts images and downloads links for now. Video and audio conversion is next.\n\n\(files.map(\.lastPathComponent).prefix(4).joined(separator: ", "))")
+                Text("Nokren works with images, video, audio and PDF files, and with web links.\n\n\(files.map(\.lastPathComponent).prefix(4).joined(separator: ", "))")
             }
             Button("OK", action: model.dismissIntake)
                 .buttonStyle(.glassProminent)
