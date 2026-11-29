@@ -45,7 +45,8 @@ public enum ImageConverter {
               let width = properties[kCGImagePropertyPixelWidth] as? Int,
               let height = properties[kCGImagePropertyPixelHeight] as? Int
         else { throw ImageConversionError.unreadable(name) }
-        if let type = CGImageSourceGetType(source) as String?, endsEarly(request.source, type: type) {
+        let type = CGImageSourceGetType(source) as String?
+        if let type, endsEarly(request.source, type: type) {
             throw ImageConversionError.incomplete(name)
         }
 
@@ -77,7 +78,7 @@ public enum ImageConverter {
             image = CGImageSourceCreateImageAtIndex(source, index, nil)
         }
         guard var image else { throw ImageConversionError.unreadable(name) }
-        guard hasPixelData(image) else { throw ImageConversionError.noPixelData(name) }
+        guard decodesWithoutIOSurface(type) || hasPixelData(image) else { throw ImageConversionError.noPixelData(name) }
 
         var notes: [String] = []
         if CGImageSourceGetCount(source) > 1 {
@@ -165,6 +166,13 @@ public enum ImageConverter {
             result[kCGImagePropertyTIFFDictionary] = tiff
         }
         return result
+    }
+
+    /// JPEG and PNG decode in software and keep their pixels without IOSurface. Skipping the check for them saves a
+    /// second full decode of a large JPEG (the check decodes, and so does the encode).
+    static func decodesWithoutIOSurface(_ type: String?) -> Bool {
+        guard let type, let uti = UTType(type) else { return false }
+        return uti.conforms(to: .jpeg) || uti.conforms(to: .png)
     }
 
     /// Without IOSurface (Codex's Seatbelt profile) the HEIF/AVIF decoder returns a correctly sized image with no

@@ -212,6 +212,7 @@ Performance (36 MP HEIC photo, M-series, profiling harness in `WebPProfileTests`
 - Resizing and orientation baking use `CGImageSourceCreateThumbnailAtIndex` with `CreateThumbnailWithTransform`. Without a resize, pixels are copied as-is and the EXIF orientation tag is kept, except for WebP, which always gets rotated pixels because viewers ignore its orientation.
 - Color: the source RGB color space is kept and embedded (Display P3 stays P3, including WebP via an ICCP chunk). Non-RGB sources are converted to sRGB for WebP.
 - Alpha: formats without alpha (JPEG) are composited onto white.
+- Pixel check (`hasPixelData`): HEIC/AVIF decoders return an empty image without IOSurface (agent sandboxes), so every source except JPEG and PNG is checked for real pixels before encoding. JPEG and PNG decode in software and are skipped (verified under a Seatbelt profile that denies `IOSurfaceRootUserClient`): the check decoded a large JPEG a second time, 0.45 s of 1.2 s for a 48 MP JPEG → JPEG.
 - Metadata `strip` (default) writes only orientation and the ICC profile. `keep` copies EXIF/GPS/IPTC/TIFF/Apple dictionaries; for WebP it writes the source metadata as XMP with `tiff:Orientation` removed.
 - Animated sources: only the first frame is converted, and the job outcome says so.
 
@@ -244,6 +245,8 @@ Not sandboxed: Nokren runs external binaries and writes to arbitrary user-chosen
 Requires macOS 26: the UI is built on system Liquid Glass components rather than fallbacks for older systems.
 
 Layout follows a torrent client: `NavigationSplitView` with a filter sidebar (All, Active, Completed, Stopped, Failed; Downloads, Images, Media, Documents, with counts), a `Table` of transfers (Name, Size, Progress, Status, Speed, ETA, Saved, Added; sortable, multi-select, columns hideable and persisted via `TableColumnCustomization`), and an `.inspector` with the selected transfer's files, source, settings and log. `Transfer` flattens a live `Job` or a `HistoryEntry` into one row; actions (Stop, Retry, Show in Finder, Remove) work on the selection and never delete files.
+
+Labels that change on every progress tick (percentages, speeds) have no `numericText` content transition: drawn through CoreGraphics, the rolling digits filled its glyph cache (`CGGlyphBuilderLockBitmaps`, ~270 MB after one 12 s video conversion) and kept the main thread at about half a core.
 
 Labels that change on every progress tick (percentages, speeds) have no `numericText` content transition: drawn through CoreGraphics, the rolling digits filled its glyph cache (`CGGlyphBuilderLockBitmaps`, ~270 MB after one 12 s video conversion) and kept the main thread at about half a core.
 
