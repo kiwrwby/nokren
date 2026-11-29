@@ -782,14 +782,19 @@ public struct PDFExtractor: Sendable {
 
     static func outline(_ document: PDFDocument) -> [DocumentOutlineEntry] {
         var entries: [DocumentOutlineEntry] = []
+        // The outline comes from the file: a few thousand nested levels overflow a concurrency thread's stack, and
+        // shared or unlabeled nodes can make the walk exponential, so depth and visits are both bounded.
+        var visits = 0
         func walk(_ node: PDFOutline, level: Int) {
             for index in 0..<node.numberOfChildren {
+                visits += 1
+                guard visits <= 20_000 else { return }
                 guard let child = node.child(at: index) else { continue }
                 if let label = child.label?.trimmingCharacters(in: .whitespacesAndNewlines), !label.isEmpty {
                     let page = child.destination?.page.map { document.index(for: $0) + 1 }
                     entries.append(DocumentOutlineEntry(title: label, level: level, page: page))
                 }
-                if entries.count < 5_000 { walk(child, level: level + 1) }
+                if entries.count < 5_000, level < 32 { walk(child, level: level + 1) }
             }
         }
         if let root = document.outlineRoot { walk(root, level: 1) }

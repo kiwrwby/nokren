@@ -43,6 +43,38 @@ final class DocumentTests {
 
     // MARK: Structure and page references
 
+    /// A file with 4,000 nested bookmarks overflowed the stack of the thread running the conversion and crashed
+    /// the process (app, CLI or MCP server).
+    @Test func deeplyNestedOutlineIsCutOffInsteadOfCrashing() throws {
+        let depth = 4_000
+        var objects = [
+            "<< /Type /Catalog /Pages 2 0 R /Outlines 4 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
+            "<< /Type /Outlines /First 5 0 R /Last 5 0 R /Count \(depth) >>",
+        ]
+        for level in 1...depth {
+            let number = 4 + level
+            let children = level == depth ? "" : "/First \(number + 1) 0 R /Last \(number + 1) 0 R /Count 1"
+            objects.append("<< /Title (Level \(level)) /Parent \(number - 1) 0 R \(children) /Dest [3 0 R /Fit] >>")
+        }
+        var body = "%PDF-1.7\n"
+        var offsets: [Int] = []
+        for (index, object) in objects.enumerated() {
+            offsets.append(body.utf8.count)
+            body += "\(index + 1) 0 obj\n\(object)\nendobj\n"
+        }
+        let xref = body.utf8.count
+        body += "xref\n0 \(objects.count + 1)\n0000000000 65535 f \n" + offsets.map { String(format: "%010d 00000 n \n", $0) }.joined()
+        body += "trailer << /Size \(objects.count + 1) /Root 1 0 R >>\nstartxref\n\(xref)\n%%EOF\n"
+        let url = scratch.appending(path: "deep-outline.pdf")
+        try Data(body.utf8).write(to: url)
+
+        let entries = PDFExtractor.outline(try #require(PDFDocument(url: url)))
+        #expect(entries.count == 32)
+        #expect(entries.first?.title == "Level 1" && entries.last?.level == 32)
+    }
+
     @Test func structureLinksAndPageReferences() async throws {
         let url = scratch.appending(path: "manual.pdf")
         let text = NSMutableAttributedString()
