@@ -42,7 +42,7 @@ struct TransferDetail: View {
                         LabeledContent("Saved") { SavingsText(change: change) }
                     }
                     ForEach(outcome.notes, id: \.self) { note in
-                        Label(note, systemImage: "info.circle").foregroundStyle(.orange)
+                        Label(note, systemImage: "info.circle").foregroundStyle(.secondary)
                     }
                 }
             }
