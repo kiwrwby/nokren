@@ -74,6 +74,7 @@ targets:
         CURRENT_PROJECT_VERSION: 1
         SWIFT_VERSION: "6.0"
         ENABLE_HARDENED_RUNTIME: YES
+        DEAD_CODE_STRIPPING: YES
         # Not sandboxed: Nokren runs yt-dlp/ffmpeg and writes to user-chosen folders. Distribution is Developer ID.
         ENABLE_APP_SANDBOX: NO
         CODE_SIGN_IDENTITY: "-"
@@ -99,6 +100,7 @@ targets:
         OTHER_CODE_SIGN_FLAGS: "--identifier app.nokren.browser-host"
         SWIFT_VERSION: "6.0"
         ENABLE_HARDENED_RUNTIME: YES
+        DEAD_CODE_STRIPPING: YES
         CODE_SIGN_IDENTITY: "-"
         CODE_SIGN_STYLE: Manual
         DEVELOPMENT_TEAM: ""

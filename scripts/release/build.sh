@@ -12,7 +12,8 @@
 #   NOKREN_SUPPORT_URL     https destination of "Support Development". Empty: no support action anywhere.
 #   NOKREN_ARCHS           default "arm64 x86_64".
 #
-# Output: build/release/Nokren.app, build/release/Nokren-<version>.zip, build/release/BUILD_INFO.txt
+# Output: build/release/Nokren.app, build/release/Nokren-<version>.zip, build/release/BUILD_INFO.txt,
+# build/release/nokren.dSYM (the app's and the browser host's dSYMs are in build/release/DerivedData)
 set -euo pipefail
 repo=${0:A:h:h:h}
 cd "$repo"
@@ -38,14 +39,15 @@ dirty=$(git status --porcelain --untracked-files=no | wc -l | tr -d ' ')
 
 scripts/release/notices.sh --check
 
-rm -rf "$out/Nokren.app" "$out"/Nokren-*.zip(N)
+rm -rf "$out/Nokren.app" "$out/nokren.dSYM" "$out"/Nokren-*.zip(N)
 mkdir -p "$out"
 
 echo "==> app (Release, $archs)"
 xcodegen generate --quiet
 # Signing happens below, inside-out, so the embedded CLI and skill are sealed by the app's signature.
+# DEPLOYMENT_POSTPROCESSING strips the symbol tables (half of each binary); the dSYMs stay in $derived.
 xcodebuild -project Nokren.xcodeproj -scheme Nokren -configuration Release -derivedDataPath "$derived" \
-  ARCHS="$archs" ONLY_ACTIVE_ARCH=NO NOKREN_SUPPORT_URL="$support" \
+  ARCHS="$archs" ONLY_ACTIVE_ARCH=NO NOKREN_SUPPORT_URL="$support" DEPLOYMENT_POSTPROCESSING=YES \
   CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO build -quiet
 ditto "$derived/Build/Products/Release/Nokren.app" "$out/Nokren.app"
 app=$out/Nokren.app
@@ -54,7 +56,10 @@ echo "==> nokren CLI (release, $archs)"
 arch_flags=()
 for arch in ${(z)archs}; do arch_flags+=(--arch $arch); done
 swift build -c release ${arch_flags[@]} --product nokren
-ditto "$(swift build -c release ${arch_flags[@]} --show-bin-path)/nokren" "$app/Contents/Helpers/nokren"
+cli_bin=$(swift build -c release ${arch_flags[@]} --show-bin-path)
+ditto "$cli_bin/nokren" "$app/Contents/Helpers/nokren"
+ditto "$cli_bin/nokren.dSYM" "$out/nokren.dSYM"
+strip -x "$app/Contents/Helpers/nokren"
 
 echo "==> Agent Skill"
 ditto skills/nokren "$app/Contents/Resources/skills/nokren"
