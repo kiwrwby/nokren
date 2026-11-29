@@ -195,7 +195,6 @@ struct MenuBarPanel: View {
                 Label("\(Formatting.bytes(Int64(model.totalSpeed)))/s", systemImage: "arrow.down")
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
-                    .contentTransition(.numericText(value: model.totalSpeed))
             }
             Spacer()
             Button("Open Nokren", systemImage: "macwindow") {

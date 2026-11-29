@@ -245,6 +245,8 @@ Requires macOS 26: the UI is built on system Liquid Glass components rather than
 
 Layout follows a torrent client: `NavigationSplitView` with a filter sidebar (All, Active, Completed, Stopped, Failed; Downloads, Images, Media, Documents, with counts), a `Table` of transfers (Name, Size, Progress, Status, Speed, ETA, Saved, Added; sortable, multi-select, columns hideable and persisted via `TableColumnCustomization`), and an `.inspector` with the selected transfer's files, source, settings and log. `Transfer` flattens a live `Job` or a `HistoryEntry` into one row; actions (Stop, Retry, Show in Finder, Remove) work on the selection and never delete files.
 
+Labels that change on every progress tick (percentages, speeds) have no `numericText` content transition: drawn through CoreGraphics, the rolling digits filled its glyph cache (`CGGlyphBuilderLockBitmaps`, ~270 MB after one 12 s video conversion) and kept the main thread at about half a core.
+
 Adding works like "Add Torrent": a link (toolbar, ⌘L, ⌘V anywhere), files opened from Finder, or a drop anywhere on the window opens a sheet (`IntakeSheet`) with the options. Changes there are written straight to `SettingsStore`, so the last choice becomes the default.
 
 ### Results
