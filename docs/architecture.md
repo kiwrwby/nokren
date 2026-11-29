@@ -129,6 +129,7 @@ Overall progress: `before_dl` prints `format_id`; the number of `+`-separated pa
    - Paragraphs join wrapped lines. A line-end hyphen is kept and joined without a space: "well-known" can't be told from a hyphenated word without a dictionary, and a kept character beats a deleted one. Soft hyphens (U+00AD) are removed. Bulleted and numbered items become list items; numbered ones keep their numbers.
    - Link annotations become inline links when their anchor text, at least 4 characters, is found as a whole word on the page; the rest go to `index.json`. `(`, `)` and spaces in the URL are percent-encoded.
    - Text is escaped so it never becomes Markdown structure: `\`, `*`, backticks, and `_` at word edges everywhere; `<tag`; and a leading `#`, `>`, `+`, `|`, `[`, `=`, `~`, `-` (before a space, `-` or the end) and `1.`.
+   - The bookmark outline (`index.json` outline entries) is read at most 32 levels deep and 20,000 nodes far: the walk recurses, and 3,000 nested bookmarks in a file overflowed the stack of the concurrency thread running it, crashing the app, CLI or MCP server.
 4. **Warnings, all with page numbers:**
    - OCR pages;
    - garbled text layers;
