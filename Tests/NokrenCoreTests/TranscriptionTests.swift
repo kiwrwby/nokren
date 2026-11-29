@@ -58,6 +58,8 @@ final class TranscriptionTests: XCTestCase {
         let jsonURL = try XCTUnwrap(outcome.outputs.first { $0.pathExtension == "json" })
         let json = try String(contentsOf: jsonURL, encoding: .utf8)
         XCTAssertTrue(json.contains("segments"), "json export missing segments")
+        let written = outcome.outputs.compactMap(OutputFile.size(of:)).reduce(0, +)
+        XCTAssertEqual(outcome.outputBytes, written, "the table's Size column shows outputBytes")
     }
 
     func testTranscribesRussianSpeech() async throws {

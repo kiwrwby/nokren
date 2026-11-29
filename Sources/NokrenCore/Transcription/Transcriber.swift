@@ -55,7 +55,8 @@ public struct Transcriber: Sendable {
             for output in outputs { try? FileManager.default.removeItem(at: output) }
             throw error
         }
-        return JobOutcome(outputs: outputs, inputBytes: OutputFile.size(of: request.source), notes: notes)
+        // No inputBytes: a transcript isn't a smaller copy of its source, so "48 MB → 12 KB" and a saving would mislead.
+        return JobOutcome(outputs: outputs, outputBytes: outputs.compactMap(OutputFile.size(of:)).reduce(0, +), notes: notes)
     }
 
     private struct Prepared: Sendable {
