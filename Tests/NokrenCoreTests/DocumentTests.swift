@@ -623,6 +623,31 @@ final class DocumentTests {
         #expect(PDFExtractor.looksTabular(grid))
     }
 
+    /// arXiv 2309.10931 and LoRA tables: Vision's cell bounds cut the last column's digits off.
+    @Test func clippedTableCellsAreCompletedOnlyWhenVisionReadsOn() {
+        #expect(PDFExtractor.completedCell("85.0 / 8", read: "85.0 / 84.9") { "85.0 / 84.9" } == "85.0 / 84.9")
+        #expect(PDFExtractor.completedCell("ChrF", read: "ChrF1") { "ChrF1" } == "ChrF1")
+        // The wider rect took a neighbour's text: keep what the cell had.
+        #expect(PDFExtractor.completedCell("86.", read: "86.4") { "86.4 91.2" } == "86.")
+        // Vision misread the cell, so its reading isn't evidence.
+        #expect(PDFExtractor.completedCell("90.2", read: "9O.2 x") { Issue.record("widened without evidence"); return nil } == "90.2")
+        #expect(PDFExtractor.completedCell("Mac", read: "Mac") { Issue.record("widened a complete cell"); return nil } == "Mac")
+    }
+
+    /// Apple Platform Security p. 58: a two-line label with a row of check-mark icons centred on its first line. Rows
+    /// bucketed by midline split two of the four rows, so the page never reached table recognition.
+    @Test func iconCellsShareTheirLabelsRow() {
+        let rows: [(label: CGFloat, icons: CGFloat)] = [(260.8, 260.2), (221.1, 220.5), (181.5, 180.8), (131.8, 131.2)]
+        let lines = rows.flatMap { row in
+            [PDFExtractor.Line(text: "Feature", rect: CGRect(x: 157, y: row.label, width: 30, height: 14.5), page: 1),
+             PDFExtractor.Line(text: "Protection", rect: CGRect(x: 157, y: row.label - 10, width: 36, height: 14.5), page: 1)]
+                + [216.0, 257.2, 307.4, 357.5, 407.6, 457.7, 507.9].map {
+                    PDFExtractor.Line(text: "\u{FFFC}", rect: CGRect(x: $0, y: row.icons, width: 11.2, height: 11.2), page: 1)
+                }
+        }
+        #expect(PDFExtractor.looksTabular(lines))
+    }
+
     @Test func vectorDrawingRegionsBecomeAssets() async throws {
         let url = scratch.appending(path: "vector.pdf")
         let diagram = """

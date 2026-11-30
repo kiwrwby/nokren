@@ -87,7 +87,7 @@ public struct DocumentPackage: Sendable {
 
     public static let engineName = "nokren-documents"
     /// Bump when output for the same input changes; it is part of the cache key.
-    public static let engineVersion = "4"
+    public static let engineVersion = "5"
 
     /// Chunks sit one level deeper than document.md, so their asset paths get "../".
     static func markdown(_ blocks: ArraySlice<DocumentBlock>, pageMarkers: Bool, firstPage: Int? = nil, assetPrefix: String = "") -> String {
