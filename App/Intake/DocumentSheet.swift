@@ -2,6 +2,7 @@ import NokrenCore
 import SwiftUI
 
 struct DocumentSheet: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(AppModel.self) private var model
     let files: [URL]
 
@@ -52,7 +53,7 @@ struct DocumentSheet: View {
                         onCancel: model.dismissIntake, onPrimary: { model.startDocumentConversions(files) })
         }
         .frame(width: 520)
-        .animation(.smooth(duration: 0.25), value: options.preset)
+        .animation(Theme.motion(reduceMotion), value: options.preset)
     }
 
     private var title: String {

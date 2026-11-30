@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct StatusBar: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(AppModel.self) private var model
     @Environment(\.openSettings) private var openSettings
     @AppStorage("settingsTab") private var settingsTab = "general"
@@ -20,7 +21,7 @@ struct StatusBar: View {
         .padding(.vertical, Theme.Space.small)
         .glassEffect(in: .capsule)
         .padding(.bottom, Theme.Space.medium)
-        .animation(.smooth(duration: 0.25), value: speed)
+        .animation(Theme.motion(reduceMotion), value: speed)
     }
 
     private func bar(speed: Double, completed: Int?, tools: Bool) -> some View {

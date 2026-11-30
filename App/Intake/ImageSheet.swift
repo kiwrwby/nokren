@@ -2,6 +2,7 @@ import NokrenCore
 import SwiftUI
 
 struct ImageSheet: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(AppModel.self) private var model
     let images: [URL]
 
@@ -65,7 +66,7 @@ struct ImageSheet: View {
                         onCancel: model.dismissIntake, onPrimary: start)
         }
         .frame(width: 520)
-        .animation(.smooth(duration: 0.25), value: options.usesQualitySlider)
+        .animation(Theme.motion(reduceMotion), value: options.usesQualitySlider)
     }
 
     private var title: String {

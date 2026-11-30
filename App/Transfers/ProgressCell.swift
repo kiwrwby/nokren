@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct ProgressCell: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let transfer: Transfer
 
     var body: some View {
@@ -18,7 +19,7 @@ struct ProgressCell: View {
                 .frame(width: 38, alignment: .trailing)
         }
         .controlSize(.small)
-        .animation(.smooth(duration: 0.3), value: transfer.fraction)
+        .animation(Theme.motion(reduceMotion), value: transfer.fraction)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Progress")
         .accessibilityValue(transfer.fraction.map(Formatting.percent) ?? "Not started")

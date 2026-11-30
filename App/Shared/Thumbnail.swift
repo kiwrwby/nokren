@@ -2,6 +2,7 @@ import QuickLookThumbnailing
 import SwiftUI
 
 struct Thumbnail: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let url: URL
     var size: CGFloat = 20
     @Environment(\.displayScale) private var displayScale
@@ -19,7 +20,7 @@ struct Thumbnail: View {
         }
         .frame(width: size, height: size)
         .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.thumbnail))
-        .animation(.easeOut(duration: 0.2), value: image != nil)
+        .animation(Theme.motion(reduceMotion), value: image != nil)
         .task(id: url) { await load() }
         .accessibilityHidden(true)
     }

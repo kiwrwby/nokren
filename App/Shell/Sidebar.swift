@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct Sidebar: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(AppModel.self) private var model
     @Binding var filter: TransferFilter?
 
@@ -26,7 +27,7 @@ struct Sidebar: View {
                     .transition(.opacity)
             }
         }
-        .animation(.smooth(duration: 0.25), value: model.showsSupportReminder)
+        .animation(Theme.motion(reduceMotion), value: model.showsSupportReminder)
     }
 }
 
