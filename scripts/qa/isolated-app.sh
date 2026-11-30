@@ -8,7 +8,7 @@
 # "pid PID home HOME" and waits; when the app quits or the script is interrupted, the domain, the LaunchServices
 # record and the copy are removed. QA_HOME keeps a prepared home (history, models) instead of an empty one;
 # QA_LAUNCH=open launches through LaunchServices with the FILEs, like opening them from Finder.
-# QA_HIDE_TOOLS=1 hides Homebrew and /usr/local from the app, as on a Mac without developer tools.
+# QA_HIDE_TOOLS=1 hides Homebrew and /usr/local from the app, as on a Mac without developer tools; =ffmpeg hides only ffmpeg.
 set -euo pipefail
 app=${1:?usage: isolated-app.sh APP [FILE...]}
 shift
@@ -47,9 +47,11 @@ if [[ ${QA_LAUNCH:-} == open ]]; then
   for _ in {1..50}; do pid=$(pgrep -f "^$copy/Contents/MacOS/Nokren" | head -1); [[ -n $pid ]] && break; sleep 0.1; done
   echo "pid $pid home $home"
   while kill -0 $pid 2>/dev/null; do sleep 0.5; done
-elif [[ ${QA_HIDE_TOOLS:-} == 1 ]]; then
-  # A Mac without Homebrew: ffmpeg, yt-dlp and JS runtimes there and in /usr/local are invisible.
-  CFFIXED_USER_HOME=$home PATH=/usr/bin:/bin sandbox-exec -p '(version 1)(allow default)(deny file-read* (subpath "/opt/homebrew") (subpath "/usr/local"))' \
+elif [[ -n ${QA_HIDE_TOOLS:-} ]]; then
+  # 1: a Mac without Homebrew, everything there and in /usr/local is invisible. ffmpeg: Homebrew without ffmpeg.
+  hidden='(subpath "/opt/homebrew") (subpath "/usr/local")'
+  [[ $QA_HIDE_TOOLS == ffmpeg ]] && hidden='(regex #"^/(opt/homebrew|usr/local)/bin/ff(mpeg|probe)$")'
+  CFFIXED_USER_HOME=$home PATH=/usr/bin:/bin sandbox-exec -p "(version 1)(allow default)(deny file-read* $hidden)" \
     $copy/Contents/MacOS/Nokren -ApplePersistenceIgnoreState YES >/dev/null 2>$root/stderr.log &
   pid=$!
   echo "pid $pid home $home"
