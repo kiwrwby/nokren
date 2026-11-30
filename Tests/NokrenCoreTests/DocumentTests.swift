@@ -213,6 +213,12 @@ final class DocumentTests {
         text.append(DocumentFixtures.paragraph(DocumentFixtures.lorem(60, seed: 5), size: 10))
         text.append(DocumentFixtures.body("7 Samples were dropped before the run", size: 10))
         text.append(DocumentFixtures.paragraph(DocumentFixtures.lorem(200, seed: 6), size: 10))
+        // A reference starting "A." must not open the appendix sequence before the real appendix heading.
+        text.append(DocumentFixtures.body("A. Radford and K. Lee. Language models are learners", size: 10))
+        text.append(DocumentFixtures.heading("A Proofs", size: 10.6))
+        text.append(DocumentFixtures.paragraph(DocumentFixtures.lorem(40, seed: 7), size: 10))
+        text.append(DocumentFixtures.heading("B Further Results", size: 10.6))
+        text.append(DocumentFixtures.paragraph(DocumentFixtures.lorem(40, seed: 8), size: 10))
         DocumentFixtures.textPDF(text, to: url, header: header, decorate: { page in
             guard page == 1, let context = NSGraphicsContext.current?.cgContext else { return }
             context.saveGState()
@@ -224,7 +230,7 @@ final class DocumentTests {
 
         let (markdown, _, _) = try await convert(url, .balanced)
         let headings = markdown.split(separator: "\n").filter { $0.hasPrefix("#") }
-        #expect(headings == ["# A Study of Margins", "## 1 Introduction", "## 2 Method", "### 2.1 Setup"])
+        #expect(headings == ["# A Study of Margins", "## 1 Introduction", "## 2 Method", "### 2.1 Setup", "## A Proofs", "## B Further Results"])
         #expect(!markdown.contains("arXiv:2611"))
         #expect(markdown.contains("xi holds for every sample"))
     }
@@ -581,6 +587,24 @@ final class DocumentTests {
                                 images: [DocumentFixtures.RawImage.rgb("Im1", width: 8, height: 8)], to: icon)
         let tiny = try await convert(icon, .agent)
         #expect(tiny.index.assets.isEmpty, "an 8×8 icon is decoration: \(tiny.index.assets)")
+    }
+
+    /// RFC 9110 and NIST SP 800-63B came out with every code block and callout (a filled box and a frame behind
+    /// text) as a PNG of that text: 55 and 88 assets.
+    @Test func textOnAFilledBoxIsNotAFigure() async throws {
+        let url = scratch.appending(path: "codeblock.pdf")
+        let panel = "q 0.95 g 72 480 400 90 re f 0.8 G 0.5 w 72 480 400 90 re S Q"
+        let code = ["GET /hello.txt HTTP/1.1", "User-Agent: curl/7.64.1", "Host: www.example.com"].enumerated().map {
+            DocumentFixtures.rawText($0.element, x: 84, y: 548 - $0.offset * 16, size: 10)
+        }
+        DocumentFixtures.rawPDF(pages: [
+            (content: ([DocumentFixtures.rawText("TOPTEXT", x: 72, y: 700), panel] + code + [DocumentFixtures.rawText("BOTTOMTEXT", x: 72, y: 200)])
+                .joined(separator: "\n"), rotate: 0),
+        ], images: [], to: url)
+
+        let (markdown, index, _) = try await convert(url, .agent)
+        #expect(index.assets.isEmpty, "\(index.assets)")
+        #expect(markdown.contains("Host: www.example.com"))
     }
 
     @Test func vectorDrawingRegionsBecomeAssets() async throws {

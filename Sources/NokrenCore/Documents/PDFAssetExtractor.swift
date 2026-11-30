@@ -332,16 +332,22 @@ struct PDFAssetExtractor {
             }
         }
         var clusters: [Int: CGRect] = [:]
+        var members: [Int: Int] = [:]
         for index in drawable.indices {
             let root = find(index)
             clusters[root] = clusters[root]?.union(drawable[index]) ?? drawable[index]
+            members[root, default: 0] += 1
         }
+        // A fill and a frame with text on top is a code block or a callout; its text is already in the Markdown.
+        let panels = Set(clusters.filter { root, cluster in
+            members[root]! <= 3 && lines.contains { cluster.contains(CGPoint(x: $0.rect.midX, y: $0.rect.midY)) }
+        }.keys)
 
         // A cluster must contain at least one box with real extent in both dimensions; lines alone
         // (a header rule, a table grid) are layout, not a figure.
         let substantial = Set(drawable.indices.filter { drawable[$0].width >= 3 && drawable[$0].height >= 3 }.map(find))
         return clusters
-            .filter { substantial.contains($0.key) }
+            .filter { substantial.contains($0.key) && !panels.contains($0.key) }
             .map(\.value)
             .filter { cluster in
                 let share = cluster.area / bounds.area
