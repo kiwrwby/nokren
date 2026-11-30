@@ -48,7 +48,7 @@ public struct MediaConverter: Sendable {
         let temporary = OutputFile.temporaryURL(in: request.destinationDirectory, fileExtension: outputExtension)
         defer { try? FileManager.default.removeItem(at: temporary) }
 
-        progress(JobProgress(phase: "Preparing", bytesTotal: OutputFile.size(of: request.source)))
+        progress(JobProgress(phase: "Preparing"))
         func encode(hardwareDecode: Bool) async throws -> ProcessResult {
             let tracker = MediaProgressTracker(duration: duration)
             let arguments = ["-hide_banner", "-nostdin", "-y"]
