@@ -67,9 +67,10 @@ struct Transfer: Identifiable {
         }
     }
 
+    /// The result's size: a download's file as announced, a conversion's output as it is written.
     var sizeBytes: Int64? {
         if let bytes = outcome?.outputBytes { return bytes }
-        return progress?.bytesTotal
+        return progress?.bytesTotal ?? progress?.bytesDone
     }
 
     var change: Double? { outcome.flatMap(Formatting.change) }
