@@ -114,6 +114,33 @@ final class MediaConverterTests: XCTestCase {
         XCTAssertFalse(progress.reports.isEmpty, "conversion reported no progress")
     }
 
+    /// A few damaged bytes stop the VideoToolbox decoder for good; the software decoder conceals them.
+    func testDamagedVideoStillConverts() async throws {
+        let clean = try await makeVideo(name: "clean.mp4")
+        let source = scratch.appending(path: "damaged.mp4")
+        let remux = try await ProcessRunner.run(toolchain.ffmpeg!, arguments: [
+            "-hide_banner", "-y", "-i", clean.path, "-c", "copy", "-movflags", "+faststart", source.path,
+        ])
+        XCTAssertEqual(remux.exitCode, 0)
+        var bytes = try Data(contentsOf: source)
+        var seed: UInt64 = 138
+        for _ in 0..<40 {
+            seed = seed &* 6364136223846793005 &+ 1442695040888963407
+            let index = 20_000 + Int(seed >> 33) % (bytes.count - 20_000)
+            bytes[index] ^= 0xFF
+        }
+        try bytes.write(to: source)
+
+        var options = MediaConversionOptions()
+        options.purpose = .convertVideo
+        options.codec = .h264
+        let outcome = try await MediaConverter(toolchain: toolchain).run(
+            MediaConversionRequest(source: source, destinationDirectory: scratch, options: options)
+        ) { _ in }
+        let probed = try await probe(try XCTUnwrap(outcome.outputs.first))
+        XCTAssertEqual(probed.video?.codecName, "h264")
+    }
+
     func testConvertsToMkvAndWebm() async throws {
         let source = try await makeVideo(name: "containers.mp4")
         for container in [MediaConversionOptions.VideoContainer.mkv, .webm] {

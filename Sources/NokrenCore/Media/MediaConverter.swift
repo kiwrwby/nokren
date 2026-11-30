@@ -49,12 +49,20 @@ public struct MediaConverter: Sendable {
         defer { try? FileManager.default.removeItem(at: temporary) }
 
         progress(JobProgress(phase: "Preparing", bytesTotal: OutputFile.size(of: request.source)))
-        let tracker = MediaProgressTracker(duration: duration)
-        let arguments = ["-hide_banner", "-nostdin", "-y"]
-            + Self.arguments(request: request, probe: probe)
-            + ["-progress", "pipe:1", "-nostats", temporary.path]
-        let result = try await ProcessRunner.run(ffmpeg, arguments: arguments) { line in
-            if let update = tracker.ingest(line) { progress(update) }
+        func encode(hardwareDecode: Bool) async throws -> ProcessResult {
+            let tracker = MediaProgressTracker(duration: duration)
+            let arguments = ["-hide_banner", "-nostdin", "-y"]
+                + Self.arguments(request: request, probe: probe, hardwareDecode: hardwareDecode)
+                + ["-progress", "pipe:1", "-nostats", temporary.path]
+            return try await ProcessRunner.run(ffmpeg, arguments: arguments) { line in
+                if let update = tracker.ingest(line) { progress(update) }
+            }
+        }
+        var result = try await encode(hardwareDecode: true)
+        // One damaged frame can break the VideoToolbox decoder for the rest of the file, where the software decoder
+        // conceals the damage and finishes.
+        if result.exitCode != 0, Self.arguments(request: request, probe: probe).contains("-hwaccel") {
+            result = try await encode(hardwareDecode: false)
         }
         guard result.exitCode == 0 else {
             throw MediaConversionError.encodeFailed(name, log: result.stderrTail)
@@ -181,7 +189,7 @@ public struct MediaConverter: Sendable {
         return true
     }
 
-    static func arguments(request: MediaConversionRequest, probe: Probe) -> [String] {
+    static func arguments(request: MediaConversionRequest, probe: Probe, hardwareDecode: Bool = true) -> [String] {
         let options = request.options
         var arguments = ["-i", request.source.path]
         switch options.purpose {
@@ -204,7 +212,7 @@ public struct MediaConverter: Sendable {
                 // Hardware decode for the hardware encoders: same quality, about a quarter of ffmpeg's CPU time. Frames
                 // come back to system memory, so scaling and autorotation still work; streams VideoToolbox can't
                 // decode fall back to the software decoder.
-                if codec != .vp9 { arguments.insert(contentsOf: ["-hwaccel", "videotoolbox"], at: 0) }
+                if hardwareDecode, codec != .vp9 { arguments.insert(contentsOf: ["-hwaccel", "videotoolbox"], at: 0) }
                 arguments += ["-c:v", codec.ffmpegName]
                 let targetHeight = options.maxHeight.flatMap { cap in min(cap, probe.video?.height ?? cap) } ?? probe.video?.height ?? 1080
                 let targetWidth = probe.video.flatMap { Self.scaledWidth(for: $0, targetHeight: targetHeight) }
