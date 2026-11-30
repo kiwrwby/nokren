@@ -162,7 +162,8 @@ public struct PDFExtractor: Sendable {
                 warnings.append(.init(page: nil, message: "Figures weren't extracted: the PDF is encrypted."))
             } else {
                 progress(JobProgress(fraction: 0.75, phase: "Extracting Images"))
-                let scanTabular = tablePages
+                // Table rules are vector boxes too; a page whose table Vision did read keeps them out of the figures.
+                let scanTabular = Set(tables.filter { !$0.value.isEmpty }.keys)
                 let truncatedPages: [Int]
                 (assets, assetPlacements, truncatedPages) = try PDFAssetExtractor(assetsDirectory: assetsDirectory)
                     .extract(url: url, pageCount: pageCount, pageAt: pages.page(at:),
@@ -914,14 +915,24 @@ public struct PDFExtractor: Sendable {
         if lines.contains(where: { ($0.text.hasPrefix("Table ") || $0.text.hasPrefix("Таблица ")) && $0.text.split(separator: " ").dropFirst().first?.first?.isNumber == true }) {
             return true
         }
-        var rows: [CGFloat: [Line]] = [:]
-        for line in lines { rows[(line.rect.midY / 3).rounded(), default: []].append(line) }
+        func column(_ line: Line) -> Int { Int((line.rect.minX / 8).rounded()) }
+        // Rows by vertical overlap: an icon cell is centred on its label's first line, not on the label's middle.
+        var rows: [[Line]] = []
+        for line in lines.sorted(by: { $0.rect.midY > $1.rect.midY }) {
+            if let anchor = rows.last?.first,
+               min(anchor.rect.maxY, line.rect.maxY) - max(anchor.rect.minY, line.rect.minY) >= min(anchor.rect.height, line.rect.height) / 2 {
+                rows[rows.count - 1].append(line)
+            } else {
+                rows.append([line])
+            }
+        }
         var shapes: [[Int]: Int] = [:]
-        for row in rows.values where row.count >= 2 {
-            let first = row.min { $0.rect.minX < $1.rect.minX }!
+        for row in rows where row.count >= 2 {
+            let cells = row.sorted { $0.rect.minX < $1.rect.minX }
+            let first = cells[0]
             let short = first.text.count <= 40
-            let starts = row.map { Int(($0.rect.minX / 8).rounded()) }.sorted()
-            let numericTail = row.count == 2 && row.max { $0.rect.minX < $1.rect.minX }!.text.allSatisfy(\.isNumber)
+            let starts = Set(cells.map(column)).sorted()
+            let numericTail = row.count == 2 && cells[1].text.allSatisfy(\.isNumber)
             // PDFKit often hands a list's bullet over as its own line beside the item: a list, not a 2-column table.
             let marker = row.count == 2 && first.text.count <= 3
                 && (first.text.allSatisfy { "•◦▪▫●○■□‣⁃∙·–—-*".contains($0) } || first.text.wholeMatch(of: /\d{1,2}[.)]|[a-z][.)]/) != nil)
@@ -938,8 +949,14 @@ public struct PDFExtractor: Sendable {
             return CGRect(x: box.minX + r.minX * box.width, y: box.minY + r.minY * box.height, width: r.width * box.width, height: r.height * box.height)
         }
         let grid = table.rows.map { row in
-            row.map { cell -> String in
-                let text = page.selection(for: pageRect(cell.content.boundingRegion))?.string ?? cell.content.text.transcript
+            row.indices.map { column -> String in
+                let cell = row[column]
+                let rect = pageRect(cell.content.boundingRegion)
+                let selected = page.selection(for: rect)?.string ?? cell.content.text.transcript
+                let text = completedCell(selected, read: cell.content.text.transcript) {
+                    let right = column + 1 < row.count ? pageRect(row[column + 1].content.boundingRegion).minX : box.maxX
+                    return page.selection(for: CGRect(x: rect.minX, y: rect.minY, width: max(rect.width, right - rect.minX), height: rect.height))?.string
+                }
                 return collapsingWhitespace(removingUnmappedRuns(text).0)
             }
         }
@@ -951,6 +968,16 @@ public struct PDFExtractor: Sendable {
         }
         guard let markdown = markdownTable(grid) else { return nil }
         return (pageRect(table.boundingRegion), markdown)
+    }
+
+    /// Vision bounds a cell by its pixels and can cut its last glyphs off ("85.0 / 8" for "85.0 / 84.4"). When its own
+    /// reading runs on, the cell is widened to its neighbour and the wider text is kept only if that reading confirms it.
+    static func completedCell(_ selected: String, read: String, widened: () -> String?) -> String {
+        func letters(_ text: String) -> String { String(text.unicodeScalars.filter { $0.properties.isAlphabetic || $0.properties.numericType != nil }) }
+        let reading = letters(read), have = letters(selected)
+        guard reading.count > have.count, reading.hasPrefix(have), let wider = widened() else { return selected }
+        let more = letters(wider)
+        return more.count > have.count && reading.hasPrefix(more) ? wider : selected
     }
 
     static func markdownTable(_ grid: [[String]]) -> String? {
