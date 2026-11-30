@@ -5,6 +5,9 @@ import Vision
 /// Nothing is inferred that isn't on the page: what can't be read is a warning with its page number.
 public struct PDFExtractor: Sendable {
     public var options: DocumentOptions
+    /// Vision requests running at once for one document. A 20-page scan (M5, balanced): 1 → 3.5 s and 186 MB peak
+    /// footprint, 2 → 2.1 s and 252 MB, 3 → 1.6 s and 306 MB; several documents can be converting at once.
+    static let recognitionsInFlight = 2
 
     public init(options: DocumentOptions) {
         self.options = options
@@ -91,23 +94,50 @@ public struct PDFExtractor: Sendable {
         var ocrBlocks: [Int: [DocumentBlock]] = [:]
         var tables: [Int: [(rect: CGRect, markdown: String)]] = [:]
         let visionPages = (options.runsOCR ? ocrPages : []) + tablePages
-        for (done, index) in visionPages.enumerated() {
-            try Task.checkCancellation()
-            progress(JobProgress(fraction: 0.3 + 0.6 * Double(done) / Double(max(visionPages.count, 1)),
-                                 phase: sources[index] == .empty ? "Recognizing Text" : "Finding Tables",
-                                 itemIndex: done + 1, itemCount: visionPages.count))
-            guard let page = pages.page(at: index), let image = Self.render(page) else { continue }
-            let recognized: DocumentObservation?
-            do {
-                var request = RecognizeDocumentsRequest()
-                request.textRecognitionOptions.automaticallyDetectLanguage = true
-                request.textRecognitionOptions.recognitionLanguages = [Locale.Language(identifier: "ru"), Locale.Language(identifier: "en")]
-                recognized = try await request.perform(on: image).first
-            } catch {
+        // Pages render one at a time (PDFKit isn't thread-safe); recognition overlaps. Results are applied in page order.
+        var recognized: [Int: Result<DocumentObservation?, any Error>] = [:]
+        try await withThrowingTaskGroup(of: (Int, Result<DocumentObservation?, any Error>).self) { group in
+            var inFlight = 0
+            func collect() async throws {
+                guard let (index, result) = try await group.next() else { return }
+                inFlight -= 1
+                if case .failure(let error) = result, error is CancellationError { throw error }
+                recognized[index] = result
+                progress(JobProgress(fraction: 0.3 + 0.6 * Double(recognized.count) / Double(max(visionPages.count, 1)),
+                                     phase: sources[index] == .empty ? "Recognizing Text" : "Finding Tables",
+                                     itemIndex: recognized.count, itemCount: visionPages.count))
+            }
+            for index in visionPages {
+                try Task.checkCancellation()
+                guard let image = pages.page(at: index).flatMap(Self.render) else { continue }
+                if inFlight == Self.recognitionsInFlight { try await collect() }
+                group.addTask {
+                    do {
+                        var request = RecognizeDocumentsRequest()
+                        request.textRecognitionOptions.automaticallyDetectLanguage = true
+                        request.textRecognitionOptions.recognitionLanguages = [Locale.Language(identifier: "ru"), Locale.Language(identifier: "en")]
+                        return (index, .success(try await request.perform(on: image).first))
+                    } catch {
+                        return (index, .failure(Task.isCancelled ? CancellationError() : error))
+                    }
+                }
+                inFlight += 1
+            }
+            while inFlight > 0 { try await collect() }
+        }
+        try Task.checkCancellation()
+        for index in visionPages {
+            guard let result = recognized[index] else { continue }
+            let observation: DocumentObservation
+            switch result {
+            case .failure(let error):
                 warnings.append(.init(page: index + 1, message: "Page recognition failed: \(error.localizedDescription)"))
                 continue
+            case .success(nil):
+                continue
+            case .success(let found?):
+                observation = found
             }
-            guard let observation = recognized else { continue }
             if sources[index] == .empty {
                 let blocks = Self.blocks(fromOCR: observation, page: index + 1)
                 if blocks.isEmpty {
@@ -117,7 +147,7 @@ public struct PDFExtractor: Sendable {
                     sources[index] = .ocr
                     warnings.append(.init(page: index + 1, message: "Read with OCR; recognition errors are possible."))
                 }
-            } else {
+            } else if let page = pages.page(at: index) {
                 tables[index] = observation.document.tables.compactMap { Self.nativeTable($0, page: page) }
             }
         }
