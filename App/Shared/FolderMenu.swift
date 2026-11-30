@@ -3,7 +3,7 @@ import SwiftUI
 
 struct FolderMenu: View {
     let folder: URL?
-    var placeholder = "Choose Folder"
+    var placeholder: LocalizedStringResource = "Choose Folder"
     var allowsPlaceholder = false
     let onChange: (URL?) -> Void
 
@@ -18,11 +18,11 @@ struct FolderMenu: View {
                 Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([folder]) }
             }
         } label: {
-            Label(folder?.lastPathComponent ?? placeholder, systemImage: "folder")
+            Label(folder?.lastPathComponent ?? String(localized: placeholder), systemImage: "folder")
         }
         .fixedSize()
-        .help(folder?.path ?? placeholder)
-        .accessibilityLabel("Save to \(folder?.lastPathComponent ?? placeholder)")
+        .help(folder?.path ?? String(localized: placeholder))
+        .accessibilityLabel("Save to \(folder?.lastPathComponent ?? String(localized: placeholder))")
     }
 
     private func clear() { onChange(nil) }

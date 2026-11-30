@@ -209,9 +209,9 @@ struct MediaSheet: View {
 
     private var primaryTitle: String {
         switch Mode(rawValue: mode) ?? .audio {
-        case .audio: files.count == 1 ? "Extract" : "Extract \(files.count)"
-        case .video: files.count == 1 ? "Convert" : "Convert \(files.count)"
-        case .transcribe: files.count == 1 ? "Transcribe" : "Transcribe \(files.count)"
+        case .audio: files.count == 1 ? String(localized: "Extract") : String(localized: "Extract \(files.count)")
+        case .video: files.count == 1 ? String(localized: "Convert") : String(localized: "Convert \(files.count)")
+        case .transcribe: files.count == 1 ? String(localized: "Transcribe") : String(localized: "Transcribe \(files.count)")
         }
     }
 
@@ -279,9 +279,9 @@ struct ModelDownloadRow: View {
 extension MediaConversionOptions.VideoCodec {
     var displayName: String {
         switch self {
-        case .h264: "H.264 · most compatible"
-        case .hevc: "HEVC · smaller files"
-        case .vp9: "VP9 · for WebM"
+        case .h264: String(localized: "H.264 · most compatible")
+        case .hevc: String(localized: "HEVC · smaller files")
+        case .vp9: String(localized: "VP9 · for WebM")
         }
     }
 }

@@ -41,7 +41,7 @@ struct GeneralSettings: View {
             } header: {
                 Text("Downloads")
             } footer: {
-                Text("File names use yt-dlp templates. “/” creates subfolders, e.g. %(uploader)s/%(title)s.%(ext)s")
+                Text("File names use yt-dlp templates. “/” creates subfolders, e.g. \("%(uploader)s/%(title)s.%(ext)s")")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

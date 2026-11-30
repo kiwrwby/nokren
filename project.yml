@@ -1,6 +1,7 @@
 name: Nokren
 options:
   bundleIdPrefix: app.nokren
+  developmentLanguage: en
   deploymentTarget:
     macOS: "26.0"
   createIntermediateGroups: true
@@ -72,6 +73,9 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.nokren.Nokren
+        # String Catalog extraction (App/Resources/Localizable.xcstrings): English source, Russian translation.
+        SWIFT_EMIT_LOC_STRINGS: YES
+        LOCALIZATION_PREFERS_STRING_CATALOGS: YES
         NOKREN_SUPPORT_URL: ""
         MARKETING_VERSION: 0.1.0
         CURRENT_PROJECT_VERSION: 1

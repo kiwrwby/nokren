@@ -73,7 +73,7 @@ struct DownloadSheet: View {
             .formStyle(.grouped)
             .scrollDisabled(true)
 
-            SheetFooter(primaryTitle: links.count > 1 ? "Download \(links.count)" : "Download",
+            SheetFooter(primaryTitle: links.count > 1 ? String(localized: "Download \(links.count)") : String(localized: "Download"),
                         isPrimaryEnabled: ready && !links.isEmpty,
                         onCancel: model.dismissIntake, onPrimary: start)
         }

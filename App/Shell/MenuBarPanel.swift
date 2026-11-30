@@ -147,7 +147,7 @@ struct MenuBarPanel: View {
                     }
                     .monospacedDigit()
                 } else {
-                    Text(transfer.status == .active ? (transfer.progress?.phase ?? "Starting") : "Waiting")
+                    Text(transfer.status == .active ? (transfer.progress?.phase).map(Formatting.phase) ?? String(localized: "Starting") : String(localized: "Waiting"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }

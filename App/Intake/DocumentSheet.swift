@@ -48,7 +48,7 @@ struct DocumentSheet: View {
             .formStyle(.grouped)
             .scrollDisabled(true)
 
-            SheetFooter(primaryTitle: files.count == 1 ? "Convert" : "Convert \(files.count)",
+            SheetFooter(primaryTitle: files.count == 1 ? String(localized: "Convert") : String(localized: "Convert \(files.count)"),
                         onCancel: model.dismissIntake, onPrimary: { model.startDocumentConversions(files) })
         }
         .frame(width: 520)

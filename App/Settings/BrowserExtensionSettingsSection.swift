@@ -48,10 +48,10 @@ struct BrowserExtensionSettingsSection: View {
 
     static func describe(_ registration: BridgeManifests.Registration) -> String {
         switch registration {
-        case .this: "Ready"
-        case .missing: "Not registered"
-        case .broken: "Needs repair"
-        case .other(let host): "Uses another copy (\(Self.appName(of: host)))"
+        case .this: String(localized: "Ready")
+        case .missing: String(localized: "Not registered")
+        case .broken: String(localized: "Needs repair")
+        case .other(let host): String(localized: "Uses another copy (\(Self.appName(of: host)))")
         }
     }
 

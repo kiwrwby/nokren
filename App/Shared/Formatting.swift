@@ -18,15 +18,15 @@ enum Formatting {
 
     /// "42% · 3.1 MB of 12 MB · 2.4 MB/s · 0:12" while transferring, the phase name otherwise.
     static func progress(_ progress: JobProgress) -> String {
-        if let phase = progress.phase { return phase }
+        if let phase = progress.phase { return Self.phase(phase) }
         var parts: [String] = []
         if let done = progress.bytesDone, let total = progress.bytesTotal, total > 1024 {
-            parts.append("\(bytes(done)) of \(bytes(total))")
+            parts.append(String(localized: "\(bytes(done)) of \(bytes(total))"))
         }
         if let speed = progress.bytesPerSecond { parts.append("\(bytes(Int64(speed)))/s") }
         if let eta = progress.secondsRemaining { parts.append(duration(eta)) }
         if let index = progress.itemIndex, let count = progress.itemCount { parts.append("\(index)/\(count)") }
-        return parts.isEmpty ? "Starting" : parts.joined(separator: " · ")
+        return parts.isEmpty ? String(localized: "Starting") : parts.joined(separator: " · ")
     }
 
     static func outcome(_ outcome: JobOutcome) -> String {
@@ -42,5 +42,11 @@ enum Formatting {
     static func change(_ outcome: JobOutcome) -> Double? {
         guard let input = outcome.inputBytes, let output = outcome.outputBytes, input > 0 else { return nil }
         return Double(output - input) / Double(input)
+    }
+
+    /// Progress phases are fixed English names set in NokrenCore ("Loading Model"); the catalog has their translations
+    /// under the same keys, so the app shows them in the user's language while the CLI keeps English.
+    static func phase(_ phase: String) -> String {
+        String(localized: String.LocalizationValue(phase))
     }
 }

@@ -56,10 +56,10 @@ struct LinkCleaningCard: View {
 
     private var title: String {
         switch result.status {
-        case .cleaned: note.automatic ? "Cleaned a copied link" : "Cleaned and copied"
-        case .clean: "Already clean, copied"
-        case .skipped: "Kept as is, copied"
-        case .invalid: "No link to clean"
+        case .cleaned: note.automatic ? String(localized: "Cleaned a copied link") : String(localized: "Cleaned and copied")
+        case .clean: String(localized: "Already clean, copied")
+        case .skipped: String(localized: "Kept as is, copied")
+        case .invalid: String(localized: "No link to clean")
         }
     }
 

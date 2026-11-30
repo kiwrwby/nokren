@@ -7,15 +7,15 @@ enum TransferFilter: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .all: "All"
-        case .active: "Active"
-        case .completed: "Completed"
-        case .stopped: "Stopped"
-        case .failed: "Failed"
-        case .downloads: "Downloads"
-        case .images: "Images"
-        case .media: "Media"
-        case .documents: "Documents"
+        case .all: String(localized: "All")
+        case .active: String(localized: "Active")
+        case .completed: String(localized: "Completed")
+        case .stopped: String(localized: "Stopped")
+        case .failed: String(localized: "Failed")
+        case .downloads: String(localized: "Downloads")
+        case .images: String(localized: "Images")
+        case .media: String(localized: "Media")
+        case .documents: String(localized: "Documents")
         }
     }
 

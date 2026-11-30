@@ -61,7 +61,7 @@ struct ImageSheet: View {
             .formStyle(.grouped)
             .scrollDisabled(true)
 
-            SheetFooter(primaryTitle: images.count == 1 ? "Convert" : "Convert \(images.count)",
+            SheetFooter(primaryTitle: images.count == 1 ? String(localized: "Convert") : String(localized: "Convert \(images.count)"),
                         onCancel: model.dismissIntake, onPrimary: start)
         }
         .frame(width: 520)

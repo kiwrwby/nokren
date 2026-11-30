@@ -14,22 +14,22 @@ struct StatusCell: View {
         }
             .lineLimit(1)
             .help(transfer.failure?.message ?? help)
-            .accessibilityLabel(transfer.resultIsMissing || transfer.resultIsPartlyMissing ? "Done, \(transfer.resultIsMissing ? "file missing" : "some files missing")" : title)
+            .accessibilityLabel(transfer.resultIsMissing ? String(localized: "Done, file missing") : transfer.resultIsPartlyMissing ? String(localized: "Done, some files missing") : title)
     }
 
     private var title: String {
         switch transfer.status {
-        case .waiting: "Waiting"
-        case .active: transfer.progress?.phase ?? (transfer.isDownload ? "Downloading" : transfer.spec.isTranscription ? "Transcribing" : transfer.spec.isDocumentConversion ? "Converting" : transfer.isAudioExtraction ? "Extracting" : "Converting")
-        case .done: transfer.resultIsMissing ? "Missing" : transfer.resultIsPartlyMissing ? "Some Missing" : "Done"
-        case .failed: "Failed"
-        case .cancelled: "Stopped"
+        case .waiting: String(localized: "Waiting")
+        case .active: transfer.progress?.phase.map(Formatting.phase) ?? (transfer.isDownload ? String(localized: "Downloading") : transfer.spec.isTranscription ? String(localized: "Transcribing") : transfer.spec.isDocumentConversion ? String(localized: "Converting") : transfer.isAudioExtraction ? String(localized: "Extracting") : String(localized: "Converting"))
+        case .done: transfer.resultIsMissing ? String(localized: "Missing") : transfer.resultIsPartlyMissing ? String(localized: "Some Missing") : String(localized: "Done")
+        case .failed: String(localized: "Failed")
+        case .cancelled: String(localized: "Stopped")
         }
     }
 
     private var help: String {
-        if transfer.resultIsMissing { return "Finished successfully, but the result was moved, deleted or is on a disconnected drive." }
-        if transfer.resultIsPartlyMissing { return "Finished successfully, but some of its files are no longer where they were saved." }
+        if transfer.resultIsMissing { return String(localized: "Finished successfully, but the result was moved, deleted or is on a disconnected drive.") }
+        if transfer.resultIsPartlyMissing { return String(localized: "Finished successfully, but some of its files are no longer where they were saved.") }
         return title
     }
 
