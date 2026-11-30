@@ -2,6 +2,8 @@ import SwiftUI
 
 struct StatusBar: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.openSettings) private var openSettings
+    @AppStorage("settingsTab") private var settingsTab = "general"
 
     var body: some View {
         let transfers = model.transfers
@@ -30,7 +32,10 @@ struct StatusBar: View {
                 Text("\(completed) completed")
             }
             Divider().frame(height: 14)
-            SettingsLink {
+            Button {
+                settingsTab = "tools"
+                openSettings()
+            } label: {
                 if tools {
                     HStack(spacing: Theme.Space.medium) {
                         ToolBadge(name: "yt-dlp", isReady: model.toolchain.ytdlp != nil)

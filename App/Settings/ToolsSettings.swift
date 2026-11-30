@@ -29,10 +29,11 @@ struct ToolsSettings: View {
                 ToolRow(name: "ffmpeg", path: tools.ffmpeg, detail: nil)
                 ToolRow(name: "JavaScript runtime", path: tools.jsRuntime?.url, detail: tools.jsRuntime?.name)
             } footer: {
-                Text("ffmpeg merges separate video and audio streams (brew install ffmpeg). Deno or Node unlocks every YouTube format.")
+                Text("ffmpeg converts audio and video and merges downloaded streams; Nokren doesn't bundle it (brew install ffmpeg). Deno or Node unlocks every YouTube format.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
+            AgentSetupSection()
         }
         .formStyle(.grouped)
         .task { await model.loadToolVersion() }

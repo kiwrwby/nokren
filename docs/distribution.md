@@ -41,7 +41,8 @@ scripts/release/verify.sh --distribution build/release/Nokren.app
 - The app: drag `Nokren.app` to `/Applications`. Run from Downloads it is translocated (quarantine), and the browser extension asks to move it first.
 - The CLI ships inside the app. Put it on PATH with a link, for example `ln -s /Applications/Nokren.app/Contents/Helpers/nokren ~/.local/bin/nokren` (any folder on PATH). Moving or updating the app keeps the link working as long as the app stays at that path.
 - Agents: link the bundled skill (`ln -s /Applications/Nokren.app/Contents/Resources/skills/nokren ~/.claude/skills/nokren`, or `<project>/.agents/skills/nokren` for Codex and OpenCode) and register the MCP server with the client's own command (mcp.md, Clients). Nokren never edits an agent's configuration.
-- ffmpeg isn't bundled (LGPL/GPL build questions, see dependencies.md); audio, video and transcription ask for it. yt-dlp is installed from Settings → Tools or `nokren tools install`.
+- ffmpeg isn't bundled (LGPL/GPL build questions, see dependencies.md). Audio and video conversion need it and the media sheet says so; transcription falls back to AVFoundation for the files macOS reads (WAV, AIFF, M4A, MP3, the audio of MP4 and MOV). yt-dlp is installed from Settings → Tools or `nokren tools install`.
+- Settings → Tools → Command Line and Agents copies the exact commands that link the CLI, register the MCP server with Claude Code or Codex, and link the Agent Skill, for the running copy's path.
 
 ## First launch
 
