@@ -73,9 +73,18 @@ struct ProcessRunnerTests {
     }
 }
 
+/// A suite on disk outlives the test: removePersistentDomain empties it but leaves the plist in ~/Library/Preferences.
+final class MemoryDefaults: UserDefaults, @unchecked Sendable {
+    private var values: [String: Any] = [:]
+    override func object(forKey key: String) -> Any? { values[key] }
+    override func data(forKey key: String) -> Data? { values[key] as? Data }
+    override func set(_ value: Any?, forKey key: String) { values[key] = value }
+    override func removeObject(forKey key: String) { values[key] = nil }
+}
+
 struct SettingsTests {
     @Test @MainActor func settingsSurviveReload() throws {
-        let defaults = try #require(UserDefaults(suiteName: "nokren-tests-\(UUID().uuidString)"))
+        let defaults = MemoryDefaults()
         let store = SettingsStore(defaults: defaults)
         store.settings.image.format = .avif
         store.settings.download.mode = .audio
@@ -85,7 +94,7 @@ struct SettingsTests {
     }
 
     @Test @MainActor func settingsSavedBeforeTranscriptionStillLoad() throws {
-        let defaults = try #require(UserDefaults(suiteName: "nokren-tests-\(UUID().uuidString)"))
+        let defaults = MemoryDefaults()
         var old = try JSONSerialization.jsonObject(with: JSONEncoder().encode(NokrenSettings())) as! [String: Any]
         old.removeValue(forKey: "transcription")
         old["downloadFolder"] = URL(filePath: "/tmp/nokren-old-downloads").absoluteString
@@ -98,9 +107,7 @@ struct SettingsTests {
     /// Whole Playlist used to default to on and was saved with every other download option, so every saved
     /// settings blob says `true` whether or not anyone chose it. It is now chosen per download in the sheet.
     @Test @MainActor func savedWholePlaylistIsNotRestored() throws {
-        let suite = "nokren-tests-\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
+        let defaults = MemoryDefaults()
         var old = try JSONSerialization.jsonObject(with: JSONEncoder().encode(NokrenSettings())) as! [String: Any]
         var download = old["download"] as! [String: Any]
         download["allowPlaylist"] = true
@@ -116,9 +123,7 @@ struct SettingsTests {
     /// Prefer MP4 used to default to off and every saved settings blob says `false`; settings saved before
     /// the default changed get the new default once, later choices are kept.
     @Test @MainActor func preferMP4BecomesTheDefaultOnceForOldSettings() throws {
-        let suite = "nokren-tests-\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
+        let defaults = MemoryDefaults()
         var old = try JSONSerialization.jsonObject(with: JSONEncoder().encode(NokrenSettings())) as! [String: Any]
         old.removeValue(forKey: "defaultsRevision")
         var download = old["download"] as! [String: Any]
