@@ -8,7 +8,7 @@
 # "pid PID home HOME" and waits; when the app quits or the script is interrupted, the domain, the LaunchServices
 # record and the copy are removed. QA_HOME keeps a prepared home (history, models) instead of an empty one;
 # QA_LAUNCH=open launches through LaunchServices with the FILEs, like opening them from Finder.
-# QA_HIDE_TOOLS=1 hides Homebrew and /usr/local from the app, as on a Mac without developer tools; =ffmpeg hides only ffmpeg.
+# QA_LANG=ru runs the copy in that language, whatever the system uses. QA_HIDE_TOOLS=1 hides Homebrew and /usr/local from the app, as on a Mac without developer tools; =ffmpeg hides only ffmpeg.
 set -euo pipefail
 app=${1:?usage: isolated-app.sh APP [FILE...]}
 shift
@@ -40,6 +40,8 @@ for ((i = 0; ; i++)); do
 done
 codesign -f -s - $copy 2>/dev/null
 defaults write $id notifiesOnBackground -bool NO
+# The per-app language from System Settings › Language & Region, set on the copy's own domain.
+[[ -n ${QA_LANG:-} ]] && defaults write $id AppleLanguages -array $QA_LANG
 
 if [[ ${QA_LAUNCH:-} == open ]]; then
   # Through LaunchServices with the FILEs in the launch event, as a double-click in Finder does.
