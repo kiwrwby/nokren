@@ -1329,7 +1329,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Осталось"
+            "value": "Время"
           }
         }
       }
@@ -3024,7 +3024,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Сэкономлено"
+            "value": "Сжатие"
           }
         }
       }
