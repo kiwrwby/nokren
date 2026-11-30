@@ -9,10 +9,19 @@ struct TransferTable: View {
     @SceneStorage("transferColumns") private var columns = TableColumnCustomization<Transfer>()
     @State private var availableWidth: CGFloat = 800
 
+    /// A tier shows only when all its columns fit at their minimum width; each column also takes about 17 pt of cell
+    /// padding. Fixed thresholds of 640 and 500 clipped Status, Speed or the last three columns at 700–940 pt windows.
     private var tier: ColumnTier {
-        if availableWidth >= 640 { return .full }
-        if availableWidth >= 500 { return .medium }
+        func fits(_ minimums: [CGFloat]) -> Bool { availableWidth >= minimums.reduce(10) { $0 + $1 + 17 } }
+        let medium = [Width.name, Width.size, Width.progress, Width.status, Width.speed]
+        if fits(medium + [Width.eta, Width.saved, Width.added]) { return .full }
+        if fits(medium) { return .medium }
         return .compact
+    }
+
+    private enum Width {
+        static let name: CGFloat = 180, size: CGFloat = 56, progress: CGFloat = 90, status: CGFloat = 110
+        static let speed: CGFloat = 56, eta: CGFloat = 40, saved: CGFloat = 44, added: CGFloat = 80
     }
 
     enum ColumnTier: Comparable {
@@ -23,7 +32,7 @@ struct TransferTable: View {
         let rows = model.transfers.filter(matches).sorted(using: sortOrder)
         Table(of: Transfer.self, selection: $selection, sortOrder: $sortOrder, columnCustomization: $columns) {
             TableColumn("Name", value: \.title) { NameCell(transfer: $0) }
-                .width(min: 180, ideal: 280)
+                .width(min: Width.name, ideal: 280)
                 .customizationID("name")
                 .disabledCustomizationBehavior(.visibility)
             if tier >= .medium {
@@ -31,22 +40,22 @@ struct TransferTable: View {
                     Text(transfer.sizeBytes.map(Formatting.bytes) ?? "—")
                         .foregroundStyle(.secondary)
                 }
-                .width(min: 56, ideal: 76)
+                .width(min: Width.size, ideal: 76)
                 .alignment(.trailing)
                 .customizationID("size")
             }
             TableColumn("Progress", value: \.sortProgress) { ProgressCell(transfer: $0) }
-                .width(min: 90, ideal: 140)
+                .width(min: Width.progress, ideal: 140)
                 .customizationID("progress")
             TableColumn("Status") { StatusCell(transfer: $0) }
-                .width(min: 110, ideal: 130)
+                .width(min: Width.status, ideal: 130)
                 .customizationID("status")
             if tier >= .medium {
                 TableColumn("Speed") { transfer in
                     Text(transfer.speed.map { "\(Formatting.bytes(Int64($0)))/s" } ?? "")
                         .foregroundStyle(.secondary)
                 }
-                .width(min: 56, ideal: 80)
+                .width(min: Width.speed, ideal: 80)
                 .alignment(.trailing)
                 .customizationID("speed")
             }
@@ -55,18 +64,18 @@ struct TransferTable: View {
                     Text(transfer.secondsRemaining.map(Formatting.duration) ?? "")
                         .foregroundStyle(.secondary)
                 }
-                .width(min: 40, ideal: 52)
+                .width(min: Width.eta, ideal: 52)
                 .alignment(.trailing)
                 .customizationID("eta")
                 TableColumn("Saved") { SavingsText(change: $0.change) }
-                    .width(min: 44, ideal: 56)
+                    .width(min: Width.saved, ideal: 56)
                     .alignment(.trailing)
                     .customizationID("saved")
                 TableColumn("Added", value: \.date) { transfer in
                     Text(transfer.date, format: .dateTime.day().month(.abbreviated).hour().minute())
                         .foregroundStyle(.secondary)
                 }
-                .width(min: 80, ideal: 116)
+                .width(min: Width.added, ideal: 116)
                 .customizationID("added")
             }
         } rows: {
