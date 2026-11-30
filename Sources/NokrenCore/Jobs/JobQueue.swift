@@ -88,12 +88,18 @@ public final class JobQueue {
         }
     }
 
+    /// First come, first served, except that a job waiting for a busy resource lets the jobs behind it start.
     private func schedule() {
+        var busy = Set(jobs.compactMap { $0.state.isRunning ? $0.spec.resource : nil })
         for lane in JobLane.allCases {
             let limit = limits[lane] ?? 1
             var running = jobs.count { $0.lane == lane && $0.state.isRunning }
             for job in jobs where job.lane == lane && job.state == .queued {
                 guard running < limit else { break }
+                if let resource = job.spec.resource {
+                    guard !busy.contains(resource) else { continue }
+                    busy.insert(resource)
+                }
                 start(job)
                 running += 1
             }

@@ -12,24 +12,29 @@ private final class GatedRunner: @unchecked Sendable {
 
     var run: JobRunner {
         { [self] spec, progress in
-            guard case .convertImage(let request) = spec else { throw CancellationError() }
-            lock.withLock { started.append(request.source) }
+            let source: URL = switch spec {
+            case .convertImage(let image): image.source
+            case .convertMedia(let media): media.source
+            case .transcribe(let speech): speech.source
+            default: throw CancellationError()
+            }
+            lock.withLock { started.append(source) }
             progress(JobProgress(fraction: 0.5, title: "working"))
             await withTaskCancellationHandler {
                 await withCheckedContinuation { continuation in
                     let early = lock.withLock {
-                        guard released.remove(request.source) == nil else { return true }
-                        gates[request.source] = continuation
+                        guard released.remove(source) == nil else { return true }
+                        gates[source] = continuation
                         return false
                     }
                     if early { continuation.resume() }
                 }
             } onCancel: { [self] in
-                self.release(request.source)
+                self.release(source)
             }
             try Task.checkCancellation()
-            if request.source.lastPathComponent == "fail" { throw ImageConversionError.unreadable("fail") }
-            return JobOutcome(outputs: [request.source])
+            if source.lastPathComponent == "fail" { throw ImageConversionError.unreadable("fail") }
+            return JobOutcome(outputs: [source])
         }
     }
 
@@ -53,6 +58,36 @@ struct JobQueueTests {
 
     func waitFor(_ condition: () -> Bool) async {
         for _ in 0..<500 where !condition() { try? await Task.sleep(for: .milliseconds(5)) }
+    }
+
+    /// A batch of videos and transcriptions held every local slot while waiting for the one encoder or model, so
+    /// images and documents dropped after them waited for the whole batch.
+    @Test func jobsWaitingForABusyResourceLetOthersPass() async {
+        let runner = GatedRunner()
+        let queue = JobQueue(limits: [.local: 3, .network: 1], runner: runner.run)
+        func video(_ name: String) -> JobSpec {
+            var options = MediaConversionOptions()
+            options.purpose = .convertVideo
+            return .convertMedia(MediaConversionRequest(source: URL(filePath: "/tmp/\(name)"), destinationDirectory: URL(filePath: "/tmp"), options: options))
+        }
+        func speech(_ name: String) -> JobSpec {
+            .transcribe(TranscriptionRequest(source: URL(filePath: "/tmp/\(name)"), destinationDirectory: URL(filePath: "/tmp"), options: .init()))
+        }
+        let v1 = queue.enqueue(video("v1")), v2 = queue.enqueue(video("v2"))
+        let s1 = queue.enqueue(speech("s1")), s2 = queue.enqueue(speech("s2"))
+        let image = queue.enqueue(spec("image"))
+        await waitFor { runner.startedCount == 3 }
+        #expect(v1.state.isRunning && s1.state.isRunning && image.state.isRunning)
+        #expect(v2.state == .queued && s2.state == .queued)
+
+        runner.release(URL(filePath: "/tmp/v1"))
+        await waitFor { v2.state.isRunning }
+        #expect(v2.state.isRunning && s2.state == .queued)
+        queue.cancel(s1)
+        await waitFor { s2.state.isRunning }
+        #expect(s2.state.isRunning)
+        for name in ["v2", "s2", "image"] { runner.release(URL(filePath: "/tmp/\(name)")) }
+        await queue.waitUntilIdle()
     }
 
     @Test func respectsLaneLimitAndRunsNextWhenSlotFrees() async {

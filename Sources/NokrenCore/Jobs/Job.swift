@@ -18,6 +18,14 @@ public enum JobSpec: Codable, Sendable, Hashable {
         }
     }
 
+    public var resource: JobResource? {
+        switch self {
+        case .convertMedia(let request) where request.options.purpose == .convertVideo: .videoEncode
+        case .transcribe: .transcription
+        default: nil
+        }
+    }
+
     public var initialTitle: String {
         switch self {
         case .download(let request): request.url.host() ?? request.url.absoluteString
@@ -53,6 +61,13 @@ public enum JobSpec: Codable, Sendable, Hashable {
 /// A slow download never blocks image conversion.
 public enum JobLane: String, Sendable, CaseIterable {
     case network, local
+}
+
+/// Something only one job uses at a time. More of them at once only wait for it while holding a lane slot and
+/// memory: three VideoToolbox encodes take as long together as one after another, and WhisperKit decodes one
+/// file at a time.
+public enum JobResource: Sendable, Hashable {
+    case videoEncode, transcription
 }
 
 public struct JobProgress: Sendable, Equatable {
