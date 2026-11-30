@@ -15,7 +15,7 @@ struct MainView: View {
     // The narrow/wide decision comes from split view geometry, not the inspector, so opening the inspector can't
     // flip it.
     @State private var windowWidth: CGFloat = 1080
-    @State private var sidebarWidth: CGFloat = 196
+    @State private var sidebarWidth: CGFloat = 210
     @State private var splitVisibility: NavigationSplitViewVisibility = .automatic
 
     private var detailWidth: CGFloat {
@@ -28,7 +28,9 @@ struct MainView: View {
         @Bindable var model = model
         NavigationSplitView(columnVisibility: $splitVisibility) {
             Sidebar(filter: $filter)
-                .navigationSplitViewColumnWidth(min: 170, ideal: 196, max: 260)
+                // The column width alone left the sidebar at 144 pt, cutting "Completed" and longer translations.
+                .frame(minWidth: 190)
+                .navigationSplitViewColumnWidth(min: 190, ideal: 210, max: 280)
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { sidebarWidth = $0 }
         } detail: {
             TransferTable(filter: filter ?? .all, search: search, selection: $selection)
@@ -98,7 +100,7 @@ struct MainView: View {
 
     private var subtitle: String {
         let active = model.activeJobCount
-        return active == 0 ? "Idle" : "\(active) active"
+        return active == 0 ? String(localized: "Idle") : String(localized: "\(active) active")
     }
 
     private func accept(_ urls: [URL], at location: CGPoint) -> Bool {
