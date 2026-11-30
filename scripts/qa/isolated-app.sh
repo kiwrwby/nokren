@@ -18,7 +18,9 @@ copy=$root/Nokren.app
 lsregister=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
 
 cleanup() {
-  [[ -n ${pid:-} ]] && kill $pid 2>/dev/null && wait $pid 2>/dev/null
+  # The app writes its defaults as it quits, and under QA_LAUNCH=open it isn't our child to `wait` for.
+  [[ -n ${pid:-} ]] && kill $pid 2>/dev/null
+  while [[ -n ${pid:-} ]] && kill -0 $pid 2>/dev/null; do sleep 0.1; done
   $lsregister -u $copy 2>/dev/null || true
   defaults delete $id 2>/dev/null || true
   rm -f ~/Library/Preferences/$id.plist
