@@ -1,12 +1,14 @@
 # Transcription: `nokren transcribe`
 
 ```
-nokren transcribe [--model base|small|large-v3-turbo|large-v3] [--language auto|en|ru]
-                  [--format txt,srt,vtt,json] [--download-model [--max-download-mb N]] [--to DIR] FILE...
-nokren models     (installed models and download sizes)
+nokren transcribe [--model auto|tiny|base|base.en|small|small.en|large-v3-turbo|large-v3|NAME] [--language auto|CODE]
+                  [--translate] [--vocabulary TEXT] [--format txt,srt,vtt,json] [--json]
+                  [--download-model [--max-download-mb N]] [--to DIR] FILE...
+nokren models [--json]          (installed models, download sizes, the download policy)
+nokren languages [--model NAME] (every language code the model takes)
 ```
 
-Speech to text on-device with WhisperKit (Core ML). Audio never leaves the Mac. Accepts any audio or video file ffmpeg reads; needs ffmpeg/ffprobe.
+Speech to text on-device with WhisperKit (Core ML). Audio never leaves the Mac. Accepts any audio or video file ffmpeg reads; without ffmpeg, the files macOS reads (WAV, AIFF, M4A, MP3, MP4/MOV audio).
 
 ```bash
 nokren transcribe --model small --language en --format txt,json --to ./out speech.aiff
@@ -15,8 +17,11 @@ nokren transcribe --model small --language en --format txt,json --to ./out speec
 
 | Option | Default | Effect |
 |---|---|---|
-| `--model` | `small` | `base` (~150 MB, fastest), `small` (~490 MB), `large-v3-turbo` (~650 MB, best accuracy for its size), `large-v3` (~3.1 GB, slowest) |
-| `--language` | `auto` | `en`, `ru`, or `auto` to detect. Set it when you know the language: detection on short clips can guess wrong. |
+| `--model` | `small` | `auto` (best installed), `tiny` (~79 MB), `base` (~149 MB), `small` (~489 MB), `large-v3-turbo` (~648 MB, best accuracy for its size), `large-v3` (~3.1 GB, slowest); `.en` variants are English-only; or an installed custom model's name |
+| `--language` | `auto` | A Whisper code (`en`, `ru`, `uz`, … see `nokren languages`) or `auto` to detect. Set it when you know the language: detection on short clips can guess wrong, and a recording that switches language inside 30 s comes out in one language. |
+| `--translate` | off | English translation instead of the original language |
+| `--vocabulary` | none | Names and terms to expect |
+| `--json` | off | One JSON line per file: outputs, notes, `language`, `language_confidence` |
 | `--format` | `txt,srt` | Comma list of `txt`, `srt`, `vtt`, `json` (timed segments) |
 | `--download-model` | off | Fetch the model if it isn't on this Mac |
 | `--max-download-mb` | none | Refuse the download if the model is larger (checked before any byte moves) |
@@ -24,9 +29,9 @@ nokren transcribe --model small --language en --format txt,json --to ./out speec
 
 Models:
 
-- A model must be downloaded once from huggingface.co. Without `--download-model` a missing model exits 2 with `the Small model isn't downloaded; add --download-model to fetch it (~490 MB from huggingface.co)`.
+- A model must be downloaded once from huggingface.co. Under the default policy (Always Ask) a missing model exits 2 with `the Small model isn't downloaded; add --download-model to fetch it (~489 MB from huggingface.co)`. The user can set Automatic (downloads without the flag) or Offline Only (never downloads, the flag doesn't help) in the app; `nokren models` shows which.
 - Downloading is a large network transfer: ask the user before adding `--download-model`, and say which model and how big.
-- Models live in `~/Library/Application Support/Nokren/models/`, shared with the Nokren app.
+- Models live in the folder `nokren models` prints (default `~/Library/Application Support/Nokren/models/`), shared with the Nokren app. `nokren models delete NAME`, `nokren models import FOLDER` and `nokren models download --repo OWNER/NAME --folder PATH [--revision REV]` manage them; ask before deleting or downloading.
 
 Behaviour:
 

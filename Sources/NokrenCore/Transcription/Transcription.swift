@@ -15,25 +15,29 @@ public struct TranscriptionRequest: Codable, Sendable, Hashable {
 }
 
 public struct TranscriptionOptions: Codable, Sendable, Hashable {
-    public enum Language: String, Codable, Sendable, Hashable, CaseIterable, Identifiable {
-        case auto, english, russian
-
-        public var id: String { rawValue }
-
-        public var whisperCode: String? {
-            switch self {
-            case .auto: nil
-            case .english: "en"
-            case .russian: "ru"
-            }
-        }
-    }
-
+    /// A model folder name, or `TranscriptionModel.automatic` for the best one installed.
     public var model: String = TranscriptionModel.defaultName
-    public var language: Language = .auto
+    /// A Whisper language code ("en", "uz", "yue") or `TranscriptionLanguages.automatic`.
+    public var language: String = TranscriptionLanguages.automatic
     public var exports: Set<TranscriptionExport> = [.txt, .srt]
+    /// Whisper's translate task: any supported language in, English text out.
+    public var translatesToEnglish = false
+    /// Words and spellings to expect (names, terms); Whisper conditions its first window on them.
+    public var vocabulary = ""
 
     public init() {}
+
+    /// Every field falls back to its default; `language` was an enum of auto/english/russian until 2026-11.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let fallback = TranscriptionOptions()
+        model = try container.decodeIfPresent(String.self, forKey: .model) ?? fallback.model
+        let saved = try container.decodeIfPresent(String.self, forKey: .language) ?? fallback.language
+        language = ["english": "en", "russian": "ru"][saved] ?? saved
+        exports = try container.decodeIfPresent(Set<TranscriptionExport>.self, forKey: .exports) ?? fallback.exports
+        translatesToEnglish = try container.decodeIfPresent(Bool.self, forKey: .translatesToEnglish) ?? fallback.translatesToEnglish
+        vocabulary = try container.decodeIfPresent(String.self, forKey: .vocabulary) ?? fallback.vocabulary
+    }
 }
 
 public enum TranscriptionExport: String, Codable, Sendable, Hashable, CaseIterable, Identifiable {
@@ -46,11 +50,29 @@ public struct TranscriptionSegment: Codable, Sendable, Hashable {
     public var start: TimeInterval
     public var end: TimeInterval
     public var text: String
+    /// The language Whisper decoded this segment's VAD chunk in, when it detected one per chunk.
+    public var language: String?
 
-    public init(start: TimeInterval, end: TimeInterval, text: String) {
+    public init(start: TimeInterval, end: TimeInterval, text: String, language: String? = nil) {
         self.start = start
         self.end = end
         self.text = text
+        self.language = language
+    }
+}
+
+public struct SpeechTranscript: Sendable {
+    public var segments: [TranscriptionSegment]
+    /// The language with the most speech, or the one asked for.
+    public var language: String?
+    /// Whisper's probability for the language it detected in the first 30 s; nil when the language was given or the
+    /// model is English-only.
+    public var languageConfidence: Double?
+
+    public init(segments: [TranscriptionSegment], language: String?, languageConfidence: Double? = nil) {
+        self.segments = segments
+        self.language = language
+        self.languageConfidence = languageConfidence
     }
 }
 
@@ -58,15 +80,19 @@ public protocol TranscriptionEngine: Sendable {
     /// Called before any audio is prepared.
     func checkAvailability() throws
     func transcribe(audioFile: URL, options: TranscriptionOptions,
-                    progress: @escaping @Sendable (JobProgress) -> Void) async throws -> (segments: [TranscriptionSegment], language: String?)
+                    progress: @escaping @Sendable (JobProgress) -> Void) async throws -> SpeechTranscript
 }
 
 public extension TranscriptionEngine {
     func checkAvailability() throws {}
 }
 
-public enum TranscriptionError: Error, LocalizedError, DiagnosticError {
+public enum TranscriptionError: Error, LocalizedError, DiagnosticError, Equatable {
     case modelMissing(String)
+    case modelInvalid(String, reason: String)
+    case sourceInvalid(String)
+    case downloadsOff
+    case languageUnsupported(String, model: String)
     case modelDownloadFailed(String)
     case modelTooLarge(String, bytes: Int64, limit: Int64)
     case notEnoughSpace(String, needed: Int64, available: Int64)
@@ -77,7 +103,17 @@ public enum TranscriptionError: Error, LocalizedError, DiagnosticError {
     public var errorDescription: String? {
         switch self {
         case .modelMissing(let name):
-            "The “\(name)” transcription model isn't downloaded. Pick it in the Transcribe options and press Download."
+            name == TranscriptionModel.automatic
+                ? "No transcription model is installed. Download one in Settings › Transcription."
+                : "The “\(name)” transcription model isn't downloaded. Download it in Settings › Transcription or the Transcribe options."
+        case .modelInvalid(let name, let reason):
+            "“\(name)” can't be used as a transcription model: \(reason)."
+        case .sourceInvalid(let reason):
+            "\(reason)."
+        case .downloadsOff:
+            "Model downloads are off (Settings › Transcription › Downloads: Offline Only)."
+        case .languageUnsupported(let code, let model):
+            "“\(model)” can't transcribe \(TranscriptionLanguages.name(of: code)) (\(code)); it's an English-only model. Pick a multilingual model or Detect."
         case .modelDownloadFailed(let reason):
             "Couldn't download the transcription model: \(reason)"
         case .modelTooLarge(let name, let bytes, let limit):
@@ -101,7 +137,7 @@ public enum TranscriptionError: Error, LocalizedError, DiagnosticError {
     }
 }
 
-/// Sizes are the summed file sizes of each Hub folder; each model also needs the matching OpenAI tokenizer.
+/// Sizes are the summed file sizes of each Hub folder plus its tokenizer (checked against huggingface.co 2026-11-30).
 public enum TranscriptionModel {
     public struct CatalogItem: Sendable, Identifiable {
         public let name: String
@@ -109,38 +145,51 @@ public enum TranscriptionModel {
         public let megabytes: Int
         public let note: String
         public let tokenizerRepo: String
+        public let multilingual: Bool
         public var id: String { name }
     }
 
+    /// `TranscriptionOptions.model` for "the best model installed", resolved when a job starts.
+    public static let automatic = "auto"
     public static let defaultName = "openai_whisper-small"
-    public static let shortNames = ["base": "openai_whisper-base", "small": "openai_whisper-small",
+    public static let shortNames = ["tiny": "openai_whisper-tiny", "base": "openai_whisper-base", "base.en": "openai_whisper-base.en",
+                                    "small": "openai_whisper-small", "small.en": "openai_whisper-small.en",
                                     "large-v3-turbo": "openai_whisper-large-v3-v20240930_turbo_632MB", "large-v3": "openai_whisper-large-v3"]
     // `openai_whisper-large-v3_turbo` in the repo is large-v3 with a full 32-layer decoder (3.2 GB),
     // not OpenAI's large-v3-turbo; the real turbo is the v20240930 build.
     public static let catalog: [CatalogItem] = [
-        CatalogItem(name: "openai_whisper-base", displayName: "Base", megabytes: 150,
-                    note: "Fastest, rough punctuation", tokenizerRepo: "openai/whisper-base"),
-        CatalogItem(name: "openai_whisper-small", displayName: "Small", megabytes: 490,
-                    note: "Good balance", tokenizerRepo: "openai/whisper-small"),
-        CatalogItem(name: "openai_whisper-large-v3-v20240930_turbo_632MB", displayName: "Large v3 Turbo", megabytes: 650,
-                    note: "Best accuracy for its size (quantized)", tokenizerRepo: "openai/whisper-large-v3"),
-        CatalogItem(name: "openai_whisper-large-v3", displayName: "Large v3", megabytes: 3095,
-                    note: "Maximum accuracy, slow", tokenizerRepo: "openai/whisper-large-v3"),
+        CatalogItem(name: "openai_whisper-tiny", displayName: "Tiny", megabytes: 79,
+                    note: "Smallest, for quick drafts", tokenizerRepo: "openai/whisper-tiny", multilingual: true),
+        CatalogItem(name: "openai_whisper-base", displayName: "Base", megabytes: 149,
+                    note: "Fastest, rough punctuation", tokenizerRepo: "openai/whisper-base", multilingual: true),
+        CatalogItem(name: "openai_whisper-base.en", displayName: "Base (English)", megabytes: 148,
+                    note: "English only, more accurate than Base on English", tokenizerRepo: "openai/whisper-base.en", multilingual: false),
+        CatalogItem(name: "openai_whisper-small", displayName: "Small", megabytes: 489,
+                    note: "Good balance", tokenizerRepo: "openai/whisper-small", multilingual: true),
+        CatalogItem(name: "openai_whisper-small.en", displayName: "Small (English)", megabytes: 488,
+                    note: "English only", tokenizerRepo: "openai/whisper-small.en", multilingual: false),
+        CatalogItem(name: "openai_whisper-large-v3-v20240930_turbo_632MB", displayName: "Large v3 Turbo", megabytes: 648,
+                    note: "Best accuracy for its size (quantized)", tokenizerRepo: "openai/whisper-large-v3", multilingual: true),
+        CatalogItem(name: "openai_whisper-large-v3", displayName: "Large v3", megabytes: 3093,
+                    note: "Maximum accuracy, slow", tokenizerRepo: "openai/whisper-large-v3", multilingual: true),
     ]
 
-    public static var modelsDirectory: URL {
+    public static var defaultDirectory: URL {
         URL.applicationSupportDirectory.appending(path: "Nokren/models", directoryHint: .isDirectory)
     }
 
-    public static func folder(for name: String) -> URL {
-        modelsDirectory.appending(path: name, directoryHint: .isDirectory)
+    /// Where models live: the folder chosen in Settings, else `defaultDirectory`.
+    public static var modelsDirectory: URL { TranscriptionModelSettings.current.folder ?? defaultDirectory }
+
+    public static func folder(for name: String, store: URL = modelsDirectory) -> URL {
+        store.appending(path: name, directoryHint: .isDirectory)
     }
 
-    public static func isDownloaded(_ name: String) -> Bool {
-        let folder = folder(for: name)
+    public static func isDownloaded(_ name: String, store: URL = modelsDirectory) -> Bool {
+        let folder = folder(for: name, store: store)
         let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil, options: .skipsHiddenFiles)) ?? []
         let names = Set(files.map(\.lastPathComponent))
-        return files.contains { $0.pathExtension == "mlmodelc" } && names.isSuperset(of: ["config.json", "tokenizer.json", "tokenizer_config.json"])
+        return names.isSuperset(of: requiredModels) && names.isSuperset(of: requiredFiles)
     }
 
     public static func diskUsage(of folder: URL = modelsDirectory) -> Int64 {
@@ -150,6 +199,51 @@ public enum TranscriptionModel {
             total += (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize).map(Int64.init) ?? 0
         }
         return total
+    }
+
+    /// Where a model comes from on the Hugging Face Hub.
+    public struct Source: Sendable, Equatable {
+        public let repo: String
+        /// The model's folder in the repository; its last component names the installed model.
+        public let folder: String
+        public let revision: String
+        /// nil: the tokenizer files must sit in `folder`.
+        public let tokenizerRepo: String?
+
+        public var name: String { String(folder.split(separator: "/").last ?? "") }
+
+        /// Checks every part before any request: they end up in URLs and file names.
+        public init(repo: String, folder: String, revision: String = "main", tokenizerRepo: String? = nil) throws {
+            let segment = /[A-Za-z0-9][A-Za-z0-9._-]{0,95}/
+            func isRepo(_ value: String) -> Bool {
+                let parts = value.split(separator: "/", omittingEmptySubsequences: false)
+                return parts.count == 2 && parts.allSatisfy { $0.wholeMatch(of: segment) != nil && !$0.contains("..") }
+            }
+            guard isRepo(repo) else { throw TranscriptionError.sourceInvalid("“\(repo)” isn't a Hugging Face repository (owner/name)") }
+            if let tokenizerRepo, !isRepo(tokenizerRepo) {
+                throw TranscriptionError.sourceInvalid("“\(tokenizerRepo)” isn't a Hugging Face repository (owner/name)")
+            }
+            let folders = folder.split(separator: "/", omittingEmptySubsequences: false)
+            guard !folders.isEmpty, folders.count <= 4, folders.allSatisfy({ $0.wholeMatch(of: segment) != nil && !$0.contains("..") }),
+                  TranscriptionModel.isValidName(String(folders.last!)) else {
+                throw TranscriptionError.sourceInvalid("“\(folder)” isn't a model folder in the repository")
+            }
+            // A branch or tag name, or a full commit hash; never a path.
+            guard revision.wholeMatch(of: /[A-Za-z0-9][A-Za-z0-9._-]{0,99}/) != nil, !revision.contains("..") else {
+                throw TranscriptionError.sourceInvalid("“\(revision)” isn't a revision (a branch, tag or commit)")
+            }
+            self.repo = repo
+            self.folder = folder
+            self.revision = revision
+            self.tokenizerRepo = tokenizerRepo
+        }
+
+        public static func catalog(_ name: String) throws -> Source {
+            guard let item = TranscriptionModel.catalog.first(where: { $0.name == name }) else {
+                throw TranscriptionError.modelDownloadFailed("\(name) isn't a known model")
+            }
+            return try Source(repo: modelRepo, folder: name, tokenizerRepo: item.tokenizerRepo)
+        }
     }
 
     public struct DownloadPlan: Sendable, Equatable {
@@ -168,16 +262,28 @@ public enum TranscriptionModel {
     static let diskHeadroom: Int64 = 256 << 20
 
     public static func plan(_ name: String) async throws -> DownloadPlan {
-        guard let item = catalog.first(where: { $0.name == name }) else {
-            throw TranscriptionError.modelDownloadFailed("\(name) isn't a known model")
+        try await plan(.catalog(name))
+    }
+
+    /// Only the files a WhisperKit model needs are planned: the compiled models' contents and the JSON configs.
+    /// Nothing from a repository is ever executed; other files are never fetched.
+    public static func plan(_ source: Source) async throws -> DownloadPlan {
+        let listed = try await listing(repo: source.repo, folder: source.folder, revision: source.revision)
+        let model = listed.filter { file in
+            let inside = file.path.dropFirst(source.folder.count + 1)
+            return requiredModels.contains { inside.hasPrefix($0 + "/") } || (requiredFiles + ["generation_config.json"]).contains(String(inside))
         }
-        let model = try await listing(repo: modelRepo, folder: name)
-        guard model.contains(where: { $0.path == "\(name)/config.json" }) else {
-            throw TranscriptionError.modelDownloadFailed("the repository has no model named \(name)")
+        guard model.contains(where: { $0.path == "\(source.folder)/config.json" }) else {
+            throw TranscriptionError.modelDownloadFailed("\(source.repo) has no model at \(source.folder)")
         }
-        let tokenizer = try await listing(repo: item.tokenizerRepo, folder: nil).filter { tokenizerFiles.contains($0.path) }
+        let local = Set(model.map { String($0.path.dropFirst(source.folder.count + 1)) })
+        if local.isSuperset(of: tokenizerFiles) { return DownloadPlan(files: model) }
+        guard let tokenizerRepo = source.tokenizerRepo else {
+            throw TranscriptionError.modelDownloadFailed("\(source.folder) has no tokenizer; name the repository it comes from (for example openai/whisper-small)")
+        }
+        let tokenizer = try await listing(repo: tokenizerRepo, folder: nil, revision: "main").filter { tokenizerFiles.contains($0.path) }
         guard tokenizer.count == tokenizerFiles.count else {
-            throw TranscriptionError.modelDownloadFailed("\(item.tokenizerRepo) has no tokenizer files")
+            throw TranscriptionError.modelDownloadFailed("\(tokenizerRepo) has no tokenizer files")
         }
         return DownloadPlan(files: model + tokenizer)
     }
@@ -188,8 +294,8 @@ public enum TranscriptionModel {
         let size: Int64
     }
 
-    private static func listing(repo: String, folder: String?) async throws -> [DownloadPlan.File] {
-        var url = hubEndpoint.appending(path: "api/models/\(repo)/tree/main")
+    private static func listing(repo: String, folder: String?, revision: String) async throws -> [DownloadPlan.File] {
+        var url = hubEndpoint.appending(path: "api/models/\(repo)/tree/\(revision)")
         if let folder { url = url.appending(path: folder).appending(queryItems: [URLQueryItem(name: "recursive", value: "true")]) }
         let (data, response): (Data, URLResponse)
         do {
@@ -229,14 +335,25 @@ public enum TranscriptionModel {
         (try? folder.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]))?.volumeAvailableCapacityForImportantUsage
     }
 
-    /// Nothing is downloaded unless this is called. The listing comes first, so a model that is too large fails
-    /// before any byte moves; the finished folder is swapped in with one rename.
     @discardableResult
     public static func download(_ name: String, maxBytes: Int64? = nil, store: URL = modelsDirectory,
+                                policy: ModelDownloadPolicy = TranscriptionModelSettings.current.policy,
                                 progress: (@Sendable (Double) -> Void)? = nil) async throws -> URL {
+        try await download(.catalog(name), maxBytes: maxBytes, store: store, policy: policy, progress: progress)
+    }
+
+    /// Nothing is downloaded unless this is called, and never under the offline policy. The listing comes first, so a
+    /// model that is too large fails before any byte moves; a model from outside the catalog is validated (and
+    /// loaded once) before it is installed; the finished folder is swapped in with one rename.
+    @discardableResult
+    public static func download(_ source: Source, maxBytes: Int64? = nil, store: URL = modelsDirectory,
+                                policy: ModelDownloadPolicy = TranscriptionModelSettings.current.policy,
+                                progress: (@Sendable (Double) -> Void)? = nil) async throws -> URL {
+        guard policy != .offline else { throw TranscriptionError.downloadsOff }
+        let name = source.name
         let fileManager = FileManager.default
         do {
-            let plan = try await plan(name)
+            let plan = try await plan(source)
             try fileManager.createDirectory(at: store, withIntermediateDirectories: true)
             try check(plan, name: name, maxBytes: maxBytes, availableBytes: availableBytes(at: store))
             let staging = try fileManager.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: store, create: true)
@@ -257,7 +374,8 @@ public enum TranscriptionModel {
                 let repo = HubApiWrapper.Repo(id: file.repo)
                 // One file per snapshot: its progress is that file's bytes, so the sum is byte-accurate.
                 let done = received
-                let snapshot = try await hub.snapshot(from: repo, matching: [globEscaped(file.path)]) {
+                let revision = file.repo == source.repo ? source.revision : "main"
+                let snapshot = try await hub.snapshot(from: repo, revision: revision, matching: [globEscaped(file.path)]) {
                     report(done + Int64(Double(file.bytes) * $0.fractionCompleted))
                 }
                 let local = snapshot.appending(path: file.path)
@@ -268,14 +386,16 @@ public enum TranscriptionModel {
                 report(received)
             }
 
-            let model = hub.localRepoLocation(HubApiWrapper.Repo(id: modelRepo)).appending(path: name, directoryHint: .isDirectory)
-            guard let item = catalog.first(where: { $0.name == name }) else { throw TranscriptionError.modelMissing(name) }
-            let tokenizer = hub.localRepoLocation(HubApiWrapper.Repo(id: item.tokenizerRepo))
+            let model = hub.localRepoLocation(HubApiWrapper.Repo(id: source.repo)).appending(path: source.folder, directoryHint: .isDirectory)
             // Without a local tokenizer WhisperKit fetches one on every load into ~/Documents/huggingface.
-            for file in tokenizerFiles {
-                try fileManager.moveItem(at: tokenizer.appending(path: file), to: model.appending(path: file))
+            if let tokenizerRepo = source.tokenizerRepo, plan.files.contains(where: { $0.repo == tokenizerRepo && $0.repo != source.repo }) {
+                let tokenizer = hub.localRepoLocation(HubApiWrapper.Repo(id: tokenizerRepo))
+                for file in tokenizerFiles {
+                    try fileManager.moveItem(at: tokenizer.appending(path: file), to: model.appending(path: file))
+                }
             }
             try Task.checkCancellation()
+            if source.repo != modelRepo { try await validate(model, name: name) }
 
             let target = store.appending(path: name, directoryHint: .isDirectory)
             do {

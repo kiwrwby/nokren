@@ -7,21 +7,24 @@ public enum TranscriptionExporter {
             .joined(separator: "\n\n") + "\n"
     }
 
-    public static func json(_ segments: [TranscriptionSegment], language: String?, model: String) -> String {
+    public static func json(_ transcript: SpeechTranscript, model: String) -> String {
         struct Export: Codable {
             struct Segment: Codable {
                 let start: Double
                 let end: Double
                 let text: String
+                let language: String?
             }
             let language: String?
+            let languageConfidence: Double?
             let model: String
             let segments: [Segment]
         }
         let export = Export(
-            language: language,
+            language: transcript.language,
+            languageConfidence: transcript.languageConfidence.map { ($0 * 1000).rounded() / 1000 },
             model: model,
-            segments: segments.map { .init(start: $0.start, end: $0.end, text: $0.text.trimmingCharacters(in: .whitespacesAndNewlines)) }
+            segments: transcript.segments.map { .init(start: $0.start, end: $0.end, text: $0.text.trimmingCharacters(in: .whitespacesAndNewlines), language: $0.language) }
         )
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]

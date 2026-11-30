@@ -4,17 +4,40 @@ import Foundation
 public struct Transcriber: Sendable {
     public var toolchain: Toolchain
     public var engine: any TranscriptionEngine
+    /// nil: the app's saved policy and folder, read when the job starts.
+    public var modelSettings: TranscriptionModelSettings?
 
-    public init(toolchain: Toolchain, engine: (any TranscriptionEngine)? = nil) {
+    public init(toolchain: Toolchain, engine: (any TranscriptionEngine)? = nil, modelSettings: TranscriptionModelSettings? = nil) {
         self.toolchain = toolchain
         self.engine = engine ?? WhisperKitEngine()
+        self.modelSettings = modelSettings
     }
 
     public func run(_ request: TranscriptionRequest, progress: @escaping @Sendable (JobProgress) -> Void) async throws -> JobOutcome {
-        let options = request.options
+        var options = request.options
         var notes: [String] = []
 
         try engine.checkAvailability()
+        let models = modelSettings ?? .current
+        let store = models.folder ?? TranscriptionModel.defaultDirectory
+        if options.model == TranscriptionModel.automatic {
+            if let choice = TranscriptionModel.automaticChoice(language: options.language, store: store) {
+                options.model = choice
+            } else if models.policy == .automatic {
+                options.model = TranscriptionModel.defaultName
+            } else {
+                throw TranscriptionError.modelMissing(TranscriptionModel.automatic)
+            }
+            notes.append("Model: \(TranscriptionModel.catalog.first { $0.name == options.model }?.displayName ?? options.model).")
+        }
+        if models.policy == .automatic, !TranscriptionModel.isDownloaded(options.model, store: store),
+           TranscriptionModel.catalog.contains(where: { $0.name == options.model }) {
+            progress(JobProgress(phase: "Downloading Model"))
+            try await TranscriptionModel.download(options.model, store: store, policy: models.policy) { fraction in
+                progress(JobProgress(fraction: fraction, phase: "Downloading Model"))
+            }
+            notes.append("The model was downloaded first (Settings › Transcription › Downloads: Automatic).")
+        }
         let prepared = try await extractAudioIfVideo(request.source, progress: progress)
         notes.append(contentsOf: prepared.notes)
         defer {
@@ -24,8 +47,16 @@ public struct Transcriber: Sendable {
         }
 
         let result = try await engine.transcribe(audioFile: prepared.audioFile, options: options, progress: progress)
-        if options.language == .auto, let detected = result.language {
-            notes.append("Detected language: \(detected.uppercased()).")
+        let multilingual = TranscriptionModel.isMultilingual(options.model, store: store)
+        if !multilingual, options.language == TranscriptionLanguages.automatic {
+            notes.append("This model knows only English; speech in another language comes out as made-up English text.")
+        } else if options.language == TranscriptionLanguages.automatic, let detected = result.language {
+            let confidence = result.languageConfidence.map { " (\(Int(($0 * 100).rounded()))% sure in the first 30 s)" } ?? ""
+            notes.append("Detected language: \(TranscriptionLanguages.name(of: detected, locale: Locale(identifier: "en"))) (\(detected))\(confidence).")
+            let others = Set(result.segments.compactMap(\.language)).subtracting([detected])
+            if !others.isEmpty {
+                notes.append("Parts were decoded as \(others.sorted().joined(separator: ", ")); per-chunk language detection is approximate.")
+            }
         }
 
         try Task.checkCancellation()
@@ -38,7 +69,7 @@ public struct Transcriber: Sendable {
                 let contents: String
                 switch format {
                 case .txt: contents = TranscriptionExporter.text(result.segments)
-                case .json: contents = TranscriptionExporter.json(result.segments, language: result.language, model: options.model)
+                case .json: contents = TranscriptionExporter.json(result, model: options.model)
                 case .srt, .vtt: contents = TranscriptionExporter.subtitles(result.segments, format: format)
                 }
                 let temporary = OutputFile.temporaryURL(in: request.destinationDirectory, fileExtension: format.rawValue)
@@ -56,7 +87,8 @@ public struct Transcriber: Sendable {
             throw error
         }
         // No inputBytes: a transcript isn't a smaller copy of its source, so "48 MB → 12 KB" and a saving would mislead.
-        return JobOutcome(outputs: outputs, outputBytes: outputs.compactMap(OutputFile.size(of:)).reduce(0, +), notes: notes)
+        return JobOutcome(outputs: outputs, outputBytes: outputs.compactMap(OutputFile.size(of:)).reduce(0, +), notes: notes,
+                          language: result.language, languageConfidence: result.languageConfidence)
     }
 
     private struct Prepared: Sendable {

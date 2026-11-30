@@ -12,7 +12,7 @@ Nokren connects only when an operation needs it and the user (or an agent the us
 | Article or PDF link from the browser extension | The page's site | A plain HTTP request for that URL |
 | Installing or updating yt-dlp (Settings → Tools, `nokren tools install`) | github.com (yt-dlp releases) | Requests for the release and its `SHA2-256SUMS` |
 | Installing ffmpeg with the Install with Homebrew button (only offered when Homebrew is installed) | Homebrew's own servers, by `brew install ffmpeg` | What Homebrew sends; Nokren turns off its auto-update for this run, the user's Homebrew settings (analytics included) apply |
-| Downloading a transcription model (the Download button, `--download-model`, `allow_model_download`) | huggingface.co | The model's file listing and files; no token |
+| Downloading a transcription model (the Download button, Add from Hugging Face, `--download-model`, `nokren models download`, `allow_model_download`, or a job under the Automatic policy) | huggingface.co | The model's file listing and files at the chosen revision; no token. Offline Only blocks all of these. |
 
 Transcription, image, audio, video and PDF conversion, OCR, link cleaning and the support reminder make no network requests (transcription was checked with all network denied by `sandbox-exec`). Opening the app makes none either. Downloads started from the browser are confined to public addresses (see browser-extension.md, Downloads and fetches started from the browser).
 

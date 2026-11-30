@@ -43,9 +43,9 @@ struct ModelStoreTests {
     struct UnavailableEngine: TranscriptionEngine {
         func checkAvailability() throws { throw TranscriptionError.computeUnavailable }
         func transcribe(audioFile: URL, options: TranscriptionOptions,
-                        progress: @escaping @Sendable (JobProgress) -> Void) async throws -> (segments: [TranscriptionSegment], language: String?) {
+                        progress: @escaping @Sendable (JobProgress) -> Void) async throws -> SpeechTranscript {
             Issue.record("transcribe must not be reached")
-            return ([], nil)
+            return SpeechTranscript(segments: [], language: nil)
         }
     }
 

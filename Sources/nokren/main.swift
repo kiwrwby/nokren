@@ -16,9 +16,14 @@ usage:
   nokren audio    [--format m4a|mp3|flac|wav|opus] [--quality KBPS] [--reencode] [--to DIR] FILE...
   nokren video    [--format mp4|mkv|webm|mov] [--codec h264|hevc] [--quality high|balanced|compact]
                   [--max-height N] [--copy] [--to DIR] FILE...
-  nokren transcribe [--model base|small|large-v3-turbo|large-v3] [--language auto|en|ru]
-                  [--format txt,srt,vtt,json] [--download-model [--max-download-mb N]] [--to DIR] FILE...
-  nokren models   (transcription models: installed, size on disk, download size)
+  nokren transcribe [--model auto|tiny|base|base.en|small|small.en|large-v3-turbo|large-v3|NAME] [--language auto|CODE]
+                  [--translate] [--vocabulary TEXT] [--format txt,srt,vtt,json] [--json]
+                  [--download-model [--max-download-mb N]] [--to DIR] FILE...
+  nokren models   [--json]  (transcription models: installed, size on disk, download size, download policy)
+  nokren models download NAME | --repo OWNER/NAME --folder PATH [--revision REV] [--tokenizer OWNER/NAME] [--max-download-mb N]
+  nokren models import FOLDER [--name NAME]   (a WhisperKit Core ML model folder; validated and copied)
+  nokren models delete NAME
+  nokren languages [--model NAME] [--json]
   nokren link clean [--json] [--copy] [--except HOST,...] [--strip PARAM,...] [URL...]
                   (no URL: one per line from stdin; exit 1 if any input isn't a web link)
   nokren doc convert  [--preset fast|balanced|agent] [--ocr] [--password P] [--to DIR] [--json] FILE...
@@ -95,9 +100,9 @@ func describe(_ progress: JobProgress) -> String {
     return parts.joined(separator: "  ")
 }
 
-func run(_ specs: [JobSpec], concurrency: Int) async -> Bool {
+func run(_ specs: [JobSpec], concurrency: Int, json: Bool = false) async -> Bool {
     let interrupted = Mutex<Int32?>(nil)
-    let jobs = Task { await runJobs(specs, concurrency: concurrency) }
+    let jobs = Task { await runJobs(specs, concurrency: concurrency, json: json) }
     TerminationSignals.handle { number in
         interrupted.withLock { $0 = $0 ?? number }
         jobs.cancel()
@@ -107,7 +112,16 @@ func run(_ specs: [JobSpec], concurrency: Int) async -> Bool {
     return ok
 }
 
-func runJobs(_ specs: [JobSpec], concurrency: Int) async -> Bool {
+/// One result line per job on stdout for `--json`, in the order the jobs finish.
+struct JobReport: Encodable {
+    var source: String
+    var outputs: [String]
+    var notes: [String]
+    var language: String?
+    var languageConfidence: Double?
+}
+
+func runJobs(_ specs: [JobSpec], concurrency: Int, json: Bool = false) async -> Bool {
     let engine = JobEngine()
     let interactive = isatty(STDERR_FILENO) == 1
     return await withTaskGroup(of: Bool.self) { group in
@@ -120,10 +134,19 @@ func runJobs(_ specs: [JobSpec], concurrency: Int) async -> Bool {
                     let outcome = try await engine.run(spec) { progress in
                         if interactive { log("\(progress.title ?? name)  \(describe(progress))") }
                     }
-                    for output in outcome.outputs { print(output.path) }
+                    if json {
+                        let encoder = JSONEncoder()
+                        encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+                        encoder.keyEncodingStrategy = .convertToSnakeCase
+                        let report = JobReport(source: name, outputs: outcome.outputs.map(\.path), notes: outcome.notes, language: outcome.language,
+                                               languageConfidence: outcome.languageConfidence.map { ($0 * 1000).rounded() / 1000 })
+                        print(String(decoding: (try? encoder.encode(report)) ?? Data("{}".utf8), as: UTF8.self))
+                    } else {
+                        for output in outcome.outputs { print(output.path) }
+                    }
                     // Local-only count behind the app's optional support note (never sent anywhere).
                     SupportUsageStore().recordOperation(UUID())
-                    for note in outcome.notes { log("note: \(name): \(note)") }
+                    if !json { for note in outcome.notes { log("note: \(name): \(note)") } }
                     if let input = outcome.inputBytes, let output = outcome.outputBytes {
                         log("\(name): \(ByteCountFormatter.string(fromByteCount: input, countStyle: .file)) → \(ByteCountFormatter.string(fromByteCount: output, countStyle: .file))")
                     }
@@ -144,6 +167,24 @@ func runJobs(_ specs: [JobSpec], concurrency: Int) async -> Bool {
             addNext()
         }
         return allSucceeded
+    }
+}
+
+func downloadLimit(_ args: Arguments) -> Int64? {
+    guard let limit = args.values["--max-download-mb"] else { return nil }
+    guard let megabytes = Int64(limit), megabytes > 0 else { fail("--max-download-mb must be a positive number") }
+    return megabytes * 1_000_000
+}
+
+func downloadModel(_ source: TranscriptionModel.Source, store: URL, policy: ModelDownloadPolicy, maxBytes: Int64?) async {
+    let reported = Mutex(-1)
+    do {
+        _ = try await TranscriptionModel.download(source, maxBytes: maxBytes, store: store, policy: policy) { fraction in
+            let percent = Int(fraction * 100) / 5 * 5
+            if reported.withLock({ last in defer { last = max(last, percent) }; return percent > last }) { log("  \(percent)%") }
+        }
+    } catch {
+        fail("error: \(error.localizedDescription)")
     }
 }
 
@@ -255,52 +296,46 @@ case "video":
     exit(ok ? 0 : 1)
 
 case "transcribe":
-    let args = Arguments(argv.dropFirst(2), valued: ["--model", "--language", "--format", "--to", "--max-download-mb"])
+    let args = Arguments(argv.dropFirst(2), valued: ["--model", "--language", "--format", "--to", "--max-download-mb", "--vocabulary"])
     // Before any model talk: a sandbox without IOSurface can't run Core ML, downloaded model or not.
     if !SandboxProbe.canCreateIOSurface { fail("error: \(TranscriptionError.computeUnavailable.localizedDescription)") }
-    var maxDownloadBytes: Int64?
-    if let limit = args.values["--max-download-mb"] {
-        guard let megabytes = Int64(limit), megabytes > 0 else { fail("--max-download-mb must be a positive number") }
-        maxDownloadBytes = megabytes * 1_000_000
-    }
+    let maxDownloadBytes = downloadLimit(args)
+    let models = TranscriptionModelSettings.current
+    let store = models.folder ?? TranscriptionModel.defaultDirectory
     var options = settings.transcription
-    if let model = args.values["--model"] {
-        let resolved = TranscriptionModel.shortNames[model] ?? model
-        guard TranscriptionModel.catalog.contains(where: { $0.name == resolved }) else {
-            fail("unknown model \(model); choose one of \(TranscriptionModel.catalog.map(\.displayName).joined(separator: ", "))")
-        }
-        options.model = resolved
-    }
     if let language = args.values["--language"] {
-        if language != "auto" {
-            let name = ["en": "english", "ru": "russian"][language] ?? language
-            guard let parsed = TranscriptionOptions.Language(rawValue: name) else { fail("unknown language \(language)") }
-            options.language = parsed
-        }
+        guard let code = TranscriptionLanguages.code(for: language) else { fail("unknown language \(language); see nokren languages") }
+        options.language = code
     }
+    if let model = args.values["--model"] { options.model = TranscriptionModel.shortNames[model] ?? model }
+    if options.model == TranscriptionModel.automatic {
+        options.model = TranscriptionModel.automaticChoice(language: options.language, store: store) ?? TranscriptionModel.defaultName
+        log("Using the \(TranscriptionModel.catalog.first { $0.name == options.model }?.displayName ?? options.model) model.")
+    }
+    let installed = TranscriptionModel.isValidName(options.model) && TranscriptionModel.isDownloaded(options.model, store: store)
+    guard installed || TranscriptionModel.catalog.contains(where: { $0.name == options.model }) else {
+        fail("unknown model \(options.model); see nokren models")
+    }
+    if options.language != TranscriptionLanguages.automatic, options.language != "en", !TranscriptionModel.isMultilingual(options.model, store: store) {
+        fail("error: \(TranscriptionError.languageUnsupported(options.language, model: options.model).localizedDescription)")
+    }
+    options.translatesToEnglish = args.flags.contains("--translate")
+    if let vocabulary = args.values["--vocabulary"] { options.vocabulary = vocabulary }
     if let formats = args.values["--format"] {
         let picked = formats.split(separator: ",").compactMap { TranscriptionExport(rawValue: String($0).trimmingCharacters(in: .whitespaces)) }
         guard !picked.isEmpty else { fail("--format must be a comma list of txt,srt,vtt,json") }
         options.exports = Set(picked)
     }
-    if !TranscriptionModel.isDownloaded(options.model) {
-        let item = TranscriptionModel.catalog.first { $0.name == options.model }
-        guard args.flags.contains("--download-model") else {
-            fail("the \(item?.displayName ?? options.model) model isn't downloaded; add --download-model to fetch it (~\(item?.megabytes ?? 0) MB from huggingface.co)")
-        }
-        log("Downloading the \(item?.displayName ?? options.model) model (~\(item?.megabytes ?? 0) MB)…")
-        let reported = Mutex(-1)
-        do {
-            _ = try await TranscriptionModel.download(options.model, maxBytes: maxDownloadBytes) { fraction in
-                let percent = Int(fraction * 100) / 5 * 5
-                let isNew = reported.withLock { last in
-                    defer { last = max(last, percent) }
-                    return percent > last
-                }
-                if isNew { log("  \(percent)%") }
-            }
-        } catch {
-            fail("error: \(error.localizedDescription)")
+    if !installed {
+        let item = TranscriptionModel.catalog.first { $0.name == options.model }!
+        switch models.policy {
+        case .offline:
+            fail("the \(item.displayName) model isn't downloaded and model downloads are off (Nokren › Settings › Transcription)")
+        case .ask where !args.flags.contains("--download-model"):
+            fail("the \(item.displayName) model isn't downloaded; add --download-model to fetch it (~\(item.megabytes) MB from huggingface.co)")
+        default:
+            log("Downloading the \(item.displayName) model (~\(item.megabytes) MB)…")
+            await downloadModel(try .catalog(options.model), store: store, policy: models.policy, maxBytes: maxDownloadBytes)
         }
     }
     let destination = folder(args.values["--to"])
@@ -309,7 +344,7 @@ case "transcribe":
     let specs = files.map {
         JobSpec.transcribe(TranscriptionRequest(source: $0, destinationDirectory: destination ?? $0.deletingLastPathComponent(), options: options))
     }
-    let ok = await run(specs, concurrency: 1)
+    let ok = await run(specs, concurrency: 1, json: args.flags.contains("--json"))
     exit(ok ? 0 : 1)
 
 case "link":
@@ -588,14 +623,81 @@ case "mcp":
     await MCPStdio.serve(policy: policy, modelDownloadLimit: modelLimit)
 
 case "models":
-    for item in TranscriptionModel.catalog {
-        let short = TranscriptionModel.shortNames.first { $0.value == item.name }?.key ?? item.name
-        let state = TranscriptionModel.isDownloaded(item.name)
-            ? "installed, \(ByteCountFormatter.string(fromByteCount: TranscriptionModel.diskUsage(of: TranscriptionModel.folder(for: item.name)), countStyle: .file))"
-            : "not downloaded, ~\(item.megabytes) MB"
-        print("\(short.padding(toLength: 15, withPad: " ", startingAt: 0)) \(item.displayName.padding(toLength: 15, withPad: " ", startingAt: 0)) \(state)")
+    let args = Arguments(argv.dropFirst(2), valued: ["--name", "--repo", "--folder", "--revision", "--tokenizer", "--max-download-mb"])
+    let models = TranscriptionModelSettings.current
+    let store = models.folder ?? TranscriptionModel.defaultDirectory
+    switch args.positional.first {
+    case nil:
+        let installed = TranscriptionModel.installed(store: store)
+        struct Row: Encodable { var name: String; var displayName: String; var installed: Bool; var bytes: Int64; var multilingual: Bool }
+        var rows = TranscriptionModel.catalog.map { item in
+            let model = installed.first { $0.name == item.name }
+            return Row(name: TranscriptionModel.shortNames.first { $0.value == item.name }?.key ?? item.name, displayName: item.displayName,
+                       installed: model != nil, bytes: model?.bytes ?? Int64(item.megabytes) * 1_000_000, multilingual: item.multilingual)
+        }
+        rows += installed.filter { $0.catalogItem == nil }.map { Row(name: $0.name, displayName: $0.name, installed: true, bytes: $0.bytes, multilingual: $0.multilingual) }
+        if args.flags.contains("--json") {
+            struct Report: Encodable { var store: String; var policy: String; var models: [Row] }
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+            encoder.keyEncodingStrategy = .convertToSnakeCase
+            print(String(decoding: try encoder.encode(Report(store: store.path, policy: models.policy.rawValue, models: rows)), as: UTF8.self))
+        } else {
+            for row in rows {
+                let size = ByteCountFormatter.string(fromByteCount: row.bytes, countStyle: .file)
+                let state = row.installed ? "installed, \(size)" : "not downloaded, ~\(size)"
+                print("\(row.name.padding(toLength: 15, withPad: " ", startingAt: 0)) \(row.displayName.padding(toLength: 16, withPad: " ", startingAt: 0)) \(state)\(row.multilingual ? "" : ", English only")")
+            }
+            log("store: \(store.path) (\(ByteCountFormatter.string(fromByteCount: TranscriptionModel.diskUsage(of: store), countStyle: .file)))")
+            log("downloads: \(models.policy.rawValue)")
+        }
+    case "download":
+        let source: TranscriptionModel.Source
+        do {
+            if let repo = args.values["--repo"] {
+                guard let path = args.values["--folder"] else { fail("--repo needs --folder (the model's folder in the repository)") }
+                source = try .init(repo: repo, folder: path, revision: args.values["--revision"] ?? "main", tokenizerRepo: args.values["--tokenizer"])
+            } else {
+                guard args.positional.count == 2 else { fail(usage) }
+                source = try .catalog(TranscriptionModel.shortNames[args.positional[1]] ?? args.positional[1])
+            }
+        } catch {
+            fail("error: \(error.localizedDescription)")
+        }
+        await downloadModel(source, store: store, policy: models.policy, maxBytes: downloadLimit(args))
+        print(TranscriptionModel.folder(for: source.name, store: store).path)
+    case "import":
+        guard args.positional.count == 2 else { fail(usage) }
+        do {
+            let name = try await TranscriptionModel.importModel(from: URL(filePath: (args.positional[1] as NSString).expandingTildeInPath, directoryHint: .isDirectory),
+                                                                as: args.values["--name"], store: store)
+            print(TranscriptionModel.folder(for: name, store: store).path)
+        } catch {
+            fail("error: \(error.localizedDescription)")
+        }
+    case "delete":
+        guard args.positional.count == 2 else { fail(usage) }
+        do {
+            try TranscriptionModel.delete(TranscriptionModel.shortNames[args.positional[1]] ?? args.positional[1], store: store)
+        } catch {
+            fail("error: \(error.localizedDescription)")
+        }
+    default:
+        fail(usage)
     }
-    log("store: \(TranscriptionModel.modelsDirectory.path)")
+
+case "languages":
+    let args = Arguments(argv.dropFirst(2), valued: ["--model"])
+    let store = TranscriptionModelSettings.current.folder ?? TranscriptionModel.defaultDirectory
+    let model = args.values["--model"].map { TranscriptionModel.shortNames[$0] ?? $0 }
+    let codes = TranscriptionLanguages.supported(multilingual: model.map { TranscriptionModel.isMultilingual($0, store: store) } ?? true)
+    let english = Locale(identifier: "en")
+    if args.flags.contains("--json") {
+        let list = codes.map { ["code": $0, "name": TranscriptionLanguages.name(of: $0, locale: english)] }
+        print(String(decoding: try JSONSerialization.data(withJSONObject: list, options: [.sortedKeys, .withoutEscapingSlashes]), as: UTF8.self))
+    } else {
+        for code in codes { print("\(code.padding(toLength: 4, withPad: " ", startingAt: 0)) \(TranscriptionLanguages.name(of: code, locale: english))") }
+    }
 
 case "tools":
     if argv.dropFirst(2).first == "install" {

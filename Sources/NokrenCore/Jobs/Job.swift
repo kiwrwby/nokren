@@ -102,12 +102,18 @@ public struct JobOutcome: Sendable, Equatable, Codable {
     public var inputBytes: Int64?
     public var outputBytes: Int64?
     public var notes: [String]
+    /// Transcription: the language of the speech (Whisper code), and Whisper's probability when it detected it.
+    public var language: String?
+    public var languageConfidence: Double?
 
-    public init(outputs: [URL], inputBytes: Int64? = nil, outputBytes: Int64? = nil, notes: [String] = []) {
+    public init(outputs: [URL], inputBytes: Int64? = nil, outputBytes: Int64? = nil, notes: [String] = [],
+                language: String? = nil, languageConfidence: Double? = nil) {
         self.outputs = outputs
         self.inputBytes = inputBytes
         self.outputBytes = outputBytes
         self.notes = notes
+        self.language = language
+        self.languageConfidence = languageConfidence
     }
 }
 

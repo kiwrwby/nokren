@@ -154,6 +154,13 @@ struct MCPTree {
     var root: String { base.appending(path: "root").path }
     var outside: String { base.appending(path: "outside").path }
     var home: String { base.appending(path: "home").path }
+    /// An empty model store with the default policy: tests never see the user's models or settings.
+    func models(_ policy: ModelDownloadPolicy = .ask) -> @Sendable () -> TranscriptionModelSettings {
+        var settings = TranscriptionModelSettings()
+        settings.policy = policy
+        settings.folder = base.appending(path: "models", directoryHint: .isDirectory)
+        return { [settings] in settings }
+    }
 
     init() throws {
         base = URL(filePath: AccessPolicy.realPath(FileManager.default.temporaryDirectory.path)!)
@@ -280,7 +287,7 @@ struct NokrenToolsTests {
             try Data("x".utf8).write(to: URL(filePath: tree.root + "/" + name))
         }
         tools = NokrenTools(policy: try AccessPolicy(roots: [tree.root], home: tree.home),
-                            documentCache: tree.base.appending(path: "cache", directoryHint: .isDirectory), runner: gate.runner)
+                            documentCache: tree.base.appending(path: "cache", directoryHint: .isDirectory), modelSettings: tree.models(), runner: gate.runner)
     }
 
     func call(_ name: String, _ arguments: [String: JSONValue]) async -> MCPToolResult {
@@ -405,17 +412,43 @@ struct NokrenToolsTests {
     }
 
     @Test func missingModelNeedsExplicitDownloadConsent() async throws {
-        guard let missing = TranscriptionModel.shortNames.first(where: { !TranscriptionModel.isDownloaded($0.value) })?.key else { return }
         try Data("x".utf8).write(to: URL(filePath: tree.root + "/talk.m4a"))
-        let result = await call("nokren_transcribe", ["path": "talk.m4a", "model": .string(missing)])
+        let result = await call("nokren_transcribe", ["path": "talk.m4a", "model": "base"])
         #expect(result.isError && text(result).contains("allow_model_download"))
         #expect(tools.queue.jobs.isEmpty)
         tree.remove()
     }
 
+    /// The user's policy decides, not the agent: offline refuses even with consent, automatic needs none.
+    @Test func downloadPolicyBindsTheAgent() async throws {
+        try Data("x".utf8).write(to: URL(filePath: tree.root + "/talk.m4a"))
+        func server(_ policy: ModelDownloadPolicy) throws -> NokrenTools {
+            NokrenTools(policy: try AccessPolicy(roots: [tree.root], home: tree.home),
+                        documentCache: tree.base.appending(path: "cache", directoryHint: .isDirectory), modelSettings: tree.models(policy), runner: gate.runner)
+        }
+        let offline = try server(.offline)
+        let refused = await offline.call("nokren_transcribe", arguments: ["path": "talk.m4a", "model": "base", "allow_model_download": true, "wait_seconds": 0])!
+        #expect(refused.isError && text(refused).contains("Offline Only"), "\(text(refused))")
+        #expect(offline.queue.jobs.isEmpty)
+        #expect(await offline.call("nokren_capabilities", arguments: [:])!.structuredContent?["transcription_download_policy"] == "offline")
+
+        let automatic = try server(.automatic)
+        let started = await automatic.call("nokren_transcribe", arguments: ["path": "talk.m4a", "model": "base", "language": "uz", "wait_seconds": 0])!
+        #expect(!started.isError, "\(text(started))")
+        #expect(automatic.queue.jobs.count == 1)
+        if case .transcribe(let request) = automatic.queue.jobs.first?.spec { #expect(request.options.language == "uz") }
+
+        // English-only models take English; unknown languages are named as such.
+        let english = await automatic.call("nokren_transcribe", arguments: ["path": "talk.m4a", "model": "base.en", "language": "ru", "wait_seconds": 0])!
+        #expect(english.isError && text(english).contains("English-only"), "\(text(english))")
+        let unknown = await automatic.call("nokren_transcribe", arguments: ["path": "talk.m4a", "language": "klingon", "wait_seconds": 0])!
+        #expect(unknown.isError && text(unknown).contains("klingon"))
+        await offline.shutdown()
+        await automatic.shutdown()
+        tree.remove()
+    }
+
     @Test func modelDownloadsOverTheServerLimitAreRefusedBeforeAnyJob() async throws {
-        let large = "openai_whisper-large-v3"
-        guard !TranscriptionModel.isDownloaded(large) else { tree.remove(); return }
         try Data("x".utf8).write(to: URL(filePath: tree.root + "/talk.m4a"))
         let arguments: [String: JSONValue] = ["path": "talk.m4a", "model": "large-v3", "allow_model_download": true, "wait_seconds": 0]
         let refused = await call("nokren_transcribe", arguments)
@@ -426,7 +459,7 @@ struct NokrenToolsTests {
         // The user who starts the server raises the limit; the call is accepted (the gated runner downloads nothing).
         let raised = NokrenTools(policy: try AccessPolicy(roots: [tree.root], home: tree.home),
                                  documentCache: tree.base.appending(path: "cache", directoryHint: .isDirectory),
-                                 modelDownloadLimit: 4000 * 1_000_000, runner: gate.runner)
+                                 modelDownloadLimit: 4000 * 1_000_000, modelSettings: tree.models(), runner: gate.runner)
         let accepted = await raised.call("nokren_transcribe", arguments: arguments)!
         #expect(!text(accepted).contains("limit"), "\(text(accepted))")
         #expect(raised.queue.jobs.count == 1)
@@ -440,6 +473,7 @@ struct NokrenToolsTests {
         let transcript = String(repeating: "Привет, мир — это тест 🙂 transcript line.\n", count: 3_000)
         let writer = NokrenTools(policy: try AccessPolicy(roots: [tree.root], home: tree.home),
                                  documentCache: tree.base.appending(path: "cache", directoryHint: .isDirectory),
+                                 modelSettings: tree.models(),
                                  runner: { spec, _ in
                                      guard case .transcribe(let request) = spec else { throw CancellationError() }
                                      try FileManager.default.createDirectory(at: request.destinationDirectory, withIntermediateDirectories: true)
@@ -486,6 +520,7 @@ struct NokrenToolsTests {
     func transcriber(writing body: @escaping @Sendable () -> Data) throws -> NokrenTools {
         NokrenTools(policy: try AccessPolicy(roots: [tree.root], home: tree.home),
                     documentCache: tree.base.appending(path: "cache", directoryHint: .isDirectory),
+                    modelSettings: tree.models(),
                     runner: { spec, _ in
                         guard case .transcribe(let request) = spec else { throw CancellationError() }
                         try FileManager.default.createDirectory(at: request.destinationDirectory, withIntermediateDirectories: true)
@@ -552,6 +587,7 @@ struct NokrenToolsTests {
     @Test func failedJobLogsAreBounded() async throws {
         let noisy = NokrenTools(policy: try AccessPolicy(roots: [tree.root], home: tree.home),
                                 documentCache: tree.base.appending(path: "cache", directoryHint: .isDirectory),
+                                modelSettings: tree.models(),
                                 runner: { _, _ in
                                     throw TranscriptionError.engineFailed(String(repeating: "n", count: 10_000),
                                                                           log: Array(repeating: String(repeating: "l", count: 5_000), count: 100))

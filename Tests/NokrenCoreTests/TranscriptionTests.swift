@@ -71,7 +71,7 @@ final class TranscriptionTests: XCTestCase {
     func testTranscribesRussianSpeech() async throws {
         let speech = try say("Меня зовут Милена. Я живу в Москве и очень люблю яблоки.", voice: "Milena", name: "russian.aiff")
         var russian = options
-        russian.language = .russian
+        russian.language = "ru"
         russian.exports = [.txt]
         let outcome = try await transcriber.run(TranscriptionRequest(source: speech, destinationDirectory: scratch, options: russian)) { _ in }
         let text = try String(contentsOf: XCTUnwrap(outcome.outputs.first), encoding: .utf8).lowercased()
@@ -117,7 +117,7 @@ final class TranscriptionTests: XCTestCase {
         let phrase = "и вот мы снова обсуждаем как правильно настроить канал чтобы видео набирали просмотры а зрители возвращались каждый день потому что алгоритм любит регулярность и понятную тему без лишних отвлечений"
         let speech = try say(Array(repeating: phrase, count: 10).joined(separator: " "), voice: "Milena", rate: 210, name: "flow.aiff")
         var russian = options
-        russian.language = .russian
+        russian.language = "ru"
         russian.exports = [.json]
         let outcome = try await transcriber.run(TranscriptionRequest(source: speech, destinationDirectory: scratch, options: russian)) { _ in }
         struct Export: Codable { struct Segment: Codable { let start: Double; let end: Double }; let segments: [Segment] }
@@ -204,7 +204,7 @@ final class TranscriptionExporterTests: XCTestCase {
         let vtt = TranscriptionExporter.subtitles(segments, format: .vtt)
         XCTAssertTrue(vtt.hasPrefix("WEBVTT"), vtt)
         XCTAssertTrue(vtt.contains("00:02.500 --> 00:04.000"), vtt)
-        let json = TranscriptionExporter.json(segments, language: "en", model: "openai_whisper-base")
+        let json = TranscriptionExporter.json(SpeechTranscript(segments: segments, language: "en"), model: "openai_whisper-base")
         XCTAssertTrue(json.contains("\"start\" : 0") || json.contains("\"start\":0") || json.contains("\"start\" : 0.0"), json)
         let txt = TranscriptionExporter.text(segments)
         XCTAssertEqual(txt, "Hello world.\n\nSecond line.\n")

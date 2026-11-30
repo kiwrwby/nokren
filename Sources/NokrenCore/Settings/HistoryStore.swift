@@ -10,6 +10,9 @@ public struct HistoryEntry: Codable, Sendable, Identifiable, Equatable {
     public var finishedAt: Date
     public var outputs: [URL]
     public var outputBytes: Int64?
+    /// Transcription: the language of the speech and Whisper's confidence when it detected it.
+    public var language: String?
+    public var languageConfidence: Double?
     public var failure: String?
     public var spec: JobSpec
     /// Absent in history written before 2026-11.
@@ -48,6 +51,8 @@ public final class HistoryStore {
         case .succeeded(let outcome):
             entry.outputs = outcome.outputs
             entry.outputBytes = outcome.outputBytes
+            entry.language = outcome.language
+            entry.languageConfidence = outcome.languageConfidence
             entry.bookmarks = outcome.outputs.prefix(HistoryEntry.bookmarkLimit).map { ResultFile.bookmark(for: $0) ?? Data() }
         case .failed(let failure):
             entry.failure = failure.message

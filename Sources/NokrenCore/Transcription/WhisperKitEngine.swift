@@ -1,3 +1,4 @@
+import AVFoundation
 import Foundation
 import WhisperKit
 
@@ -11,17 +12,24 @@ public struct WhisperKitEngine: TranscriptionEngine {
     }
 
     public func transcribe(audioFile: URL, options: TranscriptionOptions,
-                           progress: @escaping @Sendable (JobProgress) -> Void) async throws -> (segments: [TranscriptionSegment], language: String?) {
+                           progress: @escaping @Sendable (JobProgress) -> Void) async throws -> SpeechTranscript {
         try checkAvailability()
-        // The name comes from saved settings or history; only catalog names may become a model path.
-        guard TranscriptionModel.catalog.contains(where: { $0.name == options.model }),
-              TranscriptionModel.isDownloaded(options.model) else {
+        // The name comes from saved settings, history or an agent; only an installed model's folder name may become a path.
+        guard TranscriptionModel.isValidName(options.model), TranscriptionModel.isDownloaded(options.model) else {
             throw TranscriptionError.modelMissing(options.model)
+        }
+        let multilingual = TranscriptionModel.isMultilingual(options.model)
+        let language = options.language == TranscriptionLanguages.automatic ? nil : options.language
+        if let language, !TranscriptionLanguages.supported(multilingual: multilingual).contains(language) {
+            throw TranscriptionError.languageUnsupported(language, model: options.model)
         }
         return try await WhisperKitStore.shared.transcribe(
             model: options.model,
+            folder: TranscriptionModel.folder(for: options.model),
             audioFile: audioFile,
-            language: options.language.whisperCode,
+            // An English-only model has no language tokens to detect with.
+            language: multilingual ? language : "en",
+            options: options,
             progress: progress
         )
     }
@@ -38,16 +46,16 @@ actor WhisperKitStore {
     private var waiters: [(id: UUID, continuation: CheckedContinuation<Void, any Error>)] = []
     private var idleUnloadTask: Task<Void, Never>?
 
-    func transcribe(model: String, audioFile: URL, language: String?,
-                    progress: @escaping @Sendable (JobProgress) -> Void) async throws -> (segments: [TranscriptionSegment], language: String?) {
+    func transcribe(model: String, folder: URL, audioFile: URL, language: String?, options: TranscriptionOptions,
+                    progress: @escaping @Sendable (JobProgress) -> Void) async throws -> SpeechTranscript {
         try await acquire(progress: progress)
         defer { release() }
         do {
             try Task.checkCancellation()
-            let engine = try await engine(named: model, progress: progress)
+            let engine = try await engine(named: model, folder: folder, progress: progress)
             // Loading has no cancellation points; a large model can take a while to load cold.
             try Task.checkCancellation()
-            return try await run(engine: engine, audioFile: audioFile, language: language, progress: progress)
+            return try await run(engine: engine, audioFile: audioFile, language: language, options: options, progress: progress)
         } catch let error as TranscriptionError {
             throw error
         } catch {
@@ -102,23 +110,29 @@ actor WhisperKitStore {
         await current.kit.unloadModels()
     }
 
-    private func engine(named model: String, progress: @escaping @Sendable (JobProgress) -> Void) async throws -> WhisperKit {
+    private func engine(named model: String, folder: URL, progress: @escaping @Sendable (JobProgress) -> Void) async throws -> WhisperKit {
+        // Keyed by path: the same name in a different store (Settings › Transcription › folder) is a different model.
+        let model = folder.path
         if let loaded, loaded.model == model { return loaded.kit }
         if let previous = loaded {
             loaded = nil
             await previous.kit.unloadModels()
         }
         progress(JobProgress(phase: "Loading Model"))
-        let folder = TranscriptionModel.folder(for: model)
         // download: false and a local tokenizer: loading never touches the network.
-        let config = WhisperKitConfig(model: model, modelFolder: folder.path, tokenizerFolder: folder, download: false)
+        let config = WhisperKitConfig(model: folder.lastPathComponent, modelFolder: folder.path, tokenizerFolder: folder, download: false)
         let engine = try await WhisperKit(config)
         loaded = (model, engine)
         return engine
     }
 
-    private func run(engine: WhisperKit, audioFile: URL, language: String?,
-                     progress: @escaping @Sendable (JobProgress) -> Void) async throws -> (segments: [TranscriptionSegment], language: String?) {
+    private func run(engine: WhisperKit, audioFile: URL, language: String?, options transcription: TranscriptionOptions,
+                     progress: @escaping @Sendable (JobProgress) -> Void) async throws -> SpeechTranscript {
+        // The detection decoding uses per chunk has no probability; this pass over the first 30 s has one.
+        var confidence: Double?
+        if language == nil, let detected = try? await engine.detectLanguage(audioPath: audioFile.path), let logProbability = detected.langProbs[detected.language] {
+            confidence = Double(exp(logProbability))
+        }
         // WhisperKit's Progress counts real work; the max segment end time doesn't (parallel workers decode all
         // over the file). Capped below 1, never moves backwards.
         let overall = engine.progress
@@ -129,10 +143,12 @@ actor WhisperKitStore {
         }
         defer { engine.segmentDiscoveryCallback = nil }
         let flag = CancelFlag()
+        let duration = Self.duration(of: audioFile)
         // Sequential long-form decoding silently dropped whole windows of speech (77 s in one 22-min
         // episode); VAD chunking keeps them. 4 workers instead of the macOS default 16: ~20% slower,
         // ~130 MB less peak memory with `small`.
         var options = DecodingOptions(
+            task: transcription.translatesToEnglish ? .translate : .transcribe,
             language: language,
             temperature: 0,
             detectLanguage: language == nil,
@@ -145,16 +161,26 @@ actor WhisperKitStore {
         // whole ~30 s chunk comes back empty (51 s of speech lost in one 14-min lecture). The no-speech,
         // log-prob and compression-ratio checks still apply.
         options.firstTokenLogProbThreshold = nil
+        let vocabulary = transcription.vocabulary.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !vocabulary.isEmpty, let tokenizer = engine.tokenizer {
+            // Whisper's prompt is the text "before" the window; a leading space matches how words follow each other.
+            options.promptTokens = tokenizer.encode(text: " " + vocabulary).filter { $0 < tokenizer.specialTokens.specialTokenBegin }
+            options.usePrefillPrompt = true
+        }
+        // A clip under 2 s ("Hello.", 0.7 s) came back as no speech; padded with silence it reads correctly.
+        let padded = duration < 2 ? try AudioProcessor.loadAudioAsFloatArray(fromPath: audioFile.path) + [Float](repeating: 0, count: 32_000) : nil
         let results = try await withTaskCancellationHandler {
-            let outcome = try await engine.transcribe(
-                audioPath: audioFile.path,
-                decodeOptions: options
-            ) { _ in
+            let keepGoing: TranscriptionCallback = { _ in
                 // Returning false stops decoding: that's how cancellation reaches WhisperKit's loop.
                 if Task.isCancelled || flag.isCancelled {
                     return false
                 }
                 return true
+            }
+            let outcome = if let padded {
+                try await engine.transcribe(audioArray: padded, decodeOptions: options, callback: keepGoing)
+            } else {
+                try await engine.transcribe(audioPath: audioFile.path, decodeOptions: options, callback: keepGoing)
             }
             try Task.checkCancellation()
             return outcome
@@ -162,12 +188,21 @@ actor WhisperKitStore {
             flag.cancel()
         }
 
-        let segments = results.flatMap(\.segments)
+        let segments = results.flatMap { result in
+            result.segments.map { TranscriptionSegment(start: Double($0.start), end: Double($0.end), text: Self.visibleText($0.text), language: result.language) }
+        }
             .sorted { $0.start < $1.start }
-            .map { TranscriptionSegment(start: Double($0.start), end: Double($0.end), text: Self.visibleText($0.text)) }
             .filter { !$0.text.isEmpty }
         guard !segments.isEmpty else { throw TranscriptionError.noSpeech(audioFile.lastPathComponent) }
-        return (segments, results.first?.language)
+        var speech: [String: Double] = [:]
+        for segment in segments { if let code = segment.language { speech[code, default: 0] += segment.end - segment.start } }
+        let main = language ?? speech.max { $0.value < $1.value }?.key
+        return SpeechTranscript(segments: segments, language: main, languageConfidence: language == nil ? confidence : nil)
+    }
+
+    static func duration(of file: URL) -> Double {
+        guard let audio = try? AVAudioFile(forReading: file) else { return .infinity }
+        return Double(audio.length) / audio.fileFormat.sampleRate
     }
 
     /// Control tokens leak into segment text in some WhisperKit paths. Russian Whisper emits subtitle credits

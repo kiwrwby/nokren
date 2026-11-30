@@ -7,6 +7,7 @@ public struct NokrenSettings: Codable, Sendable, Equatable {
     public var image = ImageConversionOptions()
     public var media = MediaConversionOptions()
     public var transcription = TranscriptionOptions()
+    public var transcriptionModels = TranscriptionModelSettings()
     public var document = DocumentOptions()
     public var documentCache = DocumentCacheSettings()
     public var imageOutputFolder: URL?
@@ -33,6 +34,7 @@ public struct NokrenSettings: Codable, Sendable, Equatable {
         image = try container.decodeIfPresent(ImageConversionOptions.self, forKey: .image) ?? fallback.image
         media = try container.decodeIfPresent(MediaConversionOptions.self, forKey: .media) ?? fallback.media
         transcription = try container.decodeIfPresent(TranscriptionOptions.self, forKey: .transcription) ?? fallback.transcription
+        transcriptionModels = try container.decodeIfPresent(TranscriptionModelSettings.self, forKey: .transcriptionModels) ?? fallback.transcriptionModels
         imageOutputFolder = try container.decodeIfPresent(URL.self, forKey: .imageOutputFolder)
         mediaOutputFolder = try container.decodeIfPresent(URL.self, forKey: .mediaOutputFolder)
         transcriptionOutputFolder = try container.decodeIfPresent(URL.self, forKey: .transcriptionOutputFolder)
@@ -84,7 +86,7 @@ public final class SettingsStore {
 
     @ObservationIgnored private let defaults: UserDefaults
     // Bump the key when a change can't decode old data; until then, add fields with defaults via a custom decoder.
-    static let key = "settings.v1"
+    nonisolated static let key = "settings.v1"
 
     public init(defaults: UserDefaults = .standard) {
         self.defaults = defaults

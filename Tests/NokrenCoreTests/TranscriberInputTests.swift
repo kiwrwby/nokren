@@ -8,10 +8,10 @@ struct TranscriberInputTests {
     private final class Recording: TranscriptionEngine {
         let received = Mutex<[URL]>([])
         func transcribe(audioFile: URL, options: TranscriptionOptions,
-                        progress: @escaping @Sendable (JobProgress) -> Void) async throws -> (segments: [TranscriptionSegment], language: String?) {
+                        progress: @escaping @Sendable (JobProgress) -> Void) async throws -> SpeechTranscript {
             received.withLock { $0.append(audioFile) }
             #expect(FileManager.default.fileExists(atPath: audioFile.path))
-            return ([TranscriptionSegment(start: 0, end: 1, text: "hello")], "en")
+            return SpeechTranscript(segments: [TranscriptionSegment(start: 0, end: 1, text: "hello")], language: "en")
         }
     }
 

@@ -46,9 +46,14 @@ public final class NokrenTools: MCPToolHandler {
 
     let converter: DocumentConverter
 
+    /// The user's model policy and folder, read per call (the app can change them while the server runs).
+    let modelSettings: @Sendable () -> TranscriptionModelSettings
+
     public init(policy: AccessPolicy, documentCache: URL = DocumentCache.defaultDirectory,
-                modelDownloadLimit: Int64 = NokrenTools.defaultModelDownloadLimit, runner: JobRunner? = nil) {
+                modelDownloadLimit: Int64 = NokrenTools.defaultModelDownloadLimit,
+                modelSettings: @escaping @Sendable () -> TranscriptionModelSettings = { .current }, runner: JobRunner? = nil) {
         self.policy = policy
+        self.modelSettings = modelSettings
         self.modelDownloadLimit = modelDownloadLimit
         self.converter = DocumentConverter(cacheDirectory: documentCache)
         let approved = ModelApprovals()
@@ -56,12 +61,14 @@ public final class NokrenTools: MCPToolHandler {
         let engine = JobEngine()
         self.queue = JobQueue(runner: runner ?? { spec, progress in
             // A missing model is fetched only after the call that started this job asked for it.
-            if case .transcribe(let request) = spec, !TranscriptionModel.isDownloaded(request.options.model) {
+            let models = modelSettings()
+            let store = models.folder ?? TranscriptionModel.defaultDirectory
+            if case .transcribe(let request) = spec, !TranscriptionModel.isDownloaded(request.options.model, store: store) {
                 guard approved.contains(request.options.model) else {
                     throw TranscriptionError.modelMissing(request.options.model)
                 }
                 progress(JobProgress(phase: "Downloading model"))
-                _ = try await TranscriptionModel.download(request.options.model, maxBytes: modelDownloadLimit) { fraction in
+                _ = try await TranscriptionModel.download(request.options.model, maxBytes: modelDownloadLimit, store: store, policy: models.policy) { fraction in
                     progress(JobProgress(fraction: fraction, phase: "Downloading model"))
                 }
             }
@@ -115,9 +122,17 @@ public final class NokrenTools: MCPToolHandler {
 
     private func capabilities() -> MCPToolResult {
         let tools = Toolchain.discover()
-        let models: [JSONValue] = TranscriptionModel.catalog.map { item in
+        let settings = modelSettings()
+        let store = settings.folder ?? TranscriptionModel.defaultDirectory
+        let installed = TranscriptionModel.installed(store: store)
+        var models: [JSONValue] = TranscriptionModel.catalog.map { item in
             ["name": .string(TranscriptionModel.shortNames.first { $0.value == item.name }?.key ?? item.name),
-             "downloaded": .bool(TranscriptionModel.isDownloaded(item.name)), "megabytes": .int(Int64(item.megabytes))]
+             "downloaded": .bool(installed.contains { $0.name == item.name }), "megabytes": .int(Int64(item.megabytes)),
+             "multilingual": .bool(item.multilingual)]
+        }
+        models += installed.filter { $0.catalogItem == nil }.map { model in
+            ["name": .string(model.name), "downloaded": .bool(true), "megabytes": .int(model.bytes / 1_000_000),
+             "multilingual": .bool(model.multilingual), "custom": .bool(true)]
         }
         return .structured([
             "server": MCPServer.serverInfo,
@@ -128,6 +143,8 @@ public final class NokrenTools: MCPToolHandler {
             ],
             "image_output_formats": .array(ImageFormat.allCases.filter(\.isAvailable).map { .string($0.rawValue) }),
             "transcription_models": .array(models),
+            "transcription_languages": .array(TranscriptionLanguages.codes.map(JSONValue.string)),
+            "transcription_download_policy": .string(settings.policy.rawValue),
             "transcription_available": .bool(SandboxProbe.canCreateIOSurface),
             "model_download_limit_mb": .int(modelDownloadLimit / 1_000_000),
             "limits": [
@@ -241,21 +258,47 @@ public final class NokrenTools: MCPToolHandler {
     private func transcribe(_ args: Arguments) async throws -> MCPToolResult {
         guard SandboxProbe.canCreateIOSurface else { throw ToolError(TranscriptionError.computeUnavailable.localizedDescription) }
         let source = try mediaSource(args)
+        let models = modelSettings()
+        let store = models.folder ?? TranscriptionModel.defaultDirectory
         var options = TranscriptionOptions()
-        if let model = try args.string("model") { options.model = TranscriptionModel.shortNames[model]! }
         if let language = try args.string("language") {
-            options.language = ["auto": .auto, "en": .english, "ru": .russian][language]!
+            guard let code = TranscriptionLanguages.code(for: language) else {
+                throw ToolError("“\(language)” isn't a language Whisper knows; use a code from transcription_languages in nokren_capabilities, or auto.")
+            }
+            options.language = code
         }
+        if let model = try args.string("model") { options.model = TranscriptionModel.shortNames[model] ?? model }
+        if options.model == TranscriptionModel.automatic {
+            options.model = TranscriptionModel.automaticChoice(language: options.language, store: store) ?? TranscriptionModel.defaultName
+        }
+        let item = TranscriptionModel.catalog.first { $0.name == options.model }
+        let installed = TranscriptionModel.isValidName(options.model) && TranscriptionModel.isDownloaded(options.model, store: store)
+        guard item != nil || installed else {
+            throw ToolError("“\(options.model)” isn't a catalog model or an installed one; see transcription_models in nokren_capabilities.")
+        }
+        if options.language != TranscriptionLanguages.automatic, options.language != "en", !TranscriptionModel.isMultilingual(options.model, store: store) {
+            throw ToolError(TranscriptionError.languageUnsupported(options.language, model: options.model).localizedDescription)
+        }
+        options.translatesToEnglish = try args.bool("translate_to_english") ?? false
+        options.vocabulary = try args.string("vocabulary") ?? ""
         if let formats = try args.strings("formats") {
             let parsed = formats.compactMap(TranscriptionExport.init(rawValue:))
             guard !parsed.isEmpty, parsed.count == formats.count else { throw ToolError("formats takes txt, srt, vtt and json.") }
             options.exports = Set(parsed)
         }
-        if !TranscriptionModel.isDownloaded(options.model) {
-            let item = TranscriptionModel.catalog.first { $0.name == options.model }!
-            guard try args.bool("allow_model_download") == true else {
-                throw ToolError("The \(item.displayName) model isn't on this Mac. Downloading it fetches about \(item.megabytes) MB from huggingface.co: "
-                    + "ask the user, then call again with allow_model_download: true, or pick a downloaded model (see nokren_capabilities).")
+        if !installed, let item {
+            // The user's policy decides; the agent's flag only stands for "the user agreed" under "ask".
+            switch models.policy {
+            case .offline:
+                throw ToolError("The \(item.displayName) model isn't on this Mac and model downloads are off in Nokren's settings (Offline Only). "
+                    + "Pick a downloaded model (see nokren_capabilities); only the user can change the policy in the app.")
+            case .ask:
+                guard try args.bool("allow_model_download") == true else {
+                    throw ToolError("The \(item.displayName) model isn't on this Mac. Downloading it fetches about \(item.megabytes) MB from huggingface.co: "
+                        + "ask the user, then call again with allow_model_download: true, or pick a downloaded model (see nokren_capabilities).")
+                }
+            case .automatic:
+                break
             }
             // The catalog size is approximate; the download checks the Hub's exact total against the same limit.
             guard Int64(item.megabytes) * 1_000_000 <= modelDownloadLimit else {
@@ -544,6 +587,8 @@ public final class NokrenTools: MCPToolHandler {
             fields["outputs"] = .array(outcome.outputs.map { .string($0.path) })
             if !outcome.notes.isEmpty { fields["notes"] = .array(outcome.notes.map(JSONValue.string)) }
             if let bytes = outcome.outputBytes { fields["output_bytes"] = .int(bytes) }
+            if let language = outcome.language { fields["language"] = .string(language) }
+            if let confidence = outcome.languageConfidence { fields["language_confidence"] = .double((confidence * 1000).rounded() / 1000) }
             // Only the head is read: status is polled, and a long transcript shouldn't be loaded each time.
             if preview, case .transcribe = job.spec, let file = outcome.outputs.first(where: { $0.pathExtension == "txt" }),
                let handle = try? Self.openOutput(file) {
