@@ -12,6 +12,9 @@ final class AppModel {
     var intake: Intake?
     private(set) var toolchain = Toolchain.discover()
     private(set) var toolInstall: ToolInstallState = .idle
+    private(set) var ffmpegInstall: ToolInstallState = .idle
+    /// The step Homebrew is on ("Pouring ffmpeg…"), while `ffmpegInstall` is `.installing`.
+    private(set) var ffmpegInstallStep: String?
     private(set) var ytdlpVersion: String?
     @ObservationIgnored var openMainWindow: (() -> Void)?
     /// The user isn't looking at the table for these jobs, so they report through a notification.
@@ -646,6 +649,27 @@ final class AppModel {
                 toolInstall = .failed(error.localizedDescription)
             }
             await loadToolVersion()
+        }
+    }
+
+    /// `brew install ffmpeg` in the background; the toolchain is looked up again when it ends, so no relaunch is needed.
+    func installFFmpeg() {
+        guard ffmpegInstall != .installing else { return }
+        ffmpegInstall = .installing
+        ffmpegInstallStep = nil
+        Task {
+            do {
+                try await Toolchain.installWithHomebrew("ffmpeg") { step in
+                    Task { @MainActor [weak self] in
+                        if self?.ffmpegInstall == .installing { self?.ffmpegInstallStep = step }
+                    }
+                }
+                ffmpegInstall = .idle
+            } catch {
+                ffmpegInstall = .failed(error.localizedDescription)
+            }
+            ffmpegInstallStep = nil
+            refreshToolchain()
         }
     }
 

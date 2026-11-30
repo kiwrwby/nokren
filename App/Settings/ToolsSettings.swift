@@ -27,6 +27,7 @@ struct ToolsSettings: View {
             }
             Section {
                 ToolRow(name: "ffmpeg", path: tools.ffmpeg, detail: nil)
+                if tools.ffmpeg == nil { FFmpegInstallButton() }
                 ToolRow(name: "JavaScript runtime", path: tools.jsRuntime?.url, detail: tools.jsRuntime?.name)
             } footer: {
                 Text("ffmpeg converts audio and video and merges downloaded streams; Nokren doesn't bundle it (brew install ffmpeg). Deno or Node unlocks every YouTube format.")

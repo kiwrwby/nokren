@@ -34,6 +34,29 @@ public struct Toolchain: Sendable, Equatable {
         return Toolchain(ytdlp: find("yt-dlp"), ffmpeg: find("ffmpeg"), ffprobe: find("ffprobe"), jsRuntime: js)
     }
 
+    /// Homebrew's own `brew`, at its standard prefix for each architecture.
+    public static var homebrew: URL? {
+        ["/opt/homebrew/bin/brew", "/usr/local/bin/brew"].map { URL(filePath: $0) }.first { FileManager.default.isExecutableFile(atPath: $0.path) }
+    }
+
+    /// `brew install <formula>` without prompts; ffmpeg isn't bundled (see docs/dependencies.md), so this is the
+    /// one-click route when the user already has Homebrew.
+    public static func installWithHomebrew(_ formula: String, brew: URL? = homebrew,
+                                           progress: @escaping @Sendable (String) -> Void = { _ in }) async throws {
+        guard let brew else { throw ToolInstallError.homebrewMissing }
+        var environment = ProcessInfo.processInfo.environment
+        environment["NONINTERACTIVE"] = "1"
+        environment["HOMEBREW_NO_ENV_HINTS"] = "1"
+        // Updating every tap first takes longer than the install; the bottle comes from the user's current index.
+        environment["HOMEBREW_NO_AUTO_UPDATE"] = "1"
+        environment["PATH"] = brew.deletingLastPathComponent().path + ":/usr/bin:/bin:/usr/sbin:/sbin"
+        let result = try await ProcessRunner.run(brew, arguments: ["install", formula], environment: environment,
+                                                 onStdout: { line in if line.hasPrefix("==>") { progress(String(line.dropFirst(4))) } })
+        guard result.exitCode == 0 else {
+            throw ToolInstallError.homebrewFailed(result.stderrTail.last(where: { !$0.isEmpty }) ?? "exit code \(result.exitCode)")
+        }
+    }
+
     /// PATH for child processes: GUI apps start with a minimal PATH that lacks Homebrew.
     var childEnvironment: [String: String] {
         var environment = ProcessInfo.processInfo.environment
@@ -44,11 +67,13 @@ public struct Toolchain: Sendable, Equatable {
     }
 }
 
-public enum ToolInstallError: Error, LocalizedError {
+public enum ToolInstallError: Error, LocalizedError, Equatable {
     case badResponse(Int)
     case checksumMissing
     case checksumMismatch
     case verificationFailed(String)
+    case homebrewMissing
+    case homebrewFailed(String)
 
     public var errorDescription: String? {
         switch self {
@@ -56,6 +81,8 @@ public enum ToolInstallError: Error, LocalizedError {
         case .checksumMissing: "The release does not list a checksum for yt-dlp_macos."
         case .checksumMismatch: "The downloaded yt-dlp does not match the published checksum. Nothing was installed."
         case .verificationFailed(let output): "The downloaded yt-dlp does not run: \(output)"
+        case .homebrewMissing: "Homebrew isn't installed. Install it from brew.sh, or install ffmpeg another way."
+        case .homebrewFailed(let line): "Homebrew couldn't install it: \(line)"
         }
     }
 }

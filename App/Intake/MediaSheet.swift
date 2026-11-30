@@ -122,11 +122,14 @@ struct MediaSheet: View {
                     Section {
                         Label {
                             Text("ffmpeg Isn't Installed")
-                            Text("Nokren doesn't bundle ffmpeg. Install it with Homebrew (brew install ffmpeg) to convert audio and video. Transcription works without it for the files macOS can read.")
+                            Text(Toolchain.homebrew == nil
+                                 ? "Nokren doesn't bundle ffmpeg. Install Homebrew from brew.sh, then ffmpeg (brew install ffmpeg), to convert audio and video. Transcription works without it for the files macOS can read."
+                                 : "Nokren doesn't bundle ffmpeg. Homebrew can install it in the background; Nokren picks it up as soon as it's done. Transcription works without it for the files macOS can read.")
                         } icon: {
                             Image(systemName: "exclamationmark.triangle")
                                 .foregroundStyle(Theme.failure)
                         }
+                        FFmpegInstallButton()
                     }
                 }
                 if Mode(rawValue: mode) != .transcribe {
