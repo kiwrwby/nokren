@@ -11,7 +11,7 @@ struct NokrenApp: App {
         Window("Nokren", id: "main") {
             MainView()
                 .environment(model)
-                .frame(minWidth: 600, minHeight: 440)
+                .frame(minWidth: 640, minHeight: 440)
                 .onChange(of: model.activeJobCount) { _, count in
                     NSApp.dockTile.badgeLabel = count > 0 ? "\(count)" : nil
                 }

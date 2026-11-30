@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 struct TransferTable: View {
@@ -85,6 +86,7 @@ struct TransferTable: View {
             }
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { availableWidth = $0 }
+        .background(ColumnRefit(tier: tier))
         .monospacedDigit()
         .contextMenu(forSelectionType: Transfer.ID.self) { ids in
             TransferMenu(ids: ids)
@@ -118,5 +120,38 @@ struct TransferTable: View {
         return search.isEmpty
             || transfer.title.localizedCaseInsensitiveContains(search)
             || transfer.source.localizedCaseInsensitiveContains(search)
+    }
+}
+
+/// NSTableView fits its columns to a new width when the frame changes. A tier's columns arrive a pass later, after
+/// the frame already changed (Zoom, a one-step resize), so they stayed clipped until the next resize; this fits
+/// them once they're there.
+private struct ColumnRefit: NSViewRepresentable {
+    let tier: TransferTable.ColumnTier
+
+    func makeNSView(context: Context) -> NSView { NSView() }
+
+    func updateNSView(_ view: NSView, context: Context) {
+        guard context.coordinator.tier != tier else { return }
+        context.coordinator.tier = tier
+        DispatchQueue.main.async {
+            var ancestor = view.superview
+            while let current = ancestor, Self.table(in: current) == nil { ancestor = current.superview }
+            ancestor.flatMap(Self.table)?.sizeToFit()
+        }
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    final class Coordinator {
+        var tier: TransferTable.ColumnTier?
+    }
+
+    private static func table(in view: NSView) -> NSTableView? {
+        if let table = view as? NSTableView { return table }
+        for child in view.subviews {
+            if let table = table(in: child) { return table }
+        }
+        return nil
     }
 }
