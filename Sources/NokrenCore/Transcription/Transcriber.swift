@@ -66,7 +66,11 @@ public struct Transcriber: Sendable {
 
     /// Audio in containers AVAudioFile can't open (audio-only WebM, Matroska) is extracted like video.
     private func extractAudioIfVideo(_ source: URL, progress: @escaping @Sendable (JobProgress) -> Void) async throws -> Prepared {
-        guard let ffmpeg = toolchain.ffmpeg else { throw MediaConversionError.ffmpegMissing }
+        guard let ffmpeg = toolchain.ffmpeg else {
+            // A Mac without Homebrew: AVAudioFile reads the common audio files and the audio of MP4 and MOV movies.
+            guard (try? AVAudioFile(forReading: source)) != nil else { throw MediaConversionError.ffmpegMissing }
+            return Prepared(audioFile: source, notes: [])
+        }
         let ffprobe = toolchain.ffprobe ?? MediaConverter.ffprobeNextTo(ffmpeg)
         // Anything ffprobe can't read, or that has no audio, never reaches the model.
         guard let probe = try? await MediaConverter.probe(source, ffprobe: ffprobe) else {

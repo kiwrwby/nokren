@@ -118,6 +118,17 @@ struct MediaSheet: View {
                         Text("Transcription runs on-device with WhisperKit. Model downloads are explicit and live in Application Support.")
                     }
                 }
+                if model.toolchain.ffmpeg == nil, Mode(rawValue: mode) != .transcribe {
+                    Section {
+                        Label {
+                            Text("ffmpeg Isn't Installed")
+                            Text("Nokren doesn't bundle ffmpeg. Install it with Homebrew (brew install ffmpeg) to convert audio and video. Transcription works without it for the files macOS can read.")
+                        } icon: {
+                            Image(systemName: "exclamationmark.triangle")
+                                .foregroundStyle(Theme.failure)
+                        }
+                    }
+                }
                 if Mode(rawValue: mode) != .transcribe {
                     Section {
                         LabeledContent("Save To") {
@@ -152,11 +163,10 @@ struct MediaSheet: View {
     }
 
     private var primaryEnabled: Bool {
-        guard model.toolchain.ffmpeg != nil else { return false }
         if Mode(rawValue: mode) == .transcribe {
             return TranscriptionModel.isDownloaded(model.settings.settings.transcription.model)
         }
-        return true
+        return model.toolchain.ffmpeg != nil
     }
 
     private func exportBinding(_ format: TranscriptionExport) -> Binding<Bool> {
