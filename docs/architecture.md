@@ -20,6 +20,7 @@
 `JobQueue` is the single owner of job state (`@MainActor @Observable`). Rules:
 
 - Two lanes, `network` and `local`, with separate concurrency limits (3 network jobs; half the cores, at least 2, for local ones), so a slow download never blocks a conversion.
+- A `JobResource` is held by one job at a time: `videoEncode` (video conversions) and `transcription`. A job waiting for its resource stays queued and lets later jobs of other kinds start. Before, waiting jobs held lane slots: three VideoToolbox encodes ran side by side for no speed-up (40 s together, as one after another) and transcriptions queued inside `WhisperKitStore`, so in a batch of 3 videos, 5 transcriptions, 6 images and 2 scanned PDFs the images finished at 17–25 s and the PDFs at 18–51 s. Now the images finish at 1.3 s, the PDFs at 4 s and the first video at 13.5 s; the batch still takes 40 s, the encoder's time.
 - Each start increments `Job.attempt`. Progress and results carry the attempt; anything from an older attempt (cancelled, then retried) is dropped.
 - Progress flows through an `AsyncStream` with a newest-only buffer, so the UI sees ordered, coalesced updates.
 - Cancel marks the job cancelled immediately and frees its slot; the task moves to `draining` until its processes have exited. `shutdown()` (called from `applicationShouldTerminate` after a confirmation) cancels everything and awaits the drained tasks, so no yt-dlp outlives the app.
