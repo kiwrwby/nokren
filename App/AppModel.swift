@@ -226,14 +226,49 @@ final class AppModel {
     private(set) var modelDownloads: [String: ModelDownload] = [:]
     private(set) var modelDownloadFailures: [String: String] = [:]
 
+    /// Bumped after anything changes the model store, so views that list installed models look again.
+    private(set) var modelStoreRevision = 0
+    private(set) var modelImportFailure: String?
+    private(set) var isImportingModel = false
+
+    func deleteTranscriptionModel(_ name: String) {
+        do {
+            try TranscriptionModel.delete(name)
+        } catch {
+            modelDownloadFailures[name] = error.localizedDescription
+        }
+        modelStoreRevision += 1
+    }
+
+    func importTranscriptionModel(from folder: URL) {
+        guard !isImportingModel else { return }
+        isImportingModel = true
+        modelImportFailure = nil
+        Task {
+            do {
+                try await TranscriptionModel.importModel(from: folder)
+            } catch {
+                modelImportFailure = error.localizedDescription
+            }
+            isImportingModel = false
+            modelStoreRevision += 1
+        }
+    }
+
     func downloadTranscriptionModel(_ name: String) {
+        guard let source = try? TranscriptionModel.Source.catalog(name) else { return }
+        downloadTranscriptionModel(source)
+    }
+
+    func downloadTranscriptionModel(_ source: TranscriptionModel.Source) {
+        let name = source.name
         guard modelDownloads[name] == nil else { return }
         modelDownloadFailures[name] = nil
         let download = ModelDownload()
         modelDownloads[name] = download
         modelDownloads[name]?.task = Task {
             do {
-                _ = try await TranscriptionModel.download(name) { fraction in
+                _ = try await TranscriptionModel.download(source) { fraction in
                     Task { @MainActor [weak self] in
                         // A cancelled download's late callbacks must not move a newer download's bar.
                         guard self?.modelDownloads[name]?.id == download.id else { return }
@@ -247,6 +282,7 @@ final class AppModel {
                 Notifier.notify(title: "Model download failed", body: error.localizedDescription)
             }
             if modelDownloads[name]?.id == download.id { modelDownloads[name] = nil }
+            modelStoreRevision += 1
         }
     }
 

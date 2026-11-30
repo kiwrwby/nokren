@@ -9,6 +9,9 @@ struct SettingsView: View {
             GeneralSettings()
                 .tabItem { Label("General", systemImage: "gearshape") }
                 .tag("general")
+            TranscriptionSettings()
+                .tabItem { Label("Transcription", systemImage: "captions.bubble") }
+                .tag("transcription")
             ToolsSettings()
                 .tabItem { Label("Tools", systemImage: "wrench.and.screwdriver") }
                 .tag("tools")

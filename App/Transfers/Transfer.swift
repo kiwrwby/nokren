@@ -113,7 +113,8 @@ extension Transfer {
         let failed = entry.failure != nil
         self.init(
             id: entry.id, spec: entry.spec, title: entry.title, status: failed ? .failed : .done, progress: nil,
-            outcome: failed ? nil : JobOutcome(outputs: entry.outputs, outputBytes: entry.outputBytes),
+            outcome: failed ? nil : JobOutcome(outputs: entry.outputs, outputBytes: entry.outputBytes,
+                                               language: entry.language, languageConfidence: entry.languageConfidence),
             failure: entry.failure.map { JobFailure(message: $0, log: []) },
             date: entry.finishedAt, isLive: false, origin: entry.origin, files: files
         )

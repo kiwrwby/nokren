@@ -40,8 +40,10 @@ struct OptionsSummary: View {
             }
         case .transcribe(let request):
             let options = request.options
-            LabeledContent("Model", value: options.model)
-            LabeledContent("Language", value: options.language == .auto ? "Detected" : options.language.rawValue.capitalized)
+            LabeledContent("Model", value: TranscriptionModel.catalog.first { $0.name == options.model }?.displayName ?? options.model)
+            LabeledContent("Language", value: options.language == TranscriptionLanguages.automatic
+                           ? String(localized: "Detected") : TranscriptionLanguages.name(of: options.language))
+            if options.translatesToEnglish { LabeledContent("Output", value: String(localized: "English Translation")) }
             LabeledContent("Formats", value: options.exports.sorted { $0.rawValue < $1.rawValue }.map { $0.rawValue.uppercased() }.joined(separator: ", "))
         case .convertDocument(let request):
             LabeledContent("Preset", value: request.options.preset.displayName)

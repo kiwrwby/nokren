@@ -83,20 +83,15 @@ struct MediaSheet: View {
                     }
                 case .transcribe:
                     Section("Transcription") {
-                        Picker("Model", selection: $store.settings.transcription.model) {
-                            ForEach(TranscriptionModel.catalog) { item in
-                                Text("\(item.displayName) — ~\(item.megabytes) MB").tag(item.name)
-                            }
-                        }
+                        TranscriptionModelPicker(name: $store.settings.transcription.model)
                         if let item = TranscriptionModel.catalog.first(where: { $0.name == store.settings.transcription.model }) {
                             LabeledContent("Notes", value: item.note)
                         }
-                        ModelDownloadRow(name: store.settings.transcription.model)
-                        Picker("Language", selection: $store.settings.transcription.language) {
-                            Text("Detect").tag(TranscriptionOptions.Language.auto)
-                            Text("English").tag(TranscriptionOptions.Language.english)
-                            Text("Russian").tag(TranscriptionOptions.Language.russian)
+                        if store.settings.transcription.model != TranscriptionModel.automatic {
+                            ModelDownloadRow(name: store.settings.transcription.model)
                         }
+                        LanguagePicker(code: $store.settings.transcription.language, multilingual: multilingual)
+                        TranscriptionAdvancedOptions(options: $store.settings.transcription, multilingual: multilingual)
                     }
                     Section {
                         LabeledContent("Formats") {
@@ -115,7 +110,7 @@ struct MediaSheet: View {
                     } header: {
                         Text("Output")
                     } footer: {
-                        Text("Transcription runs on-device with WhisperKit. Model downloads are explicit and live in Application Support.")
+                        Text("Transcription runs on this Mac with WhisperKit. Models are managed in Settings › Transcription.")
                     }
                 }
                 if model.toolchain.ffmpeg == nil, Mode(rawValue: mode) != .transcribe {
@@ -147,7 +142,8 @@ struct MediaSheet: View {
                 }
             }
             .formStyle(.grouped)
-            .scrollDisabled(true)
+            // The sheet can't be taller than the window; the transcription options with Advanced open need more.
+            .scrollBounceBehavior(.basedOnSize)
 
             SheetFooter(primaryTitle: primaryTitle,
                         isPrimaryEnabled: primaryEnabled,
@@ -167,9 +163,19 @@ struct MediaSheet: View {
 
     private var primaryEnabled: Bool {
         if Mode(rawValue: mode) == .transcribe {
-            return TranscriptionModel.isDownloaded(model.settings.settings.transcription.model)
+            let options = model.settings.settings.transcription
+            let canDownload = model.settings.settings.transcriptionModels.policy == .automatic
+            if options.model == TranscriptionModel.automatic {
+                return canDownload || TranscriptionModel.automaticChoice(language: options.language) != nil
+            }
+            return canDownload || TranscriptionModel.isDownloaded(options.model)
         }
         return model.toolchain.ffmpeg != nil
+    }
+
+    private var multilingual: Bool {
+        let name = model.settings.settings.transcription.model
+        return name == TranscriptionModel.automatic || TranscriptionModel.isMultilingual(name)
     }
 
     private func exportBinding(_ format: TranscriptionExport) -> Binding<Bool> {
@@ -229,6 +235,7 @@ struct ModelDownloadRow: View {
     var title = "Model Files"
 
     var body: some View {
+        let _ = model.modelStoreRevision
         LabeledContent {
             if TranscriptionModel.isDownloaded(name) {
                 Label("On this Mac", systemImage: "checkmark.circle.fill")
@@ -244,6 +251,10 @@ struct ModelDownloadRow: View {
                         .foregroundStyle(.secondary)
                     Button("Cancel") { model.cancelModelDownload(name) }
                 }
+            } else if model.settings.settings.transcriptionModels.policy == .offline {
+                Text("Downloads Are Off")
+                    .foregroundStyle(.secondary)
+                    .help("Settings › Transcription › Model Downloads is set to Offline Only.")
             } else {
                 Button("Download \(sizeLabel)") {
                     model.downloadTranscriptionModel(name)
@@ -256,12 +267,12 @@ struct ModelDownloadRow: View {
                     .foregroundStyle(.red)
             }
         }
-        .help("WhisperKit Core ML models are fetched from HuggingFace on request and stored in Application Support.")
+        .help("WhisperKit Core ML models are fetched from Hugging Face on request; Settings › Transcription manages them.")
     }
 
     private var sizeLabel: String {
         TranscriptionModel.catalog.first { $0.name == name }
-            .map { "· ~\($0.megabytes) MB" } ?? ""
+            .map { "· ~" + Formatting.bytes(Int64($0.megabytes) * 1_000_000) } ?? ""
     }
 }
 

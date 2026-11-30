@@ -41,6 +41,15 @@ struct TransferDetail: View {
                     if let change = transfer.change {
                         LabeledContent("Saved") { SavingsText(change: change) }
                     }
+                    if let language = outcome.language {
+                        LabeledContent("Language") {
+                            if let confidence = outcome.languageConfidence {
+                                Text("\(TranscriptionLanguages.name(of: language)), detected \(confidence.formatted(.percent.precision(.fractionLength(0))))")
+                            } else {
+                                Text(TranscriptionLanguages.name(of: language))
+                            }
+                        }
+                    }
                     ForEach(outcome.notes, id: \.self) { note in
                         Label(note, systemImage: "info.circle").foregroundStyle(.secondary)
                     }
