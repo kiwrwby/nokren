@@ -32,6 +32,11 @@ mkdir -p "$home/Library/Application Support" "$home/Library/Caches"
 ditto $app $copy
 /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier $id" $copy/Contents/Info.plist
 [[ $(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" $copy/Contents/Info.plist) == $id ]]
+# Services are found by menu title; "QA …" keeps a test from reaching the user's own Nokren.
+for ((i = 0; ; i++)); do
+  title=$(/usr/libexec/PlistBuddy -c "Print :NSServices:$i:NSMenuItem:default" $copy/Contents/Info.plist 2>/dev/null) || break
+  /usr/libexec/PlistBuddy -c "Set :NSServices:$i:NSMenuItem:default QA $title" $copy/Contents/Info.plist
+done
 codesign -f -s - $copy 2>/dev/null
 defaults write $id notifiesOnBackground -bool NO
 
