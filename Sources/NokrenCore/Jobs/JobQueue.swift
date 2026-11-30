@@ -16,6 +16,7 @@ public final class JobQueue {
     @ObservationIgnored private let limits: [JobLane: Int]
     /// Not called for cancellation of queued jobs.
     @ObservationIgnored public var onFinish: ((Job) -> Void)?
+    @ObservationIgnored private var waiters: [Job.ID: [CheckedContinuation<Void, Never>]] = [:]
 
     public static let defaultLimits: [JobLane: Int] = [
         .network: 3,
@@ -47,6 +48,7 @@ public final class JobQueue {
             }
         }
         job.state = .cancelled
+        wake(job.id)
         schedule()
     }
 
@@ -79,6 +81,16 @@ public final class JobQueue {
     }
 
     public var hasActiveJobs: Bool { jobs.contains { !$0.state.isFinished } }
+
+    /// Returns once the job has succeeded, failed or been cancelled.
+    public func finished(_ job: Job) async {
+        guard !job.state.isFinished else { return }
+        await withCheckedContinuation { waiters[job.id, default: []].append($0) }
+    }
+
+    private func wake(_ id: Job.ID) {
+        waiters.removeValue(forKey: id)?.forEach { $0.resume() }
+    }
 
     public func waitUntilIdle() async {
         while hasActiveJobs {
@@ -158,6 +170,7 @@ public final class JobQueue {
             ))
         }
         onFinish?(job)
+        wake(id)
         schedule()
     }
 }

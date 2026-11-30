@@ -51,21 +51,24 @@ targets:
             CFBundleTypeRole: Viewer
             LSHandlerRank: Alternate
             LSItemContentTypes: [public.folder]
-        # Finder Quick Actions on image selections. Delivered to the running app (no second engine);
-        # see App/Shell/ServiceProvider.swift.
+        # Finder Quick Actions. Delivered to the running app (no second engine); see App/Shell/ServiceProvider.swift.
         NSServices:
           - NSMenuItem:
               default: Convert with Nokren
-            NSMessage: convertImages
-            NSSendFileTypes: [public.image]
+            NSMessage: convertFiles
+            NSSendFileTypes: [public.image, public.audiovisual-content]
           - NSMenuItem:
               default: Convert with Nokren…
-            NSMessage: convertImagesWithOptions
-            NSSendFileTypes: [public.image]
+            NSMessage: convertFilesWithOptions
+            NSSendFileTypes: [public.image, public.audiovisual-content, com.adobe.pdf]
           - NSMenuItem:
               default: Convert to Markdown with Nokren
-            NSMessage: convertDocuments
+            NSMessage: convertFiles
             NSSendFileTypes: [com.adobe.pdf]
+          - NSMenuItem:
+              default: Transcribe with Nokren
+            NSMessage: transcribeFiles
+            NSSendFileTypes: [public.audiovisual-content]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.nokren.Nokren

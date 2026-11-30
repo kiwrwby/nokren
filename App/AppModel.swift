@@ -258,10 +258,6 @@ final class AppModel {
         intake = nil
     }
 
-    func startQuickDocumentConversions(_ files: [URL]) {
-        for file in files { markBackground(enqueueDocument(file)) }
-    }
-
     @discardableResult
     private func enqueueDocument(_ file: URL) -> Job {
         let current = settings.settings
@@ -301,11 +297,10 @@ final class AppModel {
     // MARK: Background intake (menu bar, Finder services)
 
     @discardableResult
-    func startQuickDownloads(_ text: String) -> Bool {
-        let links = InputClassifier.links(in: text)
-        guard !links.isEmpty else { return false }
-        for link in links { markBackground(enqueueDownload(link)) }
-        return true
+    func startQuickDownloads(_ text: String) -> [Job] {
+        let jobs = InputClassifier.links(in: text).map { enqueueDownload($0) }
+        jobs.forEach(markBackground)
+        return jobs
     }
 
     @discardableResult
@@ -314,6 +309,56 @@ final class AppModel {
         guard !images.isEmpty else { return 0 }
         for image in images { markBackground(enqueueConversion(image)) }
         return images.count
+    }
+
+    /// Finder services and Shortcuts: each file goes to its own engine with the saved settings. Media is converted,
+    /// or transcribed when `transcribe` is set; files Nokren can't handle are skipped.
+    @discardableResult
+    func startQuickJobs(_ urls: [URL], transcribe: Bool = false) -> [Job] {
+        let current = settings.settings
+        let jobs: [Job] = urls.flatMap(expandFolder).compactMap { file in
+            switch InputClassifier.kind(of: file) {
+            case .image where !transcribe:
+                return enqueueConversion(file)
+            case .document where !transcribe:
+                return enqueueDocument(file)
+            case .video, .audio:
+                if transcribe {
+                    let destination = current.transcriptionOutputFolder ?? file.deletingLastPathComponent()
+                    return queue.enqueue(.transcribe(TranscriptionRequest(source: file, destinationDirectory: destination, options: current.transcription)),
+                                         origin: origin(of: file))
+                }
+                return queue.enqueue(.convertMedia(MediaConversionRequest(source: file, destinationDirectory: current.mediaDestination(for: file),
+                                                                          options: current.media)), origin: origin(of: file))
+            default:
+                return nil
+            }
+        }
+        jobs.forEach(markBackground)
+        return jobs
+    }
+
+    /// The outputs of `jobs` once all have finished; cancelling the caller cancels them.
+    func outputs(of jobs: [Job]) async throws -> [URL] {
+        try await withTaskCancellationHandler {
+            for job in jobs { await queue.finished(job) }
+            try Task.checkCancellation()
+            return try jobs.flatMap { job -> [URL] in
+                switch job.state {
+                case .succeeded(let outcome): return outcome.outputs
+                case .failed(let failure): throw JobFailed(title: job.title, message: failure.message)
+                default: throw CancellationError()
+                }
+            }
+        } onCancel: {
+            Task { @MainActor in jobs.forEach(self.queue.cancel) }
+        }
+    }
+
+    struct JobFailed: LocalizedError {
+        let title: String
+        let message: String
+        var errorDescription: String? { "\(title): \(message)" }
     }
 
     var browserBridgeError: String? { (NSApp.delegate as? AppDelegate)?.browserBridge.startError }

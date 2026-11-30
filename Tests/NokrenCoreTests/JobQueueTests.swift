@@ -110,6 +110,22 @@ struct JobQueueTests {
         #expect(!queue.hasActiveJobs)
     }
 
+    /// Shortcuts and Finder wait on their own jobs; a queued job cancelled before it starts must release its waiter too.
+    @Test func finishedReturnsForSuccessAndForCancellationBeforeStart() async {
+        let runner = GatedRunner()
+        let queue = JobQueue(limits: [.local: 1], runner: runner.run)
+        let running = queue.enqueue(spec("first"))
+        let queued = queue.enqueue(spec("second"))
+        await waitFor { runner.startedCount == 1 }
+        queue.cancel(queued)
+        await queue.finished(queued)
+        #expect(queued.state == .cancelled)
+        runner.release(URL(filePath: "/tmp/first"))
+        await queue.finished(running)
+        #expect(running.state == .succeeded(JobOutcome(outputs: [URL(filePath: "/tmp/first")])))
+        await queue.finished(running)
+    }
+
     @Test func cancelStopsRunningJobAndRetryRunsItAgain() async {
         let runner = GatedRunner()
         let queue = JobQueue(limits: [.local: 1], runner: runner.run)

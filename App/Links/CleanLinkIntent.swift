@@ -23,9 +23,3 @@ struct CleanLinkIntent: AppIntent {
         var localizedStringResource: LocalizedStringResource { "That isn't a single web link." }
     }
 }
-
-struct NokrenShortcuts: AppShortcutsProvider {
-    static var appShortcuts: [AppShortcut] {
-        AppShortcut(intent: CleanLinkIntent(), phrases: ["Clean a link with \(.applicationName)"], shortTitle: "Clean Link", systemImageName: "wand.and.sparkles")
-    }
-}

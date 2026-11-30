@@ -278,13 +278,16 @@ The window minimum is 600×440 (`.windowResizability(.contentMinSize)` keeps it 
 
 A `MenuBarExtra` (window style) shares the one `AppModel` with the app: active jobs with live progress, aggregate speed, quick link add (`InputClassifier` validates the URL), quick image conversion with the saved preset, recent results with Show in Finder and Retry, Stop for running jobs, and Open Nokren (`openWindow(id: "main")`, captured by `MainView`). The Dock icon and activation policy are untouched. `SceneBuilder` doesn't allow conditionally including scenes, so the extra is always present.
 
-### Finder integration (Services)
+### Finder integration (Services) and Shortcuts
 
-Three `NSServices` entries in Info.plist appear as Quick Actions in Finder: two for images (`public.image`), one for PDFs (`com.adobe.pdf`). Services are delivered to the running app process by pbs, so `ServiceProvider` shares `JobQueue`, settings and history with the window — there is no second conversion engine and no extension lifecycle:
+Four `NSServices` entries in Info.plist appear as Quick Actions in Finder. Services are delivered to the running app process by pbs, so `ServiceProvider` shares `JobQueue`, settings and history with the window — there is no second conversion engine and no extension lifecycle. Every immediate action goes through `AppModel.startQuickJobs`, which sends each file to its engine with the saved settings:
 
-- "Convert with Nokren" converts immediately with the saved image preset, destination per settings (next to the originals by default). Originals are never modified; collisions get Finder-style "name 2" names from `OutputFile.place`.
-- "Convert with Nokren…" opens the main window with the add-images sheet preloaded, for changing format, size and destination first.
+- "Convert with Nokren" (images, audio, video) converts immediately: images with the saved image preset, media with the saved media options (convert video or extract audio). Destinations follow settings (next to the originals by default). Originals are never modified; collisions get Finder-style "name 2" names from `OutputFile.place`.
+- "Convert with Nokren…" (images, media, PDFs) opens the main window with the matching sheet preloaded, for changing options first.
 - "Convert to Markdown with Nokren" converts the selected PDFs with the saved document options.
+- "Transcribe with Nokren" transcribes audio and video with the saved model, language and formats. A missing model fails the job with the message that says to download it; nothing is downloaded implicitly.
+
+The Shortcuts actions (`App/Shell/FileIntents.swift`) are the same path: Convert Files, Transcribe and Download Video or Audio call `startQuickJobs`/`startQuickDownloads`, wait on `JobQueue.finished(_:)` for their own jobs and return the output files, so a shortcut can pass them on. Cancelling the shortcut cancels its jobs. Inputs must be files on disk (`IntentFile.fileURL`); a shortcut's in-memory data is refused instead of being written somewhere first. Clean Link stays synchronous and offline.
 
 Jobs started from the menu bar or a service are marked background; `Notifier` asks for notification authorization on first use and posts grouped completion/failure banners (`threadIdentifier`), because the user isn't looking at the table. Registration happens in `applicationDidFinishLaunching` via `NSApp.servicesProvider`; pbs discovers the entries after `pbs -update` (automatic at login).
 

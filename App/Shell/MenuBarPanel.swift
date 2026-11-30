@@ -88,7 +88,7 @@ struct MenuBarPanel: View {
     }
 
     private func addQuickLink() {
-        guard model.startQuickDownloads(quickLink) else { return }
+        guard !model.startQuickDownloads(quickLink).isEmpty else { return }
         quickLink = ""
     }
 

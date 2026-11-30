@@ -11,38 +11,31 @@ final class ServiceProvider: NSObject {
         super.init()
     }
 
-    @objc func convertImages(_ pasteboard: NSPasteboard, userData: String, error: AutoreleasingUnsafeMutablePointer<NSString>?) {
-        let images = Self.imageFiles(from: pasteboard)
-        guard !images.isEmpty else {
-            error?.pointee = "The selection contains no image files." as NSString
-            return
+    /// Images, audio, video and PDFs with the saved settings, without a window.
+    @objc func convertFiles(_ pasteboard: NSPasteboard, userData: String, error: AutoreleasingUnsafeMutablePointer<NSString>?) {
+        if model.startQuickJobs(Self.files(from: pasteboard)).isEmpty {
+            error?.pointee = String(localized: "The selection contains no files Nokren can convert.") as NSString
         }
-        model.startQuickConversions(images)
     }
 
-    @objc func convertImagesWithOptions(_ pasteboard: NSPasteboard, userData: String, error: AutoreleasingUnsafeMutablePointer<NSString>?) {
-        let images = Self.imageFiles(from: pasteboard)
-        guard !images.isEmpty else {
-            error?.pointee = "The selection contains no image files." as NSString
+    @objc func convertFilesWithOptions(_ pasteboard: NSPasteboard, userData: String, error: AutoreleasingUnsafeMutablePointer<NSString>?) {
+        let files = Self.files(from: pasteboard)
+        guard !files.isEmpty else {
+            error?.pointee = String(localized: "The selection contains no files Nokren can convert.") as NSString
             return
         }
         model.openMainWindow?()
         NSApp.activate(ignoringOtherApps: true)
-        model.receive(images)
+        model.receive(files)
     }
 
-    @objc func convertDocuments(_ pasteboard: NSPasteboard, userData: String, error: AutoreleasingUnsafeMutablePointer<NSString>?) {
-        let urls = (pasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL]) ?? []
-        let documents = urls.filter { InputClassifier.kind(of: $0) == .document }
-        guard !documents.isEmpty else {
-            error?.pointee = "The selection contains no PDF files." as NSString
-            return
+    @objc func transcribeFiles(_ pasteboard: NSPasteboard, userData: String, error: AutoreleasingUnsafeMutablePointer<NSString>?) {
+        if model.startQuickJobs(Self.files(from: pasteboard), transcribe: true).isEmpty {
+            error?.pointee = String(localized: "The selection contains no audio or video files.") as NSString
         }
-        model.startQuickDocumentConversions(documents)
     }
 
-    static func imageFiles(from pasteboard: NSPasteboard) -> [URL] {
-        let urls = (pasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL]) ?? []
-        return urls.filter { InputClassifier.kind(of: $0) == .image }
+    static func files(from pasteboard: NSPasteboard) -> [URL] {
+        (pasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL]) ?? []
     }
 }
