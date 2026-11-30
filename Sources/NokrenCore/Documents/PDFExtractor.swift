@@ -880,14 +880,22 @@ public struct PDFExtractor: Sendable {
     }
 
     static func looksTabular(_ lines: [Line]) -> Bool {
+        // A caption finds tables the layout can't: monospace columns come back as one line, icon cells as none.
+        if lines.contains(where: { ($0.text.hasPrefix("Table ") || $0.text.hasPrefix("Таблица ")) && $0.text.split(separator: " ").dropFirst().first?.first?.isNumber == true }) {
+            return true
+        }
         var rows: [CGFloat: [Line]] = [:]
         for line in lines { rows[(line.rect.midY / 3).rounded(), default: []].append(line) }
         var shapes: [[Int]: Int] = [:]
         for row in rows.values where row.count >= 2 {
-            let short = row.min { $0.rect.minX < $1.rect.minX }!.text.count <= 40
+            let first = row.min { $0.rect.minX < $1.rect.minX }!
+            let short = first.text.count <= 40
             let starts = row.map { Int(($0.rect.minX / 8).rounded()) }.sorted()
             let numericTail = row.count == 2 && row.max { $0.rect.minX < $1.rect.minX }!.text.allSatisfy(\.isNumber)
-            guard (row.count >= 3 || short), !numericTail else { continue }
+            // PDFKit often hands a list's bullet over as its own line beside the item: a list, not a 2-column table.
+            let marker = row.count == 2 && first.text.count <= 3
+                && (first.text.allSatisfy { "•◦▪▫●○■□‣⁃∙·–—-*".contains($0) } || first.text.wholeMatch(of: /\d{1,2}[.)]|[a-z][.)]/) != nil)
+            guard (row.count >= 3 || short), !numericTail, !marker else { continue }
             shapes[starts, default: 0] += 1
         }
         return shapes.values.contains { $0 >= 3 }

@@ -607,6 +607,20 @@ final class DocumentTests {
         #expect(markdown.contains("Host: www.example.com"))
     }
 
+    /// Half the Apple Platform Security guide went to Vision as tabular because PDFKit hands each bullet over as a
+    /// line of its own: 28 s instead of 7 s, 2 GB peak instead of 770 MB.
+    @Test func bulletsAreNotATableButACaptionIs() {
+        func line(_ text: String, x: CGFloat, y: CGFloat) -> PDFExtractor.Line {
+            PDFExtractor.Line(text: text, rect: CGRect(x: x, y: y, width: CGFloat(text.count) * 5, height: 10), page: 1)
+        }
+        let list = (0..<5).flatMap { [line("•", x: 157, y: 600 - CGFloat($0) * 40), line("Item \($0) explains one feature", x: 171, y: 600 - CGFloat($0) * 40)] }
+        #expect(!PDFExtractor.looksTabular(list))
+        #expect(PDFExtractor.looksTabular(list + [line("Table 8", x: 166, y: 100)]))
+        #expect(!PDFExtractor.looksTabular(list + [line("Tables are listed below", x: 72, y: 100)]))
+        let grid = (0..<4).flatMap { row in [72, 200, 330].map { line("cell \(row)", x: $0, y: 500 - CGFloat(row) * 14) } }
+        #expect(PDFExtractor.looksTabular(grid))
+    }
+
     @Test func vectorDrawingRegionsBecomeAssets() async throws {
         let url = scratch.appending(path: "vector.pdf")
         let diagram = """
