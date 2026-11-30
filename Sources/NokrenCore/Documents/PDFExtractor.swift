@@ -19,7 +19,14 @@ public struct PDFExtractor: Sendable {
         var table: String?
         var image: String?
         var bold = false
+        /// Dominant point size from the page's attributed string; 0 when it wasn't read (the fast preset).
+        var fontSize: CGFloat = 0
+        /// Set from the outline or section numbering; wins over typography.
+        var level: Int?
+        var inFigure = false
         var height: CGFloat { rect.height }
+        /// The arXiv stamp, watermarks: drawn sideways, so the line box is tall and narrow.
+        var rotated: Bool { text.count >= 4 && rect.height > rect.width * 2 }
     }
 
     public func extract(_ url: URL, password: String? = nil, writingAssetsTo assetsDirectory: URL? = nil,
@@ -34,6 +41,7 @@ public struct PDFExtractor: Sendable {
         guard pageCount > 0 else { throw DocumentError.unreadable(name) }
         let pages = PageReader(url: url, password: password, document: document)
         var pageHeights: [CGFloat] = []
+        var pageWidths: [CGFloat] = []
         var pageLabels: [String] = []
 
         var warnings: [DocumentWarning] = []
@@ -51,13 +59,15 @@ public struct PDFExtractor: Sendable {
                     pageLines.append([])
                     sources.append(.empty)
                     pageHeights.append(0)
+                    pageWidths.append(0)
                     pageLabels.append(String(index + 1))
                     return
                 }
                 pageHeights.append(page.bounds(for: .mediaBox).height)
+                pageWidths.append(page.bounds(for: .mediaBox).width)
                 pageLabels.append(page.label ?? String(index + 1))
                 var lines = Self.lines(of: page, number: index + 1)
-                if options.detectsTables { Self.markBold(&lines, on: page) }
+                if options.detectsTables { Self.markTypography(&lines, on: page) }
                 let letters = lines.reduce(0) { $0 + $1.text.unicodeScalars.filter(CharacterSet.letters.contains).count }
                 let garbled = Self.looksGarbled(lines)
                 if letters >= 8, !garbled {
@@ -139,8 +149,26 @@ public struct PDFExtractor: Sendable {
         // Pass 3: headers/footers, heading levels, reading order and blocks.
         progress(JobProgress(fraction: 0.92, phase: "Structuring"))
         let bodyHeight = Self.bodyLineHeight(pageLines)
+        let bodySize = Self.bodyFontSize(pageLines)
         let repeated = Self.runningHeadersAndFooters(pageLines, pageHeights: pageHeights, bodyHeight: bodyHeight)
-        let levels = Self.headingLevels(pageLines, bodyHeight: bodyHeight)
+        for index in pageLines.indices {
+            pageLines[index].removeAll { line in
+                Self.isRunningHeader(line, repeated: repeated, pageHeight: pageHeights[index], bodyHeight: bodyHeight)
+                    || (line.rotated && (line.rect.maxX < pageWidths[index] * 0.12 || line.rect.minX > pageWidths[index] * 0.88))
+            }
+            let figures = (assetPlacements[index] ?? []).map(\.rect)
+            for line in pageLines[index].indices where figures.contains(where: { $0.contains(CGPoint(x: pageLines[index][line].rect.midX, y: pageLines[index][line].rect.midY)) }) {
+                pageLines[index][line].inFigure = true
+            }
+        }
+        let outlineEntries = Self.outline(document)
+        var headings = Self.headingPlan(pageLines, bodyHeight: bodyHeight, bodySize: bodySize)
+        headings.outlineTrusted = Self.applyOutline(outlineEntries, to: &pageLines)
+        if headings.outlineTrusted {
+            Self.applySubheadings(to: &pageLines, plan: headings)
+        } else {
+            Self.applyNumbering(to: &pageLines, plan: headings)
+        }
         var blocks: [DocumentBlock] = []
         for index in 0..<pageCount {
             try Task.checkCancellation()
@@ -154,8 +182,7 @@ public struct PDFExtractor: Sendable {
             // body the same text is content (a total, a year, a table cell PDFKit hands over as its own line). The
             // repeat key folds digits, so a footer of bare page numbers would otherwise match every bare number.
             let lines = pageLines[index].filter { line in
-                !(Self.isMarginLine(line, pageHeight: pageHeights[index], bodyHeight: bodyHeight)
-                    && (repeated.contains(Self.repeatKey(line)) || Self.isPageNumber(line.text)))
+                !(Self.isMarginLine(line, pageHeight: pageHeights[index], bodyHeight: bodyHeight) && Self.isPageNumber(line.text))
                     && !Self.isFolio(line, pageNumber: index + 1, label: pageLabels[index], pageHeight: pageHeights[index], bodyHeight: bodyHeight)
             }
             // A table replaces the text lines under it and takes their place in reading order.
@@ -163,10 +190,15 @@ public struct PDFExtractor: Sendable {
             var kept = lines.filter { line in !pageTables.contains { $0.rect.insetBy(dx: -2, dy: -2).contains(CGPoint(x: line.rect.midX, y: line.rect.midY)) } }
             kept += pageTables.map { Line(text: "", rect: $0.rect, page: index + 1, table: $0.markdown) }
             kept += (assetPlacements[index] ?? []).map { Line(text: "", rect: $0.rect, page: index + 1, image: $0.file) }
-            blocks += Self.blocks(from: Self.readingOrder(kept), bodyHeight: bodyHeight, levels: levels)
+            blocks += Self.blocks(from: Self.readingOrder(kept), bodyHeight: bodyHeight, headings: headings)
             if !pageTables.isEmpty {
                 warnings.append(.init(page: index + 1, message: "Table structure was detected from the rendered page; check merged or empty cells against the page."))
             }
+        }
+
+        // The title can be an outline entry itself, so the top level may be unused.
+        if let top = blocks.compactMap({ $0.kind == .heading ? $0.level : nil }).min(), top > 1 {
+            for index in blocks.indices where blocks[index].kind == .heading { blocks[index].level! -= top - 1 }
         }
 
         var unplaced: [DocumentLink] = []
@@ -194,7 +226,7 @@ public struct PDFExtractor: Sendable {
             metadata: metadata,
             pageCount: pageCount,
             pageSources: sources,
-            outline: Self.outline(document),
+            outline: outlineEntries,
             blocks: blocks,
             links: unplaced,
             warnings: warnings.sorted { ($0.page ?? 0, $0.message) < ($1.page ?? 0, $1.message) },
@@ -208,21 +240,26 @@ public struct PDFExtractor: Sendable {
         CGPDFDocument(url as CFURL)?.isEncrypted == true
     }
 
-    /// Lines are found in the page text in order, so repeated phrases map to the right occurrence.
-    static func markBold(_ lines: inout [Line], on page: PDFPage) {
+    /// Lines are found in the page text in order, so repeated phrases map to the right occurrence. PDFKit
+    /// substitutes many embedded fonts (Type 1 papers come back as Helvetica), so bold is often lost; sizes are kept.
+    static func markTypography(_ lines: inout [Line], on page: PDFPage) {
         guard let attributed = page.attributedString, attributed.length > 0 else { return }
         var text = ""
         var bold: [Bool] = []
+        var sizes: [CGFloat] = []
         var lastWasSpace = true
         attributed.enumerateAttribute(.font, in: NSRange(location: 0, length: attributed.length)) { value, range, _ in
-            let isBold = (value as? NSFont)?.fontDescriptor.symbolicTraits.contains(.bold) ?? false
+            let font = value as? NSFont
+            let isBold = font?.fontDescriptor.symbolicTraits.contains(.bold) ?? false
+            let size = ((font?.pointSize ?? 0) * 2).rounded() / 2
             for character in (attributed.string as NSString).substring(with: range) {
                 if character.isWhitespace || character.isNewline {
-                    if !lastWasSpace { text.append(" "); bold.append(isBold) }
+                    if !lastWasSpace { text.append(" "); bold.append(isBold); sizes.append(0) }
                     lastWasSpace = true
                 } else if character != "\u{FFFD}", character != "\u{00AD}" {
                     text.append(character)
                     bold.append(isBold)
+                    sizes.append(size)
                     lastWasSpace = false
                 }
             }
@@ -234,6 +271,9 @@ public struct PDFExtractor: Sendable {
             guard needle.count >= 2, let start = find(needle, in: characters, from: cursor) ?? find(needle, in: characters, from: 0) else { continue }
             let flags = bold[start..<(start + needle.count)]
             lines[index].bold = flags.filter { $0 }.count >= needle.count * 9 / 10
+            var counts: [CGFloat: Int] = [:]
+            for size in sizes[start..<(start + needle.count)] where size > 0 { counts[size, default: 0] += 1 }
+            lines[index].fontSize = counts.max { $0.value < $1.value }?.key ?? 0
             cursor = start + needle.count
         }
     }
@@ -369,6 +409,17 @@ public struct PDFExtractor: Sendable {
         line.height <= bodyHeight * 1.15 && (line.rect.minY < pageHeight * 0.08 || line.rect.maxY > pageHeight * 0.92)
     }
 
+    /// A larger line in the margins ("This publication is available free of charge…") counts only by its exact
+    /// text, so "Chapter 3" and "Chapter 4" stay headings.
+    static func runningKey(_ line: Line, pageHeight: CGFloat, bodyHeight: CGFloat) -> String? {
+        guard line.rect.minY < pageHeight * 0.08 || line.rect.maxY > pageHeight * 0.92 else { return nil }
+        return isMarginLine(line, pageHeight: pageHeight, bodyHeight: bodyHeight) ? repeatKey(line) : "=" + line.text.lowercased()
+    }
+
+    static func isRunningHeader(_ line: Line, repeated: Set<String>, pageHeight: CGFloat, bodyHeight: CGFloat) -> Bool {
+        runningKey(line, pageHeight: pageHeight, bodyHeight: bodyHeight).map(repeated.contains) ?? false
+    }
+
     static func runningHeadersAndFooters(_ pages: [[Line]], pageHeights: [CGFloat], bodyHeight: CGFloat) -> Set<String> {
         let textPages = pages.filter { !$0.isEmpty }.count
         guard textPages >= 3 else { return [] }
@@ -376,8 +427,8 @@ public struct PDFExtractor: Sendable {
         for (index, lines) in pages.enumerated() {
             let height = pageHeights[index]
             var seen = Set<String>()
-            for line in lines where isMarginLine(line, pageHeight: height, bodyHeight: bodyHeight) {
-                seen.insert(repeatKey(line))
+            for line in lines {
+                if let key = runningKey(line, pageHeight: height, bodyHeight: bodyHeight) { seen.insert(key) }
             }
             for key in seen { counts[key, default: 0] += 1 }
         }
@@ -413,35 +464,175 @@ public struct PDFExtractor: Sendable {
         return weighted.last!.0
     }
 
-    static func isHeadingCandidate(_ line: Line, bodyHeight: CGFloat) -> Bool {
-        line.height >= bodyHeight * 1.3 && line.text.count <= 150 && line.text.contains(where: \.isLetter)
-            && !line.text.hasSuffix(",") && bulletMarker(line.text) == nil
+    /// Character-weighted median point size; 0 when no line has one.
+    static func bodyFontSize(_ pages: [[Line]]) -> CGFloat {
+        var weighted = pages.joined().filter { $0.fontSize > 0 }.map { ($0.fontSize, $0.text.count) }
+        guard !weighted.isEmpty else { return 0 }
+        weighted.sort { $0.0 < $1.0 }
+        let half = weighted.reduce(0) { $0 + $1.1 } / 2
+        var running = 0
+        for (size, count) in weighted {
+            running += count
+            if running >= half { return size }
+        }
+        return weighted.last!.0
+    }
+
+    struct HeadingPlan {
+        var bodyHeight: CGFloat
+        var bodySize: CGFloat
+        var levels: [CGFloat: Int] = [:]
+        var titleSize: CGFloat?
+        /// The outline matched the text: its entries are the headings, typography only finds the title.
+        var outlineTrusted = false
+
+        /// Point size when the page's fonts were read; line heights grow with formulas and sub- and superscripts.
+        func sizeKey(_ line: Line) -> CGFloat {
+            line.fontSize > 0 && bodySize > 0 ? line.fontSize : line.height.rounded()
+        }
+
+        func isLarger(_ line: Line, by factor: CGFloat = 1.15) -> Bool {
+            line.fontSize > 0 && bodySize > 0 ? line.fontSize >= bodySize * factor : line.height >= bodyHeight * (factor + 0.15)
+        }
+
+        func isCandidate(_ line: Line) -> Bool {
+            isLarger(line) && !line.rotated && !line.inFigure && line.text.count <= 150
+                && line.text.count(where: \.isLetter) >= 3 && !line.text.hasSuffix(",")
+                && bulletMarker(line.text) == nil && !isLeader(line.text)
+        }
+
+        var offset: Int { titleSize == nil ? 0 : 1 }
     }
 
     /// One-off sizes (a cover title) take the level of the nearest ranked size below, so a cover doesn't push
     /// every section down.
-    static func headingLevels(_ pages: [[Line]], bodyHeight: CGFloat) -> [CGFloat: Int] {
+    static func headingPlan(_ pages: [[Line]], bodyHeight: CGFloat, bodySize: CGFloat) -> HeadingPlan {
+        var plan = HeadingPlan(bodyHeight: bodyHeight, bodySize: bodySize)
+        // Counted per run of consecutive lines, so a title wrapped onto two lines is used once.
         var counts: [CGFloat: Int] = [:]
-        var firstPage: [CGFloat: Int] = [:]
-        for line in pages.joined() where isHeadingCandidate(line, bodyHeight: bodyHeight) {
-            let size = line.height.rounded()
-            counts[size, default: 0] += 1
-            firstPage[size] = min(firstPage[size] ?? line.page, line.page)
+        var early: [CGFloat: Int] = [:]
+        for lines in pages {
+            var previous: CGFloat?
+            for line in lines {
+                guard plan.isCandidate(line) else { previous = nil; continue }
+                let size = plan.sizeKey(line)
+                if size != previous {
+                    counts[size, default: 0] += 1
+                    if line.page <= 2 { early[size, default: 0] += 1 }
+                }
+                previous = size
+            }
         }
-        // The largest size, used once near the start, is the document's title: level 1 on its own.
-        var title: CGFloat?
-        if let largest = counts.keys.max(), counts[largest] == 1, firstPage[largest]! <= 2, counts.count > 1 { title = largest }
-        let rest = counts.filter { $0.key != title }
+        // The largest size on the first two pages, used once there, is the document's title: level 1 on its own.
+        if let largest = early.keys.max(), early[largest] == 1 { plan.titleSize = largest }
+        let rest = counts.filter { $0.key != plan.titleSize }
         // Short documents use each heading size once or twice; then every size ranks.
         let threshold = min(3, rest.values.max() ?? 1)
         let ranked = rest.filter { $0.value >= threshold }.keys.sorted(by: >)
-        let offset = title == nil ? 0 : 1
-        var levels: [CGFloat: Int] = [:]
-        if let title { levels[title] = 1 }
+        if let title = plan.titleSize { plan.levels[title] = 1 }
         for size in rest.keys {
-            levels[size] = min(max(ranked.count { $0 > size } + (ranked.contains(size) ? 1 : 0), 1) + offset, 6)
+            plan.levels[size] = min(max(ranked.count { $0 > size } + (ranked.contains(size) ? 1 : 0), 1) + plan.offset, 6)
         }
-        return levels
+        return plan
+    }
+
+    /// Dot leaders of a table of contents line.
+    static func isLeader(_ text: String) -> Bool {
+        text.contains("....") || text.contains(". . .") || text.contains("…")
+    }
+
+    /// "3.2.1 Scaled Dot-Product Attention" → [3, 2, 1]; an appendix letter counts from 1 000 ("A.1" → [1001, 1]).
+    static func sectionNumber(_ text: String) -> [Int]? {
+        guard let first = text.first, first.isNumber || first.isUppercase,
+              let match = text.prefixMatch(of: /(?:Appendix\s+)?([A-Z]|\d{1,2})((?:\.\d{1,2})*)\.?\s+\S/) else { return nil }
+        let head = String(match.1)
+        // A bare capital is a word ("A Study of…") unless "Appendix" or a dot marks it.
+        if head.first!.isLetter, !text.hasPrefix("Appendix"), text.dropFirst().first != "." { return nil }
+        let lead = Int(head) ?? (head.unicodeScalars.first.map { Int($0.value) - 64 + 1_000 } ?? 0)
+        return [lead] + match.2.split(separator: ".").compactMap { Int($0) }
+    }
+
+    /// Outlines often drop the section number the page prints ("Introduction" for "1 Introduction").
+    static func normalizedTitle(_ text: String) -> String {
+        var text = Substring(text)
+        if sectionNumber(String(text)) != nil, let space = text.firstIndex(where: \.isWhitespace) { text = text[space...] }
+        return String(text.lowercased().unicodeScalars.filter { CharacterSet.alphanumerics.contains($0) || $0 == " " })
+            .split(separator: " ").joined(separator: " ")
+    }
+
+    /// Marks the lines that start each outline entry on its page. Trusted when most entries are found: then the
+    /// author's bookmarks are the structure, and numbering and font sizes only find the title.
+    static func applyOutline(_ outline: [DocumentOutlineEntry], to pages: inout [[Line]]) -> Bool {
+        guard outline.count >= 3 else { return false }
+        var found = 0
+        for entry in outline {
+            let wanted = normalizedTitle(entry.title)
+            guard wanted.count >= 3, let page = entry.page else { continue }
+            search: for index in [page - 1, page] where pages.indices.contains(index) {
+                for (position, line) in pages[index].enumerated() where line.level == nil && !line.rotated && !isLeader(line.text) {
+                    let text = normalizedTitle(line.text)
+                    guard !text.isEmpty, wanted.hasPrefix(text), text.count * 3 >= min(wanted.count, 24) else { continue }
+                    // A title wrapped onto following lines.
+                    var joined = text, last = position
+                    while joined != wanted, last + 1 < pages[index].count {
+                        let next = normalizedTitle(pages[index][last + 1].text)
+                        guard !next.isEmpty, wanted.hasPrefix(joined + " " + next) else { break }
+                        joined += " " + next
+                        last += 1
+                    }
+                    guard joined == wanted else { continue }
+                    for marked in position...last { pages[index][marked].level = entry.level }
+                    found += 1
+                    break search
+                }
+            }
+        }
+        return found * 2 >= outline.count
+    }
+
+    /// Outlines often stop a level or two above the page's smallest headings. A larger line set below an outline
+    /// heading in a smaller size is its subheading; one in the same or a larger size (a notice, a figure label) isn't.
+    static func applySubheadings(to pages: inout [[Line]], plan: HeadingPlan) {
+        var parent: (level: Int, size: CGFloat)?
+        for index in pages.indices {
+            pages[index] = readingOrder(pages[index])
+            for position in pages[index].indices {
+                let line = pages[index][position]
+                if let level = line.level {
+                    parent = (level, plan.sizeKey(line))
+                } else if let parent, plan.isCandidate(line), plan.sizeKey(line) < parent.size, plan.sizeKey(line) != plan.titleSize {
+                    pages[index][position].level = min(parent.level + 1, 6)
+                }
+            }
+        }
+    }
+
+    /// Without a usable outline, numbered lines become headings when the numbers continue the document's
+    /// sequence (2.1 after 2, 3 after 2.4): a table row or a list starting with a number doesn't.
+    static func applyNumbering(to pages: inout [[Line]], plan: HeadingPlan) {
+        var last: [Int]?
+        func follows(_ number: [Int]) -> Bool {
+            guard let last else { return number.count == 1 || number.last! <= 1 }
+            let depth = number.count
+            if depth <= last.count { return Array(number.dropLast()) == Array(last.prefix(depth - 1)) && number[depth - 1] == last[depth - 1] + 1 }
+            return depth == last.count + 1 && Array(number.dropLast()) == last && number.last == 1
+        }
+        for index in pages.indices {
+            // The extractor orders each page again later; numbers have to be read in reading order here.
+            pages[index] = readingOrder(pages[index])
+            for position in pages[index].indices {
+                let line = pages[index][position]
+                guard !line.inFigure, !line.rotated, line.text.count <= 90, !line.text.hasSuffix("."), !isLeader(line.text),
+                      let number = sectionNumber(line.text) else { continue }
+                // An appendix ("A Proofs", "B.2 Ablations") starts its own sequence.
+                if number[0] >= 1_000, last.map({ $0[0] < 1_000 }) ?? true { last = number.count == 1 ? nil : [number[0]] }
+                let typographic = plan.isLarger(line, by: 1.05) && line.text.count(where: \.isLetter) >= 3
+                let bodySized = line.fontSize == 0 || plan.bodySize == 0 || line.fontSize >= plan.bodySize * 0.97
+                guard follows(number), typographic || (number.count >= 2 && bodySized) else { continue }
+                pages[index][position].level = number.count
+                last = number
+            }
+        }
     }
 
     // MARK: Reading order
@@ -521,23 +712,28 @@ public struct PDFExtractor: Sendable {
     }
 
     static func isBoldHeading(_ line: Line, bodyHeight: CGFloat) -> Bool {
-        line.bold && line.height < bodyHeight * 1.3 && line.text.count <= 120 && line.text.contains(where: \.isLetter)
+        line.bold && !line.inFigure && !line.rotated && line.height < bodyHeight * 1.3 && line.text.count <= 120 && line.text.contains(where: \.isLetter)
             && !line.text.hasSuffix(",") && !line.text.hasSuffix(":") && line.text.first.map({ !"•◦▪●–—-*".contains($0) }) ?? false
     }
 
-    static func blocks(from lines: [Line], bodyHeight: CGFloat, levels: [CGFloat: Int]) -> [DocumentBlock] {
-        let boldLevel = min((levels.values.max() ?? 1) + 1, 6)
+    static func blocks(from lines: [Line], bodyHeight: CGFloat, headings: HeadingPlan) -> [DocumentBlock] {
+        let boldLevel = min((headings.levels.values.max() ?? 1) + 1, 6)
         var blocks: [DocumentBlock] = []
         var current: (kind: DocumentBlock.Kind, level: Int?, ordered: Bool?, text: String, last: Line, indent: CGFloat)?
+        // Headings found by bold alone, the only ones that can turn out to be emphasis.
+        var currentIsBold = false
+        var boldBlocks = Set<Int>()
 
         func finish() {
             if let item = current {
+                if currentIsBold { boldBlocks.insert(blocks.count) }
                 // A run of bold lines that long is an emphasized paragraph (a licence disclaimer), not a title.
                 let kind: DocumentBlock.Kind = item.kind == .heading && item.text.count > 160 ? .paragraph : item.kind
                 blocks.append(DocumentBlock(kind: kind, level: kind == .heading ? item.level : nil, ordered: item.ordered,
                                             text: escape(item.text, kind: kind), page: item.last.page))
             }
             current = nil
+            currentIsBold = false
         }
 
         for line in lines {
@@ -551,8 +747,14 @@ public struct PDFExtractor: Sendable {
                 blocks.append(DocumentBlock(kind: .image, text: image, page: line.page))
                 continue
             }
-            if isHeadingCandidate(line, bodyHeight: bodyHeight) {
-                let level = levels[line.height.rounded()] ?? 6
+            let level: Int? = if let explicit = line.level {
+                min(explicit + headings.offset, 6)
+            } else if headings.isCandidate(line), !headings.outlineTrusted || headings.sizeKey(line) == headings.titleSize {
+                headings.levels[headings.sizeKey(line)] ?? 6
+            } else {
+                nil
+            }
+            if let level {
                 if let item = current, item.kind == .heading, item.level == level, line.rect.maxY > item.last.rect.minY - line.height {
                     current!.text += " " + line.text
                     current!.last = line
@@ -562,13 +764,14 @@ public struct PDFExtractor: Sendable {
                 }
                 continue
             }
-            if isBoldHeading(line, bodyHeight: bodyHeight) {
+            if !headings.outlineTrusted, isBoldHeading(line, bodyHeight: bodyHeight) {
                 if let item = current, item.kind == .heading, item.level == boldLevel, line.rect.maxY > item.last.rect.minY - line.height * 1.2 {
                     current!.text += " " + line.text
                     current!.last = line
                 } else {
                     finish()
                     current = (.heading, boldLevel, nil, line.text, line, line.rect.minX)
+                    currentIsBold = true
                 }
                 continue
             }
@@ -589,12 +792,14 @@ public struct PDFExtractor: Sendable {
         finish()
         // Bold that runs into a lowercase continuation was emphasis inside a sentence, not a heading.
         var merged: [DocumentBlock] = []
-        for block in blocks {
-            if block.kind == .paragraph, block.text.first?.isLowercase == true, let last = merged.last,
-               last.kind == .heading, last.level == boldLevel, last.page == block.page {
+        var lastIsBold = false
+        for (index, block) in blocks.enumerated() {
+            if block.kind == .paragraph, block.text.first?.isLowercase == true, lastIsBold, let last = merged.last, last.page == block.page {
                 merged[merged.count - 1] = DocumentBlock(kind: .paragraph, text: last.text + " " + block.text, page: block.page)
+                lastIsBold = false
             } else {
                 merged.append(block)
+                lastIsBold = boldBlocks.contains(index)
             }
         }
         return merged

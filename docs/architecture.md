@@ -123,8 +123,12 @@ Overall progress: `before_dl` prints `format_id`; the number of `+`-separated pa
    - Text pages that look tabular also go to Vision. That means at least three rows split into the same 3+ column starts, or into 2 starts with a short first cell (a key and its description). Two-column prose and tables of contents (title + page number) don't count.
    - Each detected table's cells are filled with the text layer under the cell, so cell text has no OCR errors. A detected table with a mostly empty column is discarded and its text lines are kept.
 3. **Structure.**
-   - Running headers and footers are dropped: small lines in the top or bottom 8% that repeat, digits ignored, on at least 10% of pages, plus margin lines carrying the page's number or label.
-   - Heading levels come from line height. Sizes used at least three times rank, and a one-off largest size near the start is the title (level 1). In Balanced and Agent-Ready a body-size line set entirely in bold is a heading one level below the deepest size heading, unless it runs into a lowercase continuation or is longer than 160 characters.
+   - Running headers and footers are dropped: small lines in the top or bottom 8% that repeat, digits ignored, on at least 10% of pages, plus margin lines carrying the page's number or label. A larger margin line counts only by its exact text ("This publication is available free of charge…" on every page of NIST SP 800-63B), so "Chapter 3" and "Chapter 4" stay headings. Sideways text in the outer 12% of the page width (the arXiv stamp, watermarks) is dropped.
+   - Headings, in order of trust:
+     1. The bookmark outline, when at least half of its entries are found as lines starting on their destination page (titles compared without section numbers, wrapped titles joined). Then the outline is the structure; a larger line under an outline heading, set smaller than it, nests one level below (outlines often stop above the smallest headings). Other large lines aren't headings: notices, figure labels.
+     2. Without a usable outline, section numbers: "3.2.1 Title" is level 3 when the number continues the document's sequence (2.1 after 2, 3 after 2.4), so table rows and numbered lists don't qualify. Single-level numbers need a size at least 5% above body; deeper ones may be body size (PDFKit drops the bold of embedded Type 1 fonts, so papers' subsections can't be found by weight). "Appendix A" and "A.1" start their own sequence.
+     3. Typography: in Balanced and Agent-Ready, the dominant point size of each line (from `PDFPage.attributedString`; line boxes grow with formulas, sub- and superscripts, which made formula lines headings); Fast uses line height. Sizes at least 15% above body used at least three times rank. The largest size on the first two pages, used once there (a wrapped title counts once), is the title (level 1) and pushes everything else one level down. A body-size line set entirely in bold is a heading one level below the deepest size heading, unless it runs into a lowercase continuation or is longer than 160 characters.
+   - Lines inside an extracted figure, sideways lines and table-of-contents lines with dot leaders are never headings. Levels are shifted so the top one is 1.
    - Two-column pages: a gutter with columns side by side is found in the middle 40% of the text area, tolerating a few crossing lines such as a title or the last line of an abstract. Each band is read left column first.
    - Paragraphs join wrapped lines. A line-end hyphen is kept and joined without a space: "well-known" can't be told from a hyphenated word without a dictionary, and a kept character beats a deleted one. Soft hyphens (U+00AD) are removed. Bulleted and numbered items become list items; numbered ones keep their numbers.
    - Link annotations become inline links when their anchor text, at least 4 characters, is found as a whole word on the page; the rest go to `index.json`. `(`, `)` and spaces in the URL are percent-encoded.
@@ -153,11 +157,11 @@ Agent-Ready extracts the document's figures into `assets/` and references them f
 - Files are written to a scratch folder as they are found (memory stays bounded on image-heavy documents), then copied into the package; `manifest.json` lists every asset with its hash. Asset names and bytes are deterministic, so packages stay byte-identical for the same input.
 
 Known limitations:
-- Headings set in body size without bold aren't detected, and Fast doesn't read fonts at all.
+- Unnumbered headings set in body size are detected only by bold, which PDFKit loses for many embedded fonts; Fast doesn't read fonts at all.
 - Pages with three or more columns are read as two or as one.
 - Formulas lose their 2D layout.
 - Images drawn inside inline (BI/ID/EI) content streams aren't extracted (rare, and always small).
-- The heading level of a size depends on how often the size is used.
+- Without an outline or numbering, the heading level of a size depends on how often the size is used, and an author line set larger than the body is a heading.
 
 ### Package, cache and output
 

@@ -191,6 +191,86 @@ final class DocumentTests {
         }
     }
 
+    /// arXiv 1706.03762 came out with the sideways margin stamp as the only `#`, the title as `######`, formula
+    /// fragments as headings and no numbered sections (PDFKit drops the bold of embedded Type 1 fonts).
+    @Test func paperHeadingsComeFromSizesAndNumberingNotFromStampsOrFormulas() async throws {
+        let url = scratch.appending(path: "stamped.pdf")
+        let header = NSMutableAttributedString()
+        header.append(DocumentFixtures.heading("A Study of Margins", size: 18))
+        header.append(DocumentFixtures.paragraph("Abstract " + DocumentFixtures.lorem(40, seed: 1), size: 10))
+        let text = NSMutableAttributedString()
+        text.append(DocumentFixtures.heading("1 Introduction", size: 12))
+        text.append(DocumentFixtures.paragraph(DocumentFixtures.lorem(120, seed: 2), size: 10))
+        let formula = NSMutableAttributedString(attributedString: DocumentFixtures.body("Then the total y = ", size: 10))
+        formula.replaceCharacters(in: NSRange(location: formula.length - 1, length: 1), with: "")
+        formula.append(NSAttributedString(string: "∑", attributes: [.font: NSFont(name: "Helvetica", size: 26)!]))
+        formula.append(DocumentFixtures.body(" xi holds for every sample in the set", size: 10))
+        text.append(formula)
+        text.append(DocumentFixtures.paragraph(DocumentFixtures.lorem(80, seed: 3), size: 10))
+        text.append(DocumentFixtures.heading("2 Method", size: 12))
+        text.append(DocumentFixtures.paragraph(DocumentFixtures.lorem(60, seed: 4), size: 10))
+        text.append(DocumentFixtures.heading("2.1 Setup", size: 10))
+        text.append(DocumentFixtures.paragraph(DocumentFixtures.lorem(60, seed: 5), size: 10))
+        text.append(DocumentFixtures.body("7 Samples were dropped before the run", size: 10))
+        text.append(DocumentFixtures.paragraph(DocumentFixtures.lorem(200, seed: 6), size: 10))
+        DocumentFixtures.textPDF(text, to: url, header: header, decorate: { page in
+            guard page == 1, let context = NSGraphicsContext.current?.cgContext else { return }
+            context.saveGState()
+            context.translateBy(x: 34, y: 240)
+            context.rotate(by: .pi / 2)
+            NSAttributedString(string: "arXiv:2611.01380v1 [cs.CL] 13 Nov 2026", attributes: [.font: NSFont(name: "Times-Roman", size: 20)!]).draw(at: .zero)
+            context.restoreGState()
+        })
+
+        let (markdown, _, _) = try await convert(url, .balanced)
+        let headings = markdown.split(separator: "\n").filter { $0.hasPrefix("#") }
+        #expect(headings == ["# A Study of Margins", "## 1 Introduction", "## 2 Method", "### 2.1 Setup"])
+        #expect(!markdown.contains("arXiv:2611"))
+        #expect(markdown.contains("xi holds for every sample"))
+    }
+
+    /// With bookmarks that match the page, they are the structure: section titles in body-size bold are found,
+    /// a large notice is not a heading, and a larger subheading under an entry nests below it.
+    @Test func outlineEntriesBecomeHeadings() async throws {
+        let url = scratch.appending(path: "outlined.pdf")
+        func page(_ lines: [(String, Int)]) -> String {
+            var y = 740
+            return lines.map { text, size in
+                defer { y -= size + 8 }
+                return DocumentFixtures.rawText(text, x: 72, y: y, size: size)
+            }.joined(separator: "\n")
+        }
+        let body = (0..<12).map { (DocumentFixtures.lorem(12, seed: $0), 11) }
+        let pages = [
+            page([("Field Guide", 24), ("Please read the safety notice first", 16), ("Overview", 16)] + body + [("Checklist 1", 13)] + body),
+            page([("Getting Ready", 16)] + body + [("Checklist 2", 13)] + body),
+            page([("Care and Storage", 16)] + body + [("Checklist 3", 13)] + body),
+        ]
+        DocumentFixtures.rawPDF(pages: pages.map { ($0, 0) }, images: [],
+                                outline: [("Overview", 1), ("Getting Ready", 2), ("Care and Storage", 3)], to: url)
+
+        let (markdown, index, _) = try await convert(url, .balanced)
+        #expect(index.outline.count == 3)
+        let headings = markdown.split(separator: "\n").filter { $0.hasPrefix("#") }
+        #expect(headings == ["# Field Guide", "## Overview", "### Checklist 1", "## Getting Ready", "### Checklist 2",
+                             "## Care and Storage", "### Checklist 3"])
+        #expect(markdown.contains("Please read the safety notice first"))
+    }
+
+    @Test func largerRunningFooterIsRemoved() async throws {
+        let url = scratch.appending(path: "footer.pdf")
+        let text = NSMutableAttributedString()
+        text.append(DocumentFixtures.heading("Report", size: 20))
+        for index in 0..<12 { text.append(DocumentFixtures.paragraph(DocumentFixtures.lorem(150, seed: index))) }
+        DocumentFixtures.textPDF(text, to: url, decorate: { _ in
+            NSAttributedString(string: "Available free of charge from example.org", attributes: [.font: NSFont(name: "Helvetica", size: 15)!])
+                .draw(at: CGPoint(x: 54, y: 20))
+        })
+        let (markdown, _, _) = try await convert(url, .balanced)
+        #expect(!markdown.contains("Available free of charge"))
+        #expect(markdown.contains("# Report"))
+    }
+
     @Test func mixedRussianAndEnglish() async throws {
         let url = scratch.appending(path: "mixed.pdf")
         let text = NSMutableAttributedString()
