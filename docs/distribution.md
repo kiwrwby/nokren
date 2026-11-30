@@ -19,6 +19,7 @@ scripts/release/verify.sh --distribution build/release/Nokren.app
 3. Builds the `nokren` CLI with SwiftPM (release, same archs) into `Contents/Helpers/nokren`, and copies `skills/nokren` into `Contents/Resources/skills/nokren`.
 4. Signs inside-out with the hardened runtime: `nokren-browser-host` (identifier `app.nokren.browser-host`, which the app's peer check and team requirement name), `nokren` (identifier `app.nokren.cli`), then the app. With an identity it adds a secure timestamp. No entitlements: the app isn't sandboxed and needs none of the hardened-runtime exceptions (no JIT, no unsigned libraries, no DYLD variables).
 5. Runs `verify.sh`, zips with `ditto`, and with `NOKREN_NOTARY_PROFILE` submits the zip (`notarytool --wait`), staples the app and zips again.
+5a. Builds `Nokren-<version>.dmg` (APFS, ULFO) from the (stapled) app and a link to `/Applications`; with an identity it signs the image, with a notary profile it notarizes and staples it too.
 6. Writes `build/release/BUILD_INFO.txt`: version, commit (and how many tracked files differed), toolchain, archs, signature, support URL, notarization.
 
 `verify.sh` prints PASS, FAIL or BLOCKED for: universal archs, hardened runtime and no `get-task-allow` on every binary, no `/Users/…`, DerivedData or `.build` paths in any binary, helper identifiers, `codesign --verify --deep --strict`, a Developer ID authority and the same team on the helpers, a stapled ticket, `spctl` acceptance, version, the support URL (empty or https), bundled notices and skill, no native messaging manifest inside the bundle, and that the bundled CLI runs. BLOCKED means the build lacks a credential; it is never a pass, and `--distribution` makes it a failure.
@@ -27,7 +28,9 @@ scripts/release/verify.sh --distribution build/release/Nokren.app
 
 - Without a Developer ID certificate and notary credentials on this Mac, signing, notarization, stapling and Gatekeeper are BLOCKED. Nothing in this repository claims they work; the commands follow Apple's documented flow and must be run once with real credentials before an alpha ships.
 - The team-signed path of the browser bridge's peer check (team + `app.nokren.browser-host`) is implemented but untested without a team (see browser-extension.md).
-- Intel (`x86_64`) slices build and pass `verify.sh`; they haven't been run on an Intel Mac.
+- Intel (`x86_64`) slices build and pass `verify.sh`. Under Rosetta on Apple silicon the CLI's and the browser host's x86_64 slices run (`arch -x86_64 … models`, `link clean`); the app hasn't been run on an Intel Mac.
+- Clean checkout: `git clone` of the repository and `build.sh` with no other step built, verified and packaged on 2026-11-30 (Xcode 27.2, Swift 6.4.2). Byte-identical rebuilds weren't checked.
+- Third-party code and obligations: [third-party-licenses.md](third-party-licenses.md).
 - Checked on 2026-11-23 (ad hoc, this Mac has no signing identity): every check passes except the three BLOCKED ones; the zip is about 13 MB. The first run found the bundle reporting version 1.0: XcodeGen wrote its default `CFBundleShortVersionString` instead of `MARKETING_VERSION` (0.1.0); project.yml now maps both version keys to the build settings.
 
 ## Native messaging and development builds

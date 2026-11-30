@@ -39,7 +39,7 @@ dirty=$(git status --porcelain --untracked-files=no | wc -l | tr -d ' ')
 
 scripts/release/notices.sh --check
 
-rm -rf "$out/Nokren.app" "$out/nokren.dSYM" "$out"/Nokren-*.zip(N)
+rm -rf "$out/Nokren.app" "$out/nokren.dSYM" "$out"/Nokren-*.zip(N) "$out"/Nokren-*.dmg(N)
 mkdir -p "$out"
 
 echo "==> app (Release, $archs)"
@@ -100,5 +100,24 @@ else
   echo "notarization: not done" >> "$out/BUILD_INFO.txt"
   echo "Not notarized (NOKREN_NOTARY_PROFILE unset): Gatekeeper will refuse this build on other Macs."
 fi
+# The disk image people download: the (stapled) app and a link to Applications to drag it onto.
+dmg=$out/Nokren-$version.dmg
+stage=$(mktemp -d "${TMPDIR:-/tmp}/nokren-dmg.XXXXXX")
+ditto "$app" "$stage/Nokren.app"
+ln -s /Applications "$stage/Applications"
+rm -f "$dmg"
+hdiutil create -quiet -volname "Nokren $version" -srcfolder "$stage" -fs APFS -format ULFO "$dmg"
+rm -rf "${stage:?}"
+if [[ -n $identity ]]; then
+  codesign --sign "$identity" --timestamp "$dmg"
+fi
+if [[ -n $notary ]]; then
+  echo "==> notarizing (uploads $dmg to Apple)"
+  xcrun notarytool submit "$dmg" --keychain-profile "$notary" --wait
+  xcrun stapler staple "$dmg"
+fi
+echo "dmg: $(basename "$dmg"), $(du -h "$dmg" | cut -f1)" >> "$out/BUILD_INFO.txt"
+
 echo "==> $zip"
+echo "==> $dmg"
 cat "$out/BUILD_INFO.txt"
