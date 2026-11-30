@@ -48,13 +48,14 @@ Every surface describes an operation as a `JobSpec`. The app, the browser extens
 
 ```sh
 swift test                      # engine tests
-NOKREN_TRANSCRIBE=1 swift test  # + transcription tests (network: downloads the base model once)
+CFFIXED_USER_HOME=$(mktemp -d) NOKREN_TRANSCRIBE=1 swift test --filter TranscriptionTests  # downloads the base model into that home
 NOKREN_NETWORK_TESTS=1 swift test --filter NetworkTests  # network: yt-dlp against YouTube, model downloads into a temporary store
 swift build                     # builds the nokren CLI
 xcodegen generate               # creates Nokren.xcodeproj from project.yml
 xcodebuild -project Nokren.xcodeproj -scheme Nokren -derivedDataPath build/DerivedData build
 open build/DerivedData/Build/Products/Debug/Nokren.app
 scripts/release/build.sh        # universal release app with the CLI and skill inside (docs/distribution.md)
+scripts/qa/isolated-app.sh build/DerivedData/Build/Products/Debug/Nokren.app  # a copy with its own defaults and home
 ```
 
 ## CLI

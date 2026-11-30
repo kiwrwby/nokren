@@ -3,8 +3,9 @@ import Foundation
 import XCTest
 
 /// End-to-end transcription against the real WhisperKit backend and real speech synthesized with `say`.
-/// Downloads the `base` model on first run (explicit opt-in via NOKREN_TRANSCRIBE=1; without it these
-/// tests skip, because they need the network once and several seconds of Neural Engine time).
+/// Opt-in, because they need the network once and several seconds of Neural Engine time. The model is downloaded
+/// into the home folder, so the run must have its own:
+/// `CFFIXED_USER_HOME=$(mktemp -d) NOKREN_TRANSCRIBE=1 swift test --filter TranscriptionTests`
 final class TranscriptionTests: XCTestCase {
     private var scratch: URL!
     private var transcriber: Transcriber!
@@ -12,6 +13,11 @@ final class TranscriptionTests: XCTestCase {
     override func setUp() async throws {
         guard ProcessInfo.processInfo.environment["NOKREN_TRANSCRIBE"] == "1" else {
             throw XCTSkip("Set NOKREN_TRANSCRIBE=1 to run transcription tests (downloads a model on first use)")
+        }
+        let realHome = String(cString: getpwuid(getuid()).pointee.pw_dir)
+        guard !TranscriptionModel.modelsDirectory.path.hasPrefix(realHome + "/") else {
+            XCTFail("Set CFFIXED_USER_HOME to a scratch folder: the model and Core ML caches go there")
+            throw XCTSkip("not isolated")
         }
         scratch = FileManager.default.temporaryDirectory.appending(path: "nokren-transcribe-tests-\(UUID().uuidString)", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
