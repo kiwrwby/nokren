@@ -6,11 +6,12 @@
 # The copy gets its own bundle identifier (its own UserDefaults domain) and CFFIXED_USER_HOME (Application Support,
 # Caches, the bridge socket and browser manifests). FILEs are opened in it once its window is up. Prints
 # "pid PID home HOME" and waits; when the app quits or the script is interrupted, the domain, the LaunchServices
-# record and the copy are removed. QA_HOME keeps a prepared home (history, models) instead of an empty one.
+# record and the copy are removed. QA_HOME keeps a prepared home (history, models) instead of an empty one;
+# QA_LAUNCH=open launches through LaunchServices with the FILEs, like opening them from Finder.
 set -euo pipefail
 app=${1:?usage: isolated-app.sh APP [FILE...]}
 shift
-root=$(mktemp -d "${TMPDIR:-/tmp}/nokren-qa.XXXXXX")
+root=$(mktemp -d "${TMPDIR:-/tmp}/nokren-qa.XXXXXX"); root=${root:A}
 id=app.nokren.qa.${root:t:e:l}
 home=${QA_HOME:-$root/home}
 copy=$root/Nokren.app
@@ -32,8 +33,16 @@ ditto $app $copy
 codesign -f -s - $copy 2>/dev/null
 defaults write $id notifiesOnBackground -bool NO
 
-CFFIXED_USER_HOME=$home $copy/Contents/MacOS/Nokren -ApplePersistenceIgnoreState YES >/dev/null 2>$root/stderr.log &
-pid=$!
-echo "pid $pid home $home"
-(( $# )) && { sleep 2; open -g -a $copy "$@"; }
-wait $pid
+if [[ ${QA_LAUNCH:-} == open ]]; then
+  # Through LaunchServices with the FILEs in the launch event, as a double-click in Finder does.
+  open -n -g --env CFFIXED_USER_HOME=$home -a $copy "$@"
+  for _ in {1..50}; do pid=$(pgrep -f "^$copy/Contents/MacOS/Nokren" | head -1); [[ -n $pid ]] && break; sleep 0.1; done
+  echo "pid $pid home $home"
+  while kill -0 $pid 2>/dev/null; do sleep 0.5; done
+else
+  CFFIXED_USER_HOME=$home $copy/Contents/MacOS/Nokren -ApplePersistenceIgnoreState YES >/dev/null 2>$root/stderr.log &
+  pid=$!
+  echo "pid $pid home $home"
+  (( $# )) && { sleep 2; open -g -a $copy "$@"; }
+  wait $pid
+fi
