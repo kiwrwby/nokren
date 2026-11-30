@@ -43,9 +43,13 @@ struct NokrenApp: App {
 
     /// `isInserted` lets Settings toggle it live; SceneBuilder can't conditionally include scenes.
     private var menuBarExtra: some Scene {
-        MenuBarExtra("Nokren", systemImage: model.activeJobCount > 0 ? "arrow.down.circle.fill" : "arrow.down.circle", isInserted: $showsMenuBarExtra) {
+        MenuBarExtra(isInserted: $showsMenuBarExtra) {
             MenuBarPanel()
                 .environment(model)
+        } label: {
+            // With a title and a system image, VoiceOver read the symbol's name ("Arrow Down Circle").
+            Image(systemName: model.activeJobCount > 0 ? "arrow.down.circle.fill" : "arrow.down.circle")
+                .accessibilityLabel(model.activeJobCount > 0 ? Text("Nokren, \(model.activeJobCount) active") : Text("Nokren"))
         }
         .menuBarExtraStyle(.window)
     }

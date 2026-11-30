@@ -2250,6 +2250,16 @@
         }
       }
     },
+    "Nokren, %lld active": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nokren, активно: %lld"
+          }
+        }
+      }
+    },
     "None of these files is an image, audio, video or PDF.": {
       "localizations": {
         "ru": {
