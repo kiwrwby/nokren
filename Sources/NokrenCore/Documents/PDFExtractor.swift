@@ -542,12 +542,13 @@ public struct PDFExtractor: Sendable {
     }
 
     /// "3.2.1 Scaled Dot-Product Attention" → [3, 2, 1]; an appendix letter counts from 1 000 ("A.1" → [1001, 1]).
-    static func sectionNumber(_ text: String) -> [Int]? {
+    static func sectionNumber(_ text: String, bareLetter: Bool = false) -> [Int]? {
         guard let first = text.first, first.isNumber || first.isUppercase,
               let match = text.prefixMatch(of: /(?:Appendix\s+)?([A-Z]|\d{1,2})((?:\.\d{1,2})*)\.?\s+\S/) else { return nil }
         let head = String(match.1)
-        // A bare capital is a word ("A Study of…") unless "Appendix" or a dot marks it.
-        if head.first!.isLetter, !text.hasPrefix("Appendix"), text.dropFirst().first != "." { return nil }
+        // A bare capital is a word ("A Study of…") unless "Appendix" or a dot marks it, or the caller knows the
+        // numbered sections are over.
+        if head.first!.isLetter, !bareLetter, !text.hasPrefix("Appendix"), text.dropFirst().first != "." { return nil }
         let lead = Int(head) ?? (head.unicodeScalars.first.map { Int($0.value) - 64 + 1_000 } ?? 0)
         return [lead] + match.2.split(separator: ".").compactMap { Int($0) }
     }
@@ -611,7 +612,7 @@ public struct PDFExtractor: Sendable {
     /// sequence (2.1 after 2, 3 after 2.4): a table row or a list starting with a number doesn't.
     static func applyNumbering(to pages: inout [[Line]], plan: HeadingPlan) {
         var last: [Int]?
-        func follows(_ number: [Int]) -> Bool {
+        func follows(_ number: [Int], after last: [Int]?) -> Bool {
             guard let last else { return number.count == 1 || number.last! <= 1 }
             let depth = number.count
             if depth <= last.count { return Array(number.dropLast()) == Array(last.prefix(depth - 1)) && number[depth - 1] == last[depth - 1] + 1 }
@@ -622,13 +623,13 @@ public struct PDFExtractor: Sendable {
             pages[index] = readingOrder(pages[index])
             for position in pages[index].indices {
                 let line = pages[index][position]
-                guard !line.inFigure, !line.rotated, line.text.count <= 90, !line.text.hasSuffix("."), !isLeader(line.text),
-                      let number = sectionNumber(line.text) else { continue }
-                // An appendix ("A Proofs", "B.2 Ablations") starts its own sequence.
-                if number[0] >= 1_000, last.map({ $0[0] < 1_000 }) ?? true { last = number.count == 1 ? nil : [number[0]] }
                 let typographic = plan.isLarger(line, by: 1.05) && line.text.count(where: \.isLetter) >= 3
+                guard !line.inFigure, !line.rotated, line.text.count <= 90, !line.text.hasSuffix("."), !isLeader(line.text),
+                      let number = sectionNumber(line.text, bareLetter: typographic && last != nil) else { continue }
+                // An appendix ("A Proofs", "B.2 Ablations") starts its own sequence.
+                let previous = number[0] >= 1_000 && last.map({ $0[0] < 1_000 }) ?? true ? (number.count == 1 ? nil : [number[0]]) : last
                 let bodySized = line.fontSize == 0 || plan.bodySize == 0 || line.fontSize >= plan.bodySize * 0.97
-                guard follows(number), typographic || (number.count >= 2 && bodySized) else { continue }
+                guard follows(number, after: previous), typographic || (number.count >= 2 && bodySized) else { continue }
                 pages[index][position].level = number.count
                 last = number
             }
