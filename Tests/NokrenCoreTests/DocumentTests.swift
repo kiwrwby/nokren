@@ -508,8 +508,10 @@ final class DocumentTests {
         }
         for _ in 0..<300 where !started.isSet { try await Task.sleep(for: .milliseconds(50)) }
         #expect(started.isSet)
+        let cancelled = ContinuousClock.now
         task.cancel()
         await #expect(throws: CancellationError.self) { try await task.value }
+        #expect(ContinuousClock.now - cancelled < .seconds(2), "recognitions in flight held up the cancel")
         let cached = (try? FileManager.default.contentsOfDirectory(atPath: scratch.appending(path: "cache").path)) ?? []
         #expect(cached.isEmpty, "cache after cancel: \(cached)")
         let published = (try? FileManager.default.contentsOfDirectory(atPath: out.path)) ?? []
