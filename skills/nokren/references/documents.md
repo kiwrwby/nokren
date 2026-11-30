@@ -77,7 +77,7 @@ Reads or empties the cache folder; never converts. `--json` prints `{directory, 
 
 ## Tasks
 
-Find a chapter or topic: match the task against `sections[].title` and `chunks[].path`. If nothing matches by title, the topic may sit inside a section: read the most likely chunks instead of the whole document. A PDF that sets headings in body-size type without bold has few sections; its chunks are then titled by their opening words. The PDF's own bookmarks are in the package's `index.json` under `outline`.
+Find a chapter or topic: match the task against `sections[].title` and `chunks[].path`. If nothing matches by title, the topic may sit inside a section: read the most likely chunks instead of the whole document. Headings come from the PDF's bookmarks when they match the pages, otherwise from section numbers and font sizes. A PDF with neither, that sets headings in body-size type, has few sections; its chunks are then titled by their opening words. The bookmarks themselves are in the package's `index.json` under `outline`.
 
 Summarize a long document: summarize chunk by chunk in `sections` order, keep each partial summary with its page range, then combine them. Never summarize pages listed in `emptyPages`; say they had no readable text.
 

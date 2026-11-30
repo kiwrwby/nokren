@@ -25,7 +25,9 @@ enum DocumentFixtures {
     }
 
     /// Lays `text` out in `columns` per page (with an optional full-width header on page 1) and writes a text PDF.
-    static func textPDF(_ text: NSAttributedString, to url: URL, columns: Int = 1, header: NSAttributedString? = nil, footer: ((Int) -> String)? = nil) {
+    /// `decorate` draws extra content on each page in unflipped page coordinates (stamps, larger footers).
+    static func textPDF(_ text: NSAttributedString, to url: URL, columns: Int = 1, header: NSAttributedString? = nil, footer: ((Int) -> String)? = nil,
+                        decorate: ((Int) -> Void)? = nil) {
         let storage = NSTextStorage(attributedString: text)
         let layout = NSLayoutManager()
         storage.addLayoutManager(layout)
@@ -82,6 +84,12 @@ enum DocumentFixtures {
                     .draw(at: CGPoint(x: margin, y: pageSize.height - margin / 2))
             }
             NSGraphicsContext.restoreGraphicsState()
+            if let decorate {
+                NSGraphicsContext.saveGraphicsState()
+                NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: false)
+                decorate(page)
+                NSGraphicsContext.restoreGraphicsState()
+            }
             context.endPDFPage()
         }
         context.closePDF()
@@ -198,7 +206,9 @@ enum DocumentFixtures {
     /// Writes a minimal single-file PDF by hand: catalog, pages, one content stream each, shared
     /// image XObjects referenced by name. `/Rotate` is honoured, text uses a standard font. `forms`
     /// are Form XObjects (name, content stream) that can draw every image and form, themselves included.
-    static func rawPDF(pages: [(content: String, rotate: Int)], images: [RawImage], forms: [(name: String, content: String)] = [], to url: URL) {
+    /// `outline` adds top-level bookmarks to 1-based pages (PDFKit doesn't write the outlines it is given).
+    static func rawPDF(pages: [(content: String, rotate: Int)], images: [RawImage], forms: [(name: String, content: String)] = [],
+                       outline: [(title: String, page: Int)] = [], to url: URL) {
         var offsets: [Int] = []
         var body = Data("%PDF-1.7\n".utf8)
 
@@ -217,7 +227,8 @@ enum DocumentFixtures {
         let pageNumbers = (0..<pages.count).map { 3 + $0 * 2 }
         let kids = pageNumbers.map { "\($0) 0 R" }.joined(separator: " ")
         let fontNumber = 3 + pages.count * 2 + images.count + forms.count
-        object(1, "<< /Type /Catalog /Pages 2 0 R >>")
+        let outlineNumber = fontNumber + 1
+        object(1, outline.isEmpty ? "<< /Type /Catalog /Pages 2 0 R >>" : "<< /Type /Catalog /Pages 2 0 R /Outlines \(outlineNumber) 0 R >>")
         object(2, "<< /Type /Pages /Kids [\(kids)] /Count \(pages.count) >>")
         let names = images.map(\.name) + forms.map(\.name)
         let xobjects = names.isEmpty ? "" : "/XObject << \(names.enumerated().map { "/\($0.element) \(3 + pages.count * 2 + $0.offset) 0 R" }.joined(separator: " ")) >>"
@@ -241,9 +252,17 @@ enum DocumentFixtures {
                          payload: Data(form.content.utf8))
         }
         object(fontNumber, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>")
+        if !outline.isEmpty {
+            object(outlineNumber, "<< /Type /Outlines /First \(outlineNumber + 1) 0 R /Last \(outlineNumber + outline.count) 0 R /Count \(outline.count) >>")
+            for (index, entry) in outline.enumerated() {
+                let number = outlineNumber + 1 + index
+                let siblings = (index > 0 ? "/Prev \(number - 1) 0 R " : "") + (index + 1 < outline.count ? "/Next \(number + 1) 0 R" : "")
+                object(number, "<< /Title (\(entry.title)) /Parent \(outlineNumber) 0 R \(siblings) /Dest [\(pageNumbers[entry.page - 1]) 0 R /XYZ 0 792 0] >>")
+            }
+        }
 
         let xrefOffset = body.count
-        let count = 3 + pages.count * 2 + images.count + forms.count
+        let count = 3 + pages.count * 2 + images.count + forms.count + (outline.isEmpty ? 0 : outline.count + 1)
         body.append(Data("xref\n0 \(count + 1)\n0000000000 65535 f \n".utf8))
         for offset in offsets {
             body.append(Data(String(format: "%010d 00000 n \n", offset).utf8))
