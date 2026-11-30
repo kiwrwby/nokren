@@ -34,7 +34,7 @@ struct ModelLibraryTests {
         #expect(TranscriptionLanguages.code(for: "klingon") == nil)
         #expect(TranscriptionLanguages.supported(multilingual: false) == ["en"])
         #expect(TranscriptionLanguages.name(of: "uz", locale: Locale(identifier: "en")) == "Uzbek")
-        #expect(TranscriptionLanguages.name(of: "uz", locale: Locale(identifier: "ru")) == "узбекский")
+        #expect(TranscriptionLanguages.name(of: "uz", locale: Locale(identifier: "ru")) == "Узбекский")
     }
 
     @Test func hubSourcesAreValidatedBeforeAnyRequest() throws {

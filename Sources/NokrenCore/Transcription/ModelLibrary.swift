@@ -53,7 +53,8 @@ public enum TranscriptionLanguages {
 
     /// The language's name in `locale`, falling back to Whisper's English name.
     public static func name(of code: String, locale: Locale = .current) -> String {
-        if let name = locale.localizedString(forLanguageCode: code), name != code { return name }
+        // Russian and others name languages in lower case ("узбекский"); a list or a label starts with a capital.
+        if let name = locale.localizedString(forLanguageCode: code), name != code { return name.prefix(1).uppercased(with: locale) + name.dropFirst() }
         return Constants.languages.first { $0.value == code }?.key.capitalized ?? code
     }
 
