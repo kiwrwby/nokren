@@ -1,0 +1,146 @@
+{
+  "extDescription": {
+    "message": "Mac компьютерингиздаги Nokren иловаси ёрдамида ҳаволаларни тозаланг, медиа юклаб олинг, мақола ва PDF файлларни Markdown сифатида сақланг."
+  },
+  "actionsLabel": {
+    "message": "Амаллар"
+  },
+  "copyCleanLink": {
+    "message": "Тоза ҳаволадан нусха олиш"
+  },
+  "downloadVideo": {
+    "message": "Видеони юклаб олиш"
+  },
+  "downloadAudio": {
+    "message": "Аудиони юклаб олиш"
+  },
+  "savePageAsMarkdown": {
+    "message": "Саҳифани Markdown сифатида сақлаш"
+  },
+  "convertPdfToMarkdown": {
+    "message": "PDF файлни Markdown форматига конвертация қилиш"
+  },
+  "recentJobs": {
+    "message": "Сўнггилар"
+  },
+  "menuCleanSelection": {
+    "message": "Белгиланган матндан тоза ҳаволаларни нусхалаш"
+  },
+  "menuDownload": {
+    "message": "Nokren орқали юклаб олиш"
+  },
+  "copiedLinkValue": {
+    "message": "Нусхаланди: $1"
+  },
+  "copiedCleanLink": {
+    "message": "Тоза ҳавола нусхаланди"
+  },
+  "copiedCleanLinks": {
+    "message": "Нусхаланган тоза ҳаволалар: $1"
+  },
+  "selectionHasNoLinks": {
+    "message": "Белгиланган матнда веб-ҳаволалар йўқ."
+  },
+  "flashDownloading": {
+    "message": "Nokren иловасида юклаб олинмоқда"
+  },
+  "flashConverting": {
+    "message": "Nokren иловасида конвертация қилинмоқда"
+  },
+  "flashSaving": {
+    "message": "Nokren иловасида Markdown сифатида сақланмоқда"
+  },
+  "pageUnreadable": {
+    "message": "Бу саҳифани ўқиб бўлмайди."
+  },
+  "genericFailure": {
+    "message": "Nokren буни бажара олмади."
+  },
+  "notInstalled": {
+    "message": "Nokren бу браузер учун созланмаган. Nokren иловасида Созламалар → Умумий → Браузер кенгайтмаси бўлимини очинг ва “Nokren браузер кенгайтмасига рухсат бериш” параметрини ёқинг."
+  },
+  "stoppedResponding": {
+    "message": "Nokren жавоб бермай қолди. Nokren иловасини очиб, қайта уриниб кўринг."
+  },
+  "cantReach": {
+    "message": "Nokren билан боғланиб бўлмади."
+  },
+  "noAnswer": {
+    "message": "Nokren жавоб бермади."
+  },
+  "connectionClosed": {
+    "message": "Nokren билан алоқа ёпилди."
+  },
+  "pageCantBeSent": {
+    "message": "Бу саҳифани Nokren иловасига юбориб бўлмайди"
+  },
+  "copiedValue": {
+    "message": "Нусхаланди: $1"
+  },
+  "copiedNothingRemoved": {
+    "message": "Нусхаланди; ҳаволада олиб ташланадиган нарса йўқ эди."
+  },
+  "statusDownloading": {
+    "message": "Nokren иловасида юклаб олинмоқда."
+  },
+  "statusSaving": {
+    "message": "Nokren иловасида Markdown сифатида сақланмоқда."
+  },
+  "pageTooLarge": {
+    "message": "Саҳифа ҳажми 10 MB дан катта."
+  },
+  "readingPdf": {
+    "message": "PDF ўқилмоқда…"
+  },
+  "pdfTooLarge": {
+    "message": "200 MB дан катта PDF файлларни браузердан юбориб бўлмайди."
+  },
+  "fetchingPdf": {
+    "message": "Nokren PDF файлни олиб, конвертация қилмоқда."
+  },
+  "sendingPdf": {
+    "message": "PDF юборилмоқда… $1"
+  },
+  "convertingPdf": {
+    "message": "PDF Nokren иловасида конвертация қилинмоқда."
+  },
+  "jobWaiting": {
+    "message": "Кутилмоқда"
+  },
+  "jobWorking": {
+    "message": "Бажарилмоқда"
+  },
+  "jobDone": {
+    "message": "Тайёр"
+  },
+  "jobFailed": {
+    "message": "Муваффақиятсиз"
+  },
+  "jobCancelled": {
+    "message": "Бекор қилинди"
+  },
+  "jobMoreOutputs": {
+    "message": "$1 ва яна $2"
+  },
+  "open": {
+    "message": "Очиш"
+  },
+  "openItem": {
+    "message": "Очиш: $1"
+  },
+  "show": {
+    "message": "Кўрсатиш"
+  },
+  "showItemInFinder": {
+    "message": "Finder иловасида кўрсатиш: $1"
+  },
+  "cancel": {
+    "message": "Бекор қилиш"
+  },
+  "cancelItem": {
+    "message": "Бекор қилиш: $1"
+  },
+  "itemProgress": {
+    "message": "Жараён: $1"
+  }
+}

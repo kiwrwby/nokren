@@ -1,0 +1,146 @@
+{
+  "extDescription": {
+    "message": "Mac-тағы Nokren қолданбасы арқылы сілтемелерді тазалаңыз, медиа жүктеп алыңыз, мақалалар мен PDF файлдарын Markdown ретінде сақтаңыз."
+  },
+  "actionsLabel": {
+    "message": "Әрекеттер"
+  },
+  "copyCleanLink": {
+    "message": "Таза сілтемені көшіру"
+  },
+  "downloadVideo": {
+    "message": "Бейнені жүктеп алу"
+  },
+  "downloadAudio": {
+    "message": "Аудионы жүктеп алу"
+  },
+  "savePageAsMarkdown": {
+    "message": "Бетті Markdown ретінде сақтау"
+  },
+  "convertPdfToMarkdown": {
+    "message": "PDF-ті Markdown пішіміне түрлендіру"
+  },
+  "recentJobs": {
+    "message": "Соңғылар"
+  },
+  "menuCleanSelection": {
+    "message": "Белгіленген мәтіннен таза сілтемелерді көшіру"
+  },
+  "menuDownload": {
+    "message": "Nokren арқылы жүктеп алу"
+  },
+  "copiedLinkValue": {
+    "message": "Көшірілді: $1"
+  },
+  "copiedCleanLink": {
+    "message": "Таза сілтеме көшірілді"
+  },
+  "copiedCleanLinks": {
+    "message": "Көшірілген таза сілтемелер: $1"
+  },
+  "selectionHasNoLinks": {
+    "message": "Белгіленген мәтінде веб-сілтемелер жоқ."
+  },
+  "flashDownloading": {
+    "message": "Nokren-де жүктеп алынуда"
+  },
+  "flashConverting": {
+    "message": "Nokren-де түрлендірілуде"
+  },
+  "flashSaving": {
+    "message": "Nokren-де Markdown ретінде сақталуда"
+  },
+  "pageUnreadable": {
+    "message": "Бұл бетті оқу мүмкін емес."
+  },
+  "genericFailure": {
+    "message": "Nokren мұны орындай алмады."
+  },
+  "notInstalled": {
+    "message": "Nokren бұл браузер үшін бапталмаған. Nokren ішінде Баптаулар → Жалпы → Браузер кеңейтуі бөлімін ашып, «Nokren браузер кеңейтуіне рұқсат беру» опциясын қосыңыз."
+  },
+  "stoppedResponding": {
+    "message": "Nokren жауап беруді тоқтатты. Nokren-ді ашып, қайталап көріңіз."
+  },
+  "cantReach": {
+    "message": "Nokren-ге қосылу мүмкін болмады."
+  },
+  "noAnswer": {
+    "message": "Nokren жауап бермеді."
+  },
+  "connectionClosed": {
+    "message": "Nokren-мен байланыс жабылды."
+  },
+  "pageCantBeSent": {
+    "message": "Бұл бетті Nokren-ге жіберу мүмкін емес"
+  },
+  "copiedValue": {
+    "message": "Көшірілді: $1"
+  },
+  "copiedNothingRemoved": {
+    "message": "Көшірілді; сілтемеде алып тастайтын ештеңе болмады."
+  },
+  "statusDownloading": {
+    "message": "Nokren-де жүктеп алынуда."
+  },
+  "statusSaving": {
+    "message": "Nokren-де Markdown ретінде сақталуда."
+  },
+  "pageTooLarge": {
+    "message": "Бет 10 МБ-тан үлкен."
+  },
+  "readingPdf": {
+    "message": "PDF оқылуда…"
+  },
+  "pdfTooLarge": {
+    "message": "200 МБ-тан асатын PDF файлдарын браузерден жіберу мүмкін емес."
+  },
+  "fetchingPdf": {
+    "message": "Nokren PDF-ті алып, түрлендіруде."
+  },
+  "sendingPdf": {
+    "message": "PDF жіберілуде… $1"
+  },
+  "convertingPdf": {
+    "message": "PDF Nokren-де түрлендірілуде."
+  },
+  "jobWaiting": {
+    "message": "Күтуде"
+  },
+  "jobWorking": {
+    "message": "Орындалуда"
+  },
+  "jobDone": {
+    "message": "Дайын"
+  },
+  "jobFailed": {
+    "message": "Сәтсіз"
+  },
+  "jobCancelled": {
+    "message": "Бас тартылды"
+  },
+  "jobMoreOutputs": {
+    "message": "$1 және тағы $2"
+  },
+  "open": {
+    "message": "Ашу"
+  },
+  "openItem": {
+    "message": "Ашу: $1"
+  },
+  "show": {
+    "message": "Көрсету"
+  },
+  "showItemInFinder": {
+    "message": "Finder қолданбасында көрсету: $1"
+  },
+  "cancel": {
+    "message": "Бас тарту"
+  },
+  "cancelItem": {
+    "message": "Бас тарту: $1"
+  },
+  "itemProgress": {
+    "message": "Барысы: $1"
+  }
+}

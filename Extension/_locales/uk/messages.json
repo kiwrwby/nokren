@@ -1,0 +1,146 @@
+{
+  "extDescription": {
+    "message": "Очищайте посилання, завантажуйте медіа та зберігайте статті й PDF у Markdown за допомогою програми Nokren на Mac."
+  },
+  "actionsLabel": {
+    "message": "Дії"
+  },
+  "copyCleanLink": {
+    "message": "Скопіювати чисте посилання"
+  },
+  "downloadVideo": {
+    "message": "Завантажити відео"
+  },
+  "downloadAudio": {
+    "message": "Завантажити аудіо"
+  },
+  "savePageAsMarkdown": {
+    "message": "Зберегти сторінку в Markdown"
+  },
+  "convertPdfToMarkdown": {
+    "message": "Конвертувати PDF у Markdown"
+  },
+  "recentJobs": {
+    "message": "Нещодавні"
+  },
+  "menuCleanSelection": {
+    "message": "Скопіювати чисті посилання з виділення"
+  },
+  "menuDownload": {
+    "message": "Завантажити в Nokren"
+  },
+  "copiedLinkValue": {
+    "message": "Скопійовано: $1"
+  },
+  "copiedCleanLink": {
+    "message": "Чисте посилання скопійовано"
+  },
+  "copiedCleanLinks": {
+    "message": "Скопійовано чистих посилань: $1"
+  },
+  "selectionHasNoLinks": {
+    "message": "У виділенні немає вебпосилань."
+  },
+  "flashDownloading": {
+    "message": "Завантаження в Nokren"
+  },
+  "flashConverting": {
+    "message": "Конвертування в Nokren"
+  },
+  "flashSaving": {
+    "message": "Збереження в Markdown у Nokren"
+  },
+  "pageUnreadable": {
+    "message": "Цю сторінку не вдається прочитати."
+  },
+  "genericFailure": {
+    "message": "Nokren не вдалося це зробити."
+  },
+  "notInstalled": {
+    "message": "Nokren не налаштовано для цього браузера. У Nokren відкрийте Параметри → Загальні → Розширення для браузера й увімкніть «Дозволити розширення Nokren для браузера»."
+  },
+  "stoppedResponding": {
+    "message": "Nokren перестав відповідати. Відкрийте Nokren і спробуйте ще раз."
+  },
+  "cantReach": {
+    "message": "Не вдалося зв’язатися з Nokren."
+  },
+  "noAnswer": {
+    "message": "Nokren не відповів."
+  },
+  "connectionClosed": {
+    "message": "З’єднання з Nokren закрито."
+  },
+  "pageCantBeSent": {
+    "message": "Цю сторінку не можна надіслати в Nokren"
+  },
+  "copiedValue": {
+    "message": "Скопійовано: $1"
+  },
+  "copiedNothingRemoved": {
+    "message": "Скопійовано; у посиланні не було чого вилучати."
+  },
+  "statusDownloading": {
+    "message": "Завантаження в Nokren."
+  },
+  "statusSaving": {
+    "message": "Збереження в Markdown у Nokren."
+  },
+  "pageTooLarge": {
+    "message": "Сторінка більша за 10 МБ."
+  },
+  "readingPdf": {
+    "message": "Читання PDF…"
+  },
+  "pdfTooLarge": {
+    "message": "PDF понад 200 МБ не можна надіслати з браузера."
+  },
+  "fetchingPdf": {
+    "message": "Nokren отримує й конвертує PDF."
+  },
+  "sendingPdf": {
+    "message": "Надсилання PDF… $1"
+  },
+  "convertingPdf": {
+    "message": "Конвертування PDF у Nokren."
+  },
+  "jobWaiting": {
+    "message": "Очікування"
+  },
+  "jobWorking": {
+    "message": "Виконується"
+  },
+  "jobDone": {
+    "message": "Готово"
+  },
+  "jobFailed": {
+    "message": "З помилкою"
+  },
+  "jobCancelled": {
+    "message": "Скасовано"
+  },
+  "jobMoreOutputs": {
+    "message": "$1 і ще $2"
+  },
+  "open": {
+    "message": "Відкрити"
+  },
+  "openItem": {
+    "message": "Відкрити $1"
+  },
+  "show": {
+    "message": "Показати"
+  },
+  "showItemInFinder": {
+    "message": "Показати $1 у Finder"
+  },
+  "cancel": {
+    "message": "Скасувати"
+  },
+  "cancelItem": {
+    "message": "Скасувати $1"
+  },
+  "itemProgress": {
+    "message": "Перебіг: $1"
+  }
+}

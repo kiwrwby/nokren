@@ -1,0 +1,146 @@
+{
+  "extDescription": {
+    "message": "Bersihkan tautan, unduh media, dan simpan artikel serta PDF sebagai Markdown dengan app Nokren di Mac Anda."
+  },
+  "actionsLabel": {
+    "message": "Tindakan"
+  },
+  "copyCleanLink": {
+    "message": "Salin Tautan Bersih"
+  },
+  "downloadVideo": {
+    "message": "Unduh Video"
+  },
+  "downloadAudio": {
+    "message": "Unduh Audio"
+  },
+  "savePageAsMarkdown": {
+    "message": "Simpan Halaman sebagai Markdown"
+  },
+  "convertPdfToMarkdown": {
+    "message": "Konversi PDF ke Markdown"
+  },
+  "recentJobs": {
+    "message": "Terbaru"
+  },
+  "menuCleanSelection": {
+    "message": "Salin Tautan Bersih dari Pilihan"
+  },
+  "menuDownload": {
+    "message": "Unduh dengan Nokren"
+  },
+  "copiedLinkValue": {
+    "message": "$1 disalin"
+  },
+  "copiedCleanLink": {
+    "message": "Tautan bersih disalin"
+  },
+  "copiedCleanLinks": {
+    "message": "$1 tautan bersih disalin"
+  },
+  "selectionHasNoLinks": {
+    "message": "Pilihan tidak berisi tautan web."
+  },
+  "flashDownloading": {
+    "message": "Mengunduh di Nokren"
+  },
+  "flashConverting": {
+    "message": "Mengonversi di Nokren"
+  },
+  "flashSaving": {
+    "message": "Menyimpan sebagai Markdown di Nokren"
+  },
+  "pageUnreadable": {
+    "message": "Halaman ini tidak dapat dibaca."
+  },
+  "genericFailure": {
+    "message": "Nokren tidak dapat melakukannya."
+  },
+  "notInstalled": {
+    "message": "Nokren belum diatur untuk browser ini. Di Nokren, buka Pengaturan → Umum → Ekstensi Browser, lalu nyalakan “Izinkan Ekstensi Browser Nokren”."
+  },
+  "stoppedResponding": {
+    "message": "Nokren berhenti merespons. Buka Nokren dan coba lagi."
+  },
+  "cantReach": {
+    "message": "Tidak dapat menjangkau Nokren."
+  },
+  "noAnswer": {
+    "message": "Nokren tidak menjawab."
+  },
+  "connectionClosed": {
+    "message": "Sambungan ke Nokren ditutup."
+  },
+  "pageCantBeSent": {
+    "message": "Halaman ini tidak dapat dikirim ke Nokren"
+  },
+  "copiedValue": {
+    "message": "Disalin: $1"
+  },
+  "copiedNothingRemoved": {
+    "message": "Disalin; tautan tidak memiliki apa pun untuk dihapus."
+  },
+  "statusDownloading": {
+    "message": "Mengunduh di Nokren."
+  },
+  "statusSaving": {
+    "message": "Menyimpan sebagai Markdown di Nokren."
+  },
+  "pageTooLarge": {
+    "message": "Halaman lebih besar dari 10 MB."
+  },
+  "readingPdf": {
+    "message": "Membaca PDF…"
+  },
+  "pdfTooLarge": {
+    "message": "PDF di atas 200 MB tidak dapat dikirim dari browser."
+  },
+  "fetchingPdf": {
+    "message": "Nokren sedang mengambil dan mengonversi PDF."
+  },
+  "sendingPdf": {
+    "message": "Mengirim PDF… $1"
+  },
+  "convertingPdf": {
+    "message": "Mengonversi PDF di Nokren."
+  },
+  "jobWaiting": {
+    "message": "Menunggu"
+  },
+  "jobWorking": {
+    "message": "Memproses"
+  },
+  "jobDone": {
+    "message": "Selesai"
+  },
+  "jobFailed": {
+    "message": "Gagal"
+  },
+  "jobCancelled": {
+    "message": "Dibatalkan"
+  },
+  "jobMoreOutputs": {
+    "message": "$1 + $2 lainnya"
+  },
+  "open": {
+    "message": "Buka"
+  },
+  "openItem": {
+    "message": "Buka $1"
+  },
+  "show": {
+    "message": "Tampilkan"
+  },
+  "showItemInFinder": {
+    "message": "Tampilkan $1 di Finder"
+  },
+  "cancel": {
+    "message": "Batalkan"
+  },
+  "cancelItem": {
+    "message": "Batalkan $1"
+  },
+  "itemProgress": {
+    "message": "Kemajuan $1"
+  }
+}

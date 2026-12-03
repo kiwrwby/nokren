@@ -1,0 +1,146 @@
+{
+  "extDescription": {
+    "message": "Links bereinigen, Medien herunterladen und Artikel und PDFs als Markdown sichern – mit der Nokren-App auf deinem Mac."
+  },
+  "actionsLabel": {
+    "message": "Aktionen"
+  },
+  "copyCleanLink": {
+    "message": "Bereinigten Link kopieren"
+  },
+  "downloadVideo": {
+    "message": "Video herunterladen"
+  },
+  "downloadAudio": {
+    "message": "Audio herunterladen"
+  },
+  "savePageAsMarkdown": {
+    "message": "Seite als Markdown sichern"
+  },
+  "convertPdfToMarkdown": {
+    "message": "PDF in Markdown konvertieren"
+  },
+  "recentJobs": {
+    "message": "Zuletzt"
+  },
+  "menuCleanSelection": {
+    "message": "Bereinigte Links aus Auswahl kopieren"
+  },
+  "menuDownload": {
+    "message": "Mit Nokren herunterladen"
+  },
+  "copiedLinkValue": {
+    "message": "Kopiert: $1"
+  },
+  "copiedCleanLink": {
+    "message": "Bereinigter Link kopiert"
+  },
+  "copiedCleanLinks": {
+    "message": "Bereinigte Links kopiert: $1"
+  },
+  "selectionHasNoLinks": {
+    "message": "Die Auswahl enthält keine Weblinks."
+  },
+  "flashDownloading": {
+    "message": "Wird in Nokren heruntergeladen"
+  },
+  "flashConverting": {
+    "message": "Wird in Nokren konvertiert"
+  },
+  "flashSaving": {
+    "message": "Wird in Nokren als Markdown gesichert"
+  },
+  "pageUnreadable": {
+    "message": "Diese Seite kann nicht gelesen werden."
+  },
+  "genericFailure": {
+    "message": "Nokren konnte das nicht ausführen."
+  },
+  "notInstalled": {
+    "message": "Nokren ist für diesen Browser nicht eingerichtet. Öffne in Nokren Einstellungen → Allgemein → Browsererweiterung und aktiviere „Nokren-Browsererweiterung erlauben“."
+  },
+  "stoppedResponding": {
+    "message": "Nokren reagiert nicht mehr. Öffne Nokren und versuche es erneut."
+  },
+  "cantReach": {
+    "message": "Nokren ist nicht erreichbar."
+  },
+  "noAnswer": {
+    "message": "Nokren hat nicht geantwortet."
+  },
+  "connectionClosed": {
+    "message": "Die Verbindung zu Nokren ist geschlossen."
+  },
+  "pageCantBeSent": {
+    "message": "Diese Seite kann nicht an Nokren gesendet werden"
+  },
+  "copiedValue": {
+    "message": "Kopiert: $1"
+  },
+  "copiedNothingRemoved": {
+    "message": "Kopiert; am Link gab es nichts zu entfernen."
+  },
+  "statusDownloading": {
+    "message": "Wird in Nokren heruntergeladen."
+  },
+  "statusSaving": {
+    "message": "Wird in Nokren als Markdown gesichert."
+  },
+  "pageTooLarge": {
+    "message": "Die Seite ist größer als 10 MB."
+  },
+  "readingPdf": {
+    "message": "PDF wird gelesen …"
+  },
+  "pdfTooLarge": {
+    "message": "PDFs über 200 MB können nicht aus dem Browser gesendet werden."
+  },
+  "fetchingPdf": {
+    "message": "Nokren ruft das PDF ab und konvertiert es."
+  },
+  "sendingPdf": {
+    "message": "PDF wird gesendet … $1"
+  },
+  "convertingPdf": {
+    "message": "Das PDF wird in Nokren konvertiert."
+  },
+  "jobWaiting": {
+    "message": "Wartet"
+  },
+  "jobWorking": {
+    "message": "In Arbeit"
+  },
+  "jobDone": {
+    "message": "Fertig"
+  },
+  "jobFailed": {
+    "message": "Fehlgeschlagen"
+  },
+  "jobCancelled": {
+    "message": "Abgebrochen"
+  },
+  "jobMoreOutputs": {
+    "message": "$1 + $2 weitere"
+  },
+  "open": {
+    "message": "Öffnen"
+  },
+  "openItem": {
+    "message": "$1 öffnen"
+  },
+  "show": {
+    "message": "Zeigen"
+  },
+  "showItemInFinder": {
+    "message": "$1 im Finder zeigen"
+  },
+  "cancel": {
+    "message": "Abbrechen"
+  },
+  "cancelItem": {
+    "message": "$1 abbrechen"
+  },
+  "itemProgress": {
+    "message": "Fortschritt: $1"
+  }
+}

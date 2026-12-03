@@ -1,0 +1,146 @@
+{
+  "extDescription": {
+    "message": "اپنے Mac پر Nokren ایپ سے لنکس صاف کریں، میڈیا ڈاؤن لوڈ کریں اور مضامین اور PDFs کو Markdown کے طور پر محفوظ کریں۔"
+  },
+  "actionsLabel": {
+    "message": "کارروائیاں"
+  },
+  "copyCleanLink": {
+    "message": "صاف لنک کاپی کریں"
+  },
+  "downloadVideo": {
+    "message": "ویڈیو ڈاؤن لوڈ کریں"
+  },
+  "downloadAudio": {
+    "message": "آڈیو ڈاؤن لوڈ کریں"
+  },
+  "savePageAsMarkdown": {
+    "message": "صفحہ Markdown کے طور پر محفوظ کریں"
+  },
+  "convertPdfToMarkdown": {
+    "message": "PDF کو Markdown میں تبدیل کریں"
+  },
+  "recentJobs": {
+    "message": "حالیہ"
+  },
+  "menuCleanSelection": {
+    "message": "انتخاب سے صاف لنکس کاپی کریں"
+  },
+  "menuDownload": {
+    "message": "Nokren سے ڈاؤن لوڈ کریں"
+  },
+  "copiedLinkValue": {
+    "message": "کاپی ہو گیا: ⁨$1⁩"
+  },
+  "copiedCleanLink": {
+    "message": "صاف لنک کاپی ہو گیا"
+  },
+  "copiedCleanLinks": {
+    "message": "$1 صاف لنکس کاپی ہو گئے"
+  },
+  "selectionHasNoLinks": {
+    "message": "انتخاب میں کوئی ویب لنک نہیں ہے۔"
+  },
+  "flashDownloading": {
+    "message": "Nokren میں ڈاؤن لوڈ ہو رہا ہے"
+  },
+  "flashConverting": {
+    "message": "Nokren میں تبدیل ہو رہا ہے"
+  },
+  "flashSaving": {
+    "message": "Nokren میں Markdown کے طور پر محفوظ ہو رہا ہے"
+  },
+  "pageUnreadable": {
+    "message": "یہ صفحہ پڑھا نہیں جا سکتا۔"
+  },
+  "genericFailure": {
+    "message": "Nokren یہ نہیں کر سکا۔"
+  },
+  "notInstalled": {
+    "message": "Nokren اس براؤزر کے لیے سیٹ اپ نہیں ہے۔ Nokren میں ترتیبات ← عمومی ← براؤزر ایکسٹینشن کھولیں اور “Nokren براؤزر ایکسٹینشن کو اجازت دیں” آن کریں۔"
+  },
+  "stoppedResponding": {
+    "message": "Nokren نے جواب دینا بند کر دیا۔ Nokren کھولیں اور دوبارہ کوشش کریں۔"
+  },
+  "cantReach": {
+    "message": "Nokren تک رسائی نہیں ہو سکی۔"
+  },
+  "noAnswer": {
+    "message": "Nokren نے جواب نہیں دیا۔"
+  },
+  "connectionClosed": {
+    "message": "Nokren سے کنکشن بند ہے۔"
+  },
+  "pageCantBeSent": {
+    "message": "یہ صفحہ Nokren کو نہیں بھیجا جا سکتا"
+  },
+  "copiedValue": {
+    "message": "کاپی ہو گیا: ⁨$1⁩"
+  },
+  "copiedNothingRemoved": {
+    "message": "کاپی ہو گیا؛ لنک میں ہٹانے کے لیے کچھ نہیں تھا۔"
+  },
+  "statusDownloading": {
+    "message": "Nokren میں ڈاؤن لوڈ ہو رہا ہے۔"
+  },
+  "statusSaving": {
+    "message": "Nokren میں Markdown کے طور پر محفوظ ہو رہا ہے۔"
+  },
+  "pageTooLarge": {
+    "message": "صفحہ 10 MB سے بڑا ہے۔"
+  },
+  "readingPdf": {
+    "message": "PDF پڑھی جا رہی ہے…"
+  },
+  "pdfTooLarge": {
+    "message": "200 MB سے بڑی PDFs براؤزر سے نہیں بھیجی جا سکتیں۔"
+  },
+  "fetchingPdf": {
+    "message": "Nokren PDF لا رہا ہے اور تبدیل کر رہا ہے۔"
+  },
+  "sendingPdf": {
+    "message": "PDF بھیجی جا رہی ہے… $1"
+  },
+  "convertingPdf": {
+    "message": "Nokren میں PDF تبدیل ہو رہی ہے۔"
+  },
+  "jobWaiting": {
+    "message": "منتظر"
+  },
+  "jobWorking": {
+    "message": "پروسیسنگ"
+  },
+  "jobDone": {
+    "message": "مکمل"
+  },
+  "jobFailed": {
+    "message": "ناکام"
+  },
+  "jobCancelled": {
+    "message": "منسوخ"
+  },
+  "jobMoreOutputs": {
+    "message": "⁨$1⁩ + مزید $2"
+  },
+  "open": {
+    "message": "کھولیں"
+  },
+  "openItem": {
+    "message": "⁨$1⁩ کھولیں"
+  },
+  "show": {
+    "message": "دکھائیں"
+  },
+  "showItemInFinder": {
+    "message": "⁨$1⁩ کو Finder میں دکھائیں"
+  },
+  "cancel": {
+    "message": "منسوخ کریں"
+  },
+  "cancelItem": {
+    "message": "⁨$1⁩ منسوخ کریں"
+  },
+  "itemProgress": {
+    "message": "⁨$1⁩ کی پیش رفت"
+  }
+}

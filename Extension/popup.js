@@ -1,6 +1,6 @@
 "use strict";
 
-const { api, Connection, NokrenError, isWebURL, looksLikePDF, base64, CHUNK, MAX_UPLOAD } = globalThis.Nokren;
+const { api, t, Connection, NokrenError, isWebURL, looksLikePDF, base64, CHUNK, MAX_UPLOAD } = globalThis.Nokren;
 
 const $ = (id) => document.getElementById(id);
 const status = $("status");
@@ -27,7 +27,7 @@ async function loadTab() {
   const url = tab?.url ?? "";
   $("page-title").textContent = tab?.title || "Nokren";
   try {
-    $("page-host").textContent = isWebURL(url) ? new URL(url).host : "This page can't be sent to Nokren";
+    $("page-host").textContent = isWebURL(url) ? new URL(url).host : t("pageCantBeSent");
   } catch {
     $("page-host").textContent = "";
   }
@@ -90,13 +90,13 @@ async function run(action) {
       case "clean": {
         const result = await connection.request("link.clean", { links: [url], copy: true });
         const link = result.links?.[0];
-        say(link?.status === "cleaned" ? `Copied: ${link.cleaned}` : "Copied; the link had nothing to remove.", "success");
+        say(link?.status === "cleaned" ? t("copiedValue", link.cleaned) : t("copiedNothingRemoved"), "success");
         break;
       }
       case "video":
       case "audio":
         track(await connection.request("media.download", { url, kind: action }));
-        say("Downloading in Nokren.", "success");
+        say(t("statusDownloading"), "success");
         break;
       case "article": {
         const [result] = await api.scripting.executeScript({
@@ -104,10 +104,10 @@ async function run(action) {
           func: () => ({ html: document.documentElement.outerHTML, title: document.title, url: location.href }),
         });
         const page = result?.result;
-        if (!page?.html) throw new NokrenError("failed", "This page can't be read.");
-        if (new Blob([page.html]).size > 10 * 1024 * 1024) throw new NokrenError("tooLarge", "The page is larger than 10 MB.");
+        if (!page?.html) throw new NokrenError("failed", t("pageUnreadable"));
+        if (new Blob([page.html]).size > 10 * 1024 * 1024) throw new NokrenError("tooLarge", t("pageTooLarge"));
         track(await connection.request("article.save", { url: page.url, title: page.title, html: page.html }));
-        say("Saving as Markdown in Nokren.", "success");
+        say(t("statusSaving"), "success");
         break;
       }
       case "pdf":
@@ -115,7 +115,7 @@ async function run(action) {
         break;
     }
   } catch (error) {
-    say(error.message ?? "Nokren couldn't do that.", "error");
+    say(error.message ?? t("genericFailure"), "error");
   } finally {
     if (!connection.closed) busy(false);
   }
@@ -127,27 +127,27 @@ async function run(action) {
 async function sendPDF(url) {
   let bytes;
   try {
-    say("Reading the PDF…");
+    say(t("readingPdf"));
     const response = await fetch(url, { credentials: "include" });
     if (!response.ok) throw new Error(String(response.status));
     const length = Number(response.headers.get("content-length") ?? 0);
-    if (length > MAX_UPLOAD) throw new NokrenError("tooLarge", "PDFs over 200 MB can't be sent from the browser.");
+    if (length > MAX_UPLOAD) throw new NokrenError("tooLarge", t("pdfTooLarge"));
     bytes = new Uint8Array(await response.arrayBuffer());
   } catch (error) {
     if (error instanceof NokrenError) throw error;
     track(await connection.request("document.convert", { url }));
-    say("Nokren is fetching and converting the PDF.", "success");
+    say(t("fetchingPdf"), "success");
     return;
   }
-  if (bytes.length > MAX_UPLOAD) throw new NokrenError("tooLarge", "PDFs over 200 MB can't be sent from the browser.");
+  if (bytes.length > MAX_UPLOAD) throw new NokrenError("tooLarge", t("pdfTooLarge"));
   const name = decodeURIComponent(new URL(url).pathname.split("/").pop() || "document.pdf");
   const { upload } = await connection.request("document.upload.begin", { url, name, bytes: bytes.length });
   for (let offset = 0; offset < bytes.length; offset += CHUNK) {
-    say(`Sending the PDF… ${Math.round((offset / bytes.length) * 100)}%`);
+    say(t("sendingPdf", percent.format(offset / bytes.length)));
     await connection.request("document.upload.chunk", { upload, offset, data: base64(bytes.subarray(offset, offset + CHUNK)) });
   }
   track(await connection.request("document.upload.finish", { upload }));
-  say("Converting the PDF in Nokren.", "success");
+  say(t("convertingPdf"), "success");
 }
 
 function track(result) {
@@ -157,15 +157,19 @@ function track(result) {
 
 // MARK: Jobs
 
-const STATE = { queued: "Waiting", running: "", succeeded: "Done", failed: "Failed", cancelled: "Cancelled" };
+const percent = new Intl.NumberFormat(api.i18n.getUILanguage(), { style: "percent" });
+const STATE = { queued: t("jobWaiting"), running: "", succeeded: t("jobDone"), failed: t("jobFailed"), cancelled: t("jobCancelled") };
 
 function detail(job) {
   if (job.state === "running") {
-    const percent = typeof job.fraction === "number" ? ` ${Math.round(job.fraction * 100)}%` : "";
-    return `${job.phase ?? "Working"}${percent}`;
+    const fraction = typeof job.fraction === "number" ? ` ${percent.format(job.fraction)}` : "";
+    return `${job.phase ?? t("jobWorking")}${fraction}`;
   }
-  if (job.state === "succeeded") return job.output ? `${job.output}${job.outputs > 1 ? ` + ${job.outputs - 1} more` : ""}` : "Done";
-  if (job.state === "failed") return job.message ?? "Failed";
+  if (job.state === "succeeded") {
+    if (!job.output) return t("jobDone");
+    return job.outputs > 1 ? t("jobMoreOutputs", job.output, (job.outputs - 1).toLocaleString(api.i18n.getUILanguage())) : job.output;
+  }
+  if (job.state === "failed") return job.message ?? t("jobFailed");
   return STATE[job.state] ?? job.state;
 }
 
@@ -195,24 +199,26 @@ function renderJobs() {
     item.className = `job ${job.state}`;
     const title = document.createElement("div");
     title.className = "job-title";
+    title.dir = "auto"; // file and page names keep their own direction in an RTL popup
     title.textContent = job.title;
     const info = document.createElement("div");
     info.className = "job-detail";
+    info.dir = "auto";
     info.textContent = detail(job);
     const buttons = document.createElement("div");
     buttons.className = "job-buttons";
     if (job.state === "succeeded" && job.outputs > 0) {
-      buttons.append(button("Open", () => jobAction("job.open", job), `Open ${job.output ?? job.title}`));
-      buttons.append(button("Show", () => jobAction("job.reveal", job), `Show ${job.output ?? job.title} in Finder`));
+      buttons.append(button(t("open"), () => jobAction("job.open", job), t("openItem", job.output ?? job.title)));
+      buttons.append(button(t("show"), () => jobAction("job.reveal", job), t("showItemInFinder", job.output ?? job.title)));
     } else if (job.state === "running" || job.state === "queued") {
-      buttons.append(button("Cancel", () => jobAction("job.cancel", job), `Cancel ${job.title}`));
+      buttons.append(button(t("cancel"), () => jobAction("job.cancel", job), t("cancelItem", job.title)));
     }
     item.append(title, buttons);
     if (job.state === "running") {
       const bar = document.createElement("progress");
       bar.max = 1;
       if (typeof job.fraction === "number") bar.value = job.fraction;
-      bar.setAttribute("aria-label", `${job.title} progress`);
+      bar.setAttribute("aria-label", t("itemProgress", job.title));
       item.append(bar);
     }
     item.append(info);
@@ -235,6 +241,12 @@ document.addEventListener("keydown", (event) => {
   buttons[index === -1 ? 0 : next].focus();
   event.preventDefault();
 });
+
+// Static labels from _locales; dir follows the browser's language (Arabic, Urdu).
+document.documentElement.lang = api.i18n.getUILanguage();
+document.documentElement.dir = t("@@bidi_dir");
+for (const element of document.querySelectorAll("[data-i18n]")) element.textContent = t(element.dataset.i18n);
+for (const element of document.querySelectorAll("[data-i18n-label]")) element.setAttribute("aria-label", t(element.dataset.i18nLabel));
 
 for (const element of document.querySelectorAll(".actions button")) {
   element.addEventListener("click", () => run(element.dataset.action));

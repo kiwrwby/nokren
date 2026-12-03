@@ -1,0 +1,146 @@
+{
+  "extDescription": {
+    "message": "Čistěte odkazy, stahujte média a ukládejte články a PDF jako Markdown pomocí aplikace Nokren ve vašem Macu."
+  },
+  "actionsLabel": {
+    "message": "Akce"
+  },
+  "copyCleanLink": {
+    "message": "Kopírovat čistý odkaz"
+  },
+  "downloadVideo": {
+    "message": "Stáhnout video"
+  },
+  "downloadAudio": {
+    "message": "Stáhnout zvuk"
+  },
+  "savePageAsMarkdown": {
+    "message": "Uložit stránku jako Markdown"
+  },
+  "convertPdfToMarkdown": {
+    "message": "Převést PDF do Markdownu"
+  },
+  "recentJobs": {
+    "message": "Nedávné"
+  },
+  "menuCleanSelection": {
+    "message": "Kopírovat čisté odkazy z výběru"
+  },
+  "menuDownload": {
+    "message": "Stáhnout v Nokrenu"
+  },
+  "copiedLinkValue": {
+    "message": "Zkopírováno: $1"
+  },
+  "copiedCleanLink": {
+    "message": "Čistý odkaz zkopírován"
+  },
+  "copiedCleanLinks": {
+    "message": "Zkopírované čisté odkazy: $1"
+  },
+  "selectionHasNoLinks": {
+    "message": "Výběr neobsahuje žádné webové odkazy."
+  },
+  "flashDownloading": {
+    "message": "Stahuje se v Nokrenu"
+  },
+  "flashConverting": {
+    "message": "Převádí se v Nokrenu"
+  },
+  "flashSaving": {
+    "message": "Ukládá se jako Markdown v Nokrenu"
+  },
+  "pageUnreadable": {
+    "message": "Tuto stránku nelze přečíst."
+  },
+  "genericFailure": {
+    "message": "Nokren to nedokázal provést."
+  },
+  "notInstalled": {
+    "message": "Nokren není pro tento prohlížeč nastavený. V Nokrenu otevřete Nastavení → Obecné → Rozšíření prohlížeče a zapněte „Povolit rozšíření prohlížeče Nokren“."
+  },
+  "stoppedResponding": {
+    "message": "Nokren přestal odpovídat. Otevřete Nokren a zkuste to znovu."
+  },
+  "cantReach": {
+    "message": "Nokren není dostupný."
+  },
+  "noAnswer": {
+    "message": "Nokren neodpověděl."
+  },
+  "connectionClosed": {
+    "message": "Spojení s Nokrenem je uzavřené."
+  },
+  "pageCantBeSent": {
+    "message": "Tuto stránku nelze do Nokrenu odeslat"
+  },
+  "copiedValue": {
+    "message": "Zkopírováno: $1"
+  },
+  "copiedNothingRemoved": {
+    "message": "Zkopírováno; odkaz neobsahoval nic k odstranění."
+  },
+  "statusDownloading": {
+    "message": "Stahuje se v Nokrenu."
+  },
+  "statusSaving": {
+    "message": "Ukládá se jako Markdown v Nokrenu."
+  },
+  "pageTooLarge": {
+    "message": "Stránka je větší než 10 MB."
+  },
+  "readingPdf": {
+    "message": "Čtení PDF…"
+  },
+  "pdfTooLarge": {
+    "message": "PDF větší než 200 MB nelze z prohlížeče odeslat."
+  },
+  "fetchingPdf": {
+    "message": "Nokren načítá a převádí PDF."
+  },
+  "sendingPdf": {
+    "message": "Odesílání PDF… $1"
+  },
+  "convertingPdf": {
+    "message": "PDF se převádí v Nokrenu."
+  },
+  "jobWaiting": {
+    "message": "Čeká"
+  },
+  "jobWorking": {
+    "message": "Probíhá"
+  },
+  "jobDone": {
+    "message": "Hotovo"
+  },
+  "jobFailed": {
+    "message": "Selhalo"
+  },
+  "jobCancelled": {
+    "message": "Zrušeno"
+  },
+  "jobMoreOutputs": {
+    "message": "$1 + další: $2"
+  },
+  "open": {
+    "message": "Otevřít"
+  },
+  "openItem": {
+    "message": "Otevřít $1"
+  },
+  "show": {
+    "message": "Zobrazit"
+  },
+  "showItemInFinder": {
+    "message": "Zobrazit $1 ve Finderu"
+  },
+  "cancel": {
+    "message": "Zrušit"
+  },
+  "cancelItem": {
+    "message": "Zrušit $1"
+  },
+  "itemProgress": {
+    "message": "Průběh: $1"
+  }
+}

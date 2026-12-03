@@ -1,0 +1,146 @@
+{
+  "extDescription": {
+    "message": "ล้างลิงก์ ดาวน์โหลดสื่อ และบันทึกบทความและ PDF เป็น Markdown ด้วยแอป Nokren บน Mac ของคุณ"
+  },
+  "actionsLabel": {
+    "message": "การทำงาน"
+  },
+  "copyCleanLink": {
+    "message": "คัดลอกลิงก์ที่ล้างแล้ว"
+  },
+  "downloadVideo": {
+    "message": "ดาวน์โหลดวิดีโอ"
+  },
+  "downloadAudio": {
+    "message": "ดาวน์โหลดเสียง"
+  },
+  "savePageAsMarkdown": {
+    "message": "บันทึกหน้าเป็น Markdown"
+  },
+  "convertPdfToMarkdown": {
+    "message": "แปลง PDF เป็น Markdown"
+  },
+  "recentJobs": {
+    "message": "ล่าสุด"
+  },
+  "menuCleanSelection": {
+    "message": "คัดลอกลิงก์ที่ล้างแล้วจากส่วนที่เลือก"
+  },
+  "menuDownload": {
+    "message": "ดาวน์โหลดด้วย Nokren"
+  },
+  "copiedLinkValue": {
+    "message": "คัดลอก $1 แล้ว"
+  },
+  "copiedCleanLink": {
+    "message": "คัดลอกลิงก์ที่ล้างแล้วเรียบร้อย"
+  },
+  "copiedCleanLinks": {
+    "message": "คัดลอกลิงก์ที่ล้างแล้ว $1 ลิงก์"
+  },
+  "selectionHasNoLinks": {
+    "message": "ส่วนที่เลือกไม่มีลิงก์เว็บ"
+  },
+  "flashDownloading": {
+    "message": "กำลังดาวน์โหลดใน Nokren"
+  },
+  "flashConverting": {
+    "message": "กำลังแปลงใน Nokren"
+  },
+  "flashSaving": {
+    "message": "กำลังบันทึกเป็น Markdown ใน Nokren"
+  },
+  "pageUnreadable": {
+    "message": "อ่านหน้านี้ไม่ได้"
+  },
+  "genericFailure": {
+    "message": "Nokren ทำสิ่งนั้นไม่ได้"
+  },
+  "notInstalled": {
+    "message": "ยังไม่ได้ตั้งค่า Nokren สำหรับเบราว์เซอร์นี้ ใน Nokren ให้เปิด การตั้งค่า → ทั่วไป → ส่วนขยายเบราว์เซอร์ แล้วเปิดใช้ “อนุญาตส่วนขยายเบราว์เซอร์ Nokren”"
+  },
+  "stoppedResponding": {
+    "message": "Nokren หยุดตอบสนอง เปิด Nokren แล้วลองอีกครั้ง"
+  },
+  "cantReach": {
+    "message": "ไม่สามารถเข้าถึง Nokren"
+  },
+  "noAnswer": {
+    "message": "Nokren ไม่ตอบกลับ"
+  },
+  "connectionClosed": {
+    "message": "การเชื่อมต่อกับ Nokren ถูกปิดแล้ว"
+  },
+  "pageCantBeSent": {
+    "message": "ส่งหน้านี้ไปยัง Nokren ไม่ได้"
+  },
+  "copiedValue": {
+    "message": "คัดลอกแล้ว: $1"
+  },
+  "copiedNothingRemoved": {
+    "message": "คัดลอกแล้ว ลิงก์ไม่มีสิ่งใดให้เอาออก"
+  },
+  "statusDownloading": {
+    "message": "กำลังดาวน์โหลดใน Nokren"
+  },
+  "statusSaving": {
+    "message": "กำลังบันทึกเป็น Markdown ใน Nokren"
+  },
+  "pageTooLarge": {
+    "message": "หน้าเว็บมีขนาดใหญ่กว่า 10 MB"
+  },
+  "readingPdf": {
+    "message": "กำลังอ่าน PDF…"
+  },
+  "pdfTooLarge": {
+    "message": "ส่ง PDF ที่ใหญ่กว่า 200 MB จากเบราว์เซอร์ไม่ได้"
+  },
+  "fetchingPdf": {
+    "message": "Nokren กำลังดึงและแปลง PDF"
+  },
+  "sendingPdf": {
+    "message": "กำลังส่ง PDF… $1"
+  },
+  "convertingPdf": {
+    "message": "กำลังแปลง PDF ใน Nokren"
+  },
+  "jobWaiting": {
+    "message": "กำลังรอ"
+  },
+  "jobWorking": {
+    "message": "กำลังทำงาน"
+  },
+  "jobDone": {
+    "message": "เสร็จสิ้น"
+  },
+  "jobFailed": {
+    "message": "ล้มเหลว"
+  },
+  "jobCancelled": {
+    "message": "ยกเลิกแล้ว"
+  },
+  "jobMoreOutputs": {
+    "message": "$1 + อีก $2 รายการ"
+  },
+  "open": {
+    "message": "เปิด"
+  },
+  "openItem": {
+    "message": "เปิด $1"
+  },
+  "show": {
+    "message": "แสดง"
+  },
+  "showItemInFinder": {
+    "message": "แสดง $1 ใน Finder"
+  },
+  "cancel": {
+    "message": "ยกเลิก"
+  },
+  "cancelItem": {
+    "message": "ยกเลิก $1"
+  },
+  "itemProgress": {
+    "message": "ความคืบหน้าของ $1"
+  }
+}

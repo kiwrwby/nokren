@@ -1,0 +1,146 @@
+{
+  "extDescription": {
+    "message": "Mac의 Nokren 앱으로 링크를 정리하고, 미디어를 다운로드하고, 기사와 PDF를 Markdown으로 저장합니다."
+  },
+  "actionsLabel": {
+    "message": "동작"
+  },
+  "copyCleanLink": {
+    "message": "정리된 링크 복사"
+  },
+  "downloadVideo": {
+    "message": "비디오 다운로드"
+  },
+  "downloadAudio": {
+    "message": "오디오 다운로드"
+  },
+  "savePageAsMarkdown": {
+    "message": "페이지를 Markdown으로 저장"
+  },
+  "convertPdfToMarkdown": {
+    "message": "PDF를 Markdown으로 변환"
+  },
+  "recentJobs": {
+    "message": "최근 항목"
+  },
+  "menuCleanSelection": {
+    "message": "선택 영역의 링크 정리 및 복사"
+  },
+  "menuDownload": {
+    "message": "Nokren으로 다운로드"
+  },
+  "copiedLinkValue": {
+    "message": "복사됨: $1"
+  },
+  "copiedCleanLink": {
+    "message": "정리된 링크를 복사함"
+  },
+  "copiedCleanLinks": {
+    "message": "정리된 링크 $1개를 복사함"
+  },
+  "selectionHasNoLinks": {
+    "message": "선택 영역에 웹 링크가 없습니다."
+  },
+  "flashDownloading": {
+    "message": "Nokren에서 다운로드 중"
+  },
+  "flashConverting": {
+    "message": "Nokren에서 변환 중"
+  },
+  "flashSaving": {
+    "message": "Nokren에서 Markdown으로 저장 중"
+  },
+  "pageUnreadable": {
+    "message": "이 페이지를 읽을 수 없습니다."
+  },
+  "genericFailure": {
+    "message": "Nokren이 이 작업을 수행할 수 없습니다."
+  },
+  "notInstalled": {
+    "message": "이 브라우저에 Nokren이 설정되어 있지 않습니다. Nokren에서 설정 → 일반 → 브라우저 확장 프로그램을 열고 ‘Nokren 브라우저 확장 프로그램 허용’을 켜십시오."
+  },
+  "stoppedResponding": {
+    "message": "Nokren이 응답하지 않습니다. Nokren을 열고 다시 시도하십시오."
+  },
+  "cantReach": {
+    "message": "Nokren에 연결할 수 없습니다."
+  },
+  "noAnswer": {
+    "message": "Nokren이 응답하지 않았습니다."
+  },
+  "connectionClosed": {
+    "message": "Nokren과의 연결이 닫혔습니다."
+  },
+  "pageCantBeSent": {
+    "message": "이 페이지는 Nokren으로 보낼 수 없습니다"
+  },
+  "copiedValue": {
+    "message": "복사됨: $1"
+  },
+  "copiedNothingRemoved": {
+    "message": "복사됨. 링크에서 제거할 항목이 없었습니다."
+  },
+  "statusDownloading": {
+    "message": "Nokren에서 다운로드 중입니다."
+  },
+  "statusSaving": {
+    "message": "Nokren에서 Markdown으로 저장 중입니다."
+  },
+  "pageTooLarge": {
+    "message": "페이지가 10MB보다 큽니다."
+  },
+  "readingPdf": {
+    "message": "PDF 읽는 중…"
+  },
+  "pdfTooLarge": {
+    "message": "200MB를 넘는 PDF는 브라우저에서 보낼 수 없습니다."
+  },
+  "fetchingPdf": {
+    "message": "Nokren이 PDF를 가져와 변환하는 중입니다."
+  },
+  "sendingPdf": {
+    "message": "PDF 보내는 중… $1"
+  },
+  "convertingPdf": {
+    "message": "Nokren에서 PDF를 변환하는 중입니다."
+  },
+  "jobWaiting": {
+    "message": "대기 중"
+  },
+  "jobWorking": {
+    "message": "처리 중"
+  },
+  "jobDone": {
+    "message": "완료"
+  },
+  "jobFailed": {
+    "message": "실패"
+  },
+  "jobCancelled": {
+    "message": "취소됨"
+  },
+  "jobMoreOutputs": {
+    "message": "$1 외 $2개"
+  },
+  "open": {
+    "message": "열기"
+  },
+  "openItem": {
+    "message": "$1 열기"
+  },
+  "show": {
+    "message": "보기"
+  },
+  "showItemInFinder": {
+    "message": "Finder에서 $1 보기"
+  },
+  "cancel": {
+    "message": "취소"
+  },
+  "cancelItem": {
+    "message": "$1 취소"
+  },
+  "itemProgress": {
+    "message": "$1 진행 상황"
+  }
+}

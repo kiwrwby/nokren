@@ -15,24 +15,27 @@
     }
   }
 
+  // Strings come from _locales in the browser's language; text from the app arrives in the app's language.
+  const t = (name, ...substitutions) => api.i18n.getMessage(name, substitutions.map(String));
+
   const nextId = () => `${Date.now().toString(36)}-${(++counter).toString(36)}`;
 
   // Browsers report a missing or refused host with their own wording; turn it into what to do.
   function hostError(message) {
     const text = String(message ?? "");
     if (/not found|no such native application|not installed|access .* forbidden|forbidden/i.test(text)) {
-      return new NokrenError("notInstalled", "Nokren isn't set up for this browser. In Nokren, open Settings → General → Browser Extension and click Set Up.");
+      return new NokrenError("notInstalled", t("notInstalled"));
     }
     if (/exited|disconnected|closed/i.test(text)) {
-      return new NokrenError("appUnavailable", "Nokren stopped responding. Open Nokren and try again.");
+      return new NokrenError("appUnavailable", t("stoppedResponding"));
     }
-    return new NokrenError("appUnavailable", text || "Couldn't reach Nokren.");
+    return new NokrenError("appUnavailable", text || t("cantReach"));
   }
 
   function unwrap(reply) {
-    if (!reply || typeof reply !== "object") throw new NokrenError("appUnavailable", "Nokren didn't answer.");
+    if (!reply || typeof reply !== "object") throw new NokrenError("appUnavailable", t("noAnswer"));
     if (reply.ok) return reply.result ?? {};
-    throw new NokrenError(reply.error?.code ?? "failed", reply.error?.message ?? "Nokren couldn't do that.");
+    throw new NokrenError(reply.error?.code ?? "failed", reply.error?.message ?? t("genericFailure"));
   }
 
   // One request, one host process: for the background script's context-menu actions.
@@ -82,7 +85,7 @@
     }
 
     request(op, params = {}) {
-      if (this.closed) return Promise.reject(new NokrenError("appUnavailable", "The connection to Nokren is closed."));
+      if (this.closed) return Promise.reject(new NokrenError("appUnavailable", t("connectionClosed")));
       const id = nextId();
       return new Promise((resolve, reject) => {
         this.pending.set(id, { resolve, reject });
@@ -133,5 +136,5 @@
     return btoa(binary);
   }
 
-  globalThis.Nokren = { api, request, Connection, NokrenError, linksIn, isWebURL, looksLikePDF, base64, CHUNK: 512 * 1024, MAX_UPLOAD: 200 * 1024 * 1024 };
+  globalThis.Nokren = { api, t, request, Connection, NokrenError, linksIn, isWebURL, looksLikePDF, base64, CHUNK: 512 * 1024, MAX_UPLOAD: 200 * 1024 * 1024 };
 })();

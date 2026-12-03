@@ -1,0 +1,146 @@
+{
+  "extDescription": {
+    "message": "আপনার Mac-এর Nokren অ্যাপ দিয়ে লিংক পরিষ্কার করুন, মিডিয়া ডাউনলোড করুন এবং নিবন্ধ ও PDF Markdown হিসেবে সংরক্ষণ করুন।"
+  },
+  "actionsLabel": {
+    "message": "কাজসমূহ"
+  },
+  "copyCleanLink": {
+    "message": "পরিষ্কার লিংক কপি করুন"
+  },
+  "downloadVideo": {
+    "message": "ভিডিও ডাউনলোড করুন"
+  },
+  "downloadAudio": {
+    "message": "অডিও ডাউনলোড করুন"
+  },
+  "savePageAsMarkdown": {
+    "message": "পৃষ্ঠা Markdown হিসেবে সংরক্ষণ করুন"
+  },
+  "convertPdfToMarkdown": {
+    "message": "PDF Markdown-এ রূপান্তর করুন"
+  },
+  "recentJobs": {
+    "message": "সাম্প্রতিক"
+  },
+  "menuCleanSelection": {
+    "message": "নির্বাচিত অংশ থেকে পরিষ্কার লিংক কপি করুন"
+  },
+  "menuDownload": {
+    "message": "Nokren দিয়ে ডাউনলোড করুন"
+  },
+  "copiedLinkValue": {
+    "message": "কপি করা হয়েছে: $1"
+  },
+  "copiedCleanLink": {
+    "message": "পরিষ্কার লিংক কপি করা হয়েছে"
+  },
+  "copiedCleanLinks": {
+    "message": "$1 টি পরিষ্কার লিংক কপি করা হয়েছে"
+  },
+  "selectionHasNoLinks": {
+    "message": "নির্বাচিত অংশে কোনো ওয়েব লিংক নেই।"
+  },
+  "flashDownloading": {
+    "message": "Nokren-এ ডাউনলোড হচ্ছে"
+  },
+  "flashConverting": {
+    "message": "Nokren-এ রূপান্তর হচ্ছে"
+  },
+  "flashSaving": {
+    "message": "Nokren-এ Markdown হিসেবে সংরক্ষণ হচ্ছে"
+  },
+  "pageUnreadable": {
+    "message": "এই পৃষ্ঠা পড়া যাচ্ছে না।"
+  },
+  "genericFailure": {
+    "message": "Nokren এটি করতে পারেনি।"
+  },
+  "notInstalled": {
+    "message": "এই ব্রাউজারের জন্য Nokren সেট আপ করা নেই। Nokren-এ সেটিংস → সাধারণ → ব্রাউজার এক্সটেনশন খুলে “Nokren ব্রাউজার এক্সটেনশনকে অনুমতি দিন” চালু করুন।"
+  },
+  "stoppedResponding": {
+    "message": "Nokren সাড়া দেওয়া বন্ধ করেছে। Nokren খুলে আবার চেষ্টা করুন।"
+  },
+  "cantReach": {
+    "message": "Nokren-এ পৌঁছানো যায়নি।"
+  },
+  "noAnswer": {
+    "message": "Nokren উত্তর দেয়নি।"
+  },
+  "connectionClosed": {
+    "message": "Nokren-এর সঙ্গে সংযোগ বন্ধ হয়ে গেছে।"
+  },
+  "pageCantBeSent": {
+    "message": "এই পৃষ্ঠা Nokren-এ পাঠানো যাবে না"
+  },
+  "copiedValue": {
+    "message": "কপি করা হয়েছে: $1"
+  },
+  "copiedNothingRemoved": {
+    "message": "কপি করা হয়েছে; লিংকে সরানোর মতো কিছু ছিল না।"
+  },
+  "statusDownloading": {
+    "message": "Nokren-এ ডাউনলোড হচ্ছে।"
+  },
+  "statusSaving": {
+    "message": "Nokren-এ Markdown হিসেবে সংরক্ষণ হচ্ছে।"
+  },
+  "pageTooLarge": {
+    "message": "পৃষ্ঠাটি 10 MB-এর চেয়ে বড়।"
+  },
+  "readingPdf": {
+    "message": "PDF পড়া হচ্ছে…"
+  },
+  "pdfTooLarge": {
+    "message": "200 MB-এর বেশি PDF ব্রাউজার থেকে পাঠানো যায় না।"
+  },
+  "fetchingPdf": {
+    "message": "Nokren PDF আনছে এবং রূপান্তর করছে।"
+  },
+  "sendingPdf": {
+    "message": "PDF পাঠানো হচ্ছে… $1"
+  },
+  "convertingPdf": {
+    "message": "Nokren-এ PDF রূপান্তর হচ্ছে।"
+  },
+  "jobWaiting": {
+    "message": "অপেক্ষমাণ"
+  },
+  "jobWorking": {
+    "message": "প্রক্রিয়া চলছে"
+  },
+  "jobDone": {
+    "message": "সম্পন্ন"
+  },
+  "jobFailed": {
+    "message": "ব্যর্থ"
+  },
+  "jobCancelled": {
+    "message": "বাতিল করা হয়েছে"
+  },
+  "jobMoreOutputs": {
+    "message": "$1 + আরও $2 টি"
+  },
+  "open": {
+    "message": "খুলুন"
+  },
+  "openItem": {
+    "message": "খুলুন: $1"
+  },
+  "show": {
+    "message": "দেখান"
+  },
+  "showItemInFinder": {
+    "message": "Finder-এ দেখান: $1"
+  },
+  "cancel": {
+    "message": "বাতিল করুন"
+  },
+  "cancelItem": {
+    "message": "বাতিল করুন: $1"
+  },
+  "itemProgress": {
+    "message": "অগ্রগতি: $1"
+  }
+}

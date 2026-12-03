@@ -1,0 +1,146 @@
+{
+  "extDescription": {
+    "message": "使用 Mac 上的 Nokren App 清理链接、下载媒体，并将文章和 PDF 存储为 Markdown。"
+  },
+  "actionsLabel": {
+    "message": "操作"
+  },
+  "copyCleanLink": {
+    "message": "拷贝干净链接"
+  },
+  "downloadVideo": {
+    "message": "下载视频"
+  },
+  "downloadAudio": {
+    "message": "下载音频"
+  },
+  "savePageAsMarkdown": {
+    "message": "将网页存储为 Markdown"
+  },
+  "convertPdfToMarkdown": {
+    "message": "将 PDF 转换为 Markdown"
+  },
+  "recentJobs": {
+    "message": "最近"
+  },
+  "menuCleanSelection": {
+    "message": "从所选内容拷贝干净链接"
+  },
+  "menuDownload": {
+    "message": "使用 Nokren 下载"
+  },
+  "copiedLinkValue": {
+    "message": "已拷贝 $1"
+  },
+  "copiedCleanLink": {
+    "message": "已拷贝干净链接"
+  },
+  "copiedCleanLinks": {
+    "message": "已拷贝 $1 个干净链接"
+  },
+  "selectionHasNoLinks": {
+    "message": "所选内容中没有网页链接。"
+  },
+  "flashDownloading": {
+    "message": "正在 Nokren 中下载"
+  },
+  "flashConverting": {
+    "message": "正在 Nokren 中转换"
+  },
+  "flashSaving": {
+    "message": "正在 Nokren 中存储为 Markdown"
+  },
+  "pageUnreadable": {
+    "message": "无法读取此网页。"
+  },
+  "genericFailure": {
+    "message": "Nokren 无法完成此操作。"
+  },
+  "notInstalled": {
+    "message": "此浏览器尚未设置 Nokren。请在 Nokren 中打开“设置” → “通用” → “浏览器扩展”，然后启用“允许 Nokren 浏览器扩展”。"
+  },
+  "stoppedResponding": {
+    "message": "Nokren 已停止响应。请打开 Nokren 后重试。"
+  },
+  "cantReach": {
+    "message": "无法连接 Nokren。"
+  },
+  "noAnswer": {
+    "message": "Nokren 没有响应。"
+  },
+  "connectionClosed": {
+    "message": "与 Nokren 的连接已关闭。"
+  },
+  "pageCantBeSent": {
+    "message": "无法将此网页发送到 Nokren"
+  },
+  "copiedValue": {
+    "message": "已拷贝：$1"
+  },
+  "copiedNothingRemoved": {
+    "message": "已拷贝；此链接没有可移除的内容。"
+  },
+  "statusDownloading": {
+    "message": "正在 Nokren 中下载。"
+  },
+  "statusSaving": {
+    "message": "正在 Nokren 中存储为 Markdown。"
+  },
+  "pageTooLarge": {
+    "message": "网页大于 10 MB。"
+  },
+  "readingPdf": {
+    "message": "正在读取 PDF…"
+  },
+  "pdfTooLarge": {
+    "message": "无法从浏览器发送超过 200 MB 的 PDF。"
+  },
+  "fetchingPdf": {
+    "message": "Nokren 正在获取并转换 PDF。"
+  },
+  "sendingPdf": {
+    "message": "正在发送 PDF… $1"
+  },
+  "convertingPdf": {
+    "message": "正在 Nokren 中转换 PDF。"
+  },
+  "jobWaiting": {
+    "message": "等待中"
+  },
+  "jobWorking": {
+    "message": "正在处理"
+  },
+  "jobDone": {
+    "message": "完成"
+  },
+  "jobFailed": {
+    "message": "失败"
+  },
+  "jobCancelled": {
+    "message": "已取消"
+  },
+  "jobMoreOutputs": {
+    "message": "$1 及另外 $2 个"
+  },
+  "open": {
+    "message": "打开"
+  },
+  "openItem": {
+    "message": "打开 $1"
+  },
+  "show": {
+    "message": "显示"
+  },
+  "showItemInFinder": {
+    "message": "在访达中显示 $1"
+  },
+  "cancel": {
+    "message": "取消"
+  },
+  "cancelItem": {
+    "message": "取消 $1"
+  },
+  "itemProgress": {
+    "message": "$1 进度"
+  }
+}

@@ -1,0 +1,146 @@
+{
+  "extDescription": {
+    "message": "Làm sạch liên kết, tải về phương tiện và lưu bài viết cùng PDF dưới dạng Markdown bằng ứng dụng Nokren trên máy Mac của bạn."
+  },
+  "actionsLabel": {
+    "message": "Thao tác"
+  },
+  "copyCleanLink": {
+    "message": "Sao chép liên kết sạch"
+  },
+  "downloadVideo": {
+    "message": "Tải về video"
+  },
+  "downloadAudio": {
+    "message": "Tải về âm thanh"
+  },
+  "savePageAsMarkdown": {
+    "message": "Lưu trang dưới dạng Markdown"
+  },
+  "convertPdfToMarkdown": {
+    "message": "Chuyển PDF sang Markdown"
+  },
+  "recentJobs": {
+    "message": "Gần đây"
+  },
+  "menuCleanSelection": {
+    "message": "Sao chép liên kết sạch từ vùng chọn"
+  },
+  "menuDownload": {
+    "message": "Tải về bằng Nokren"
+  },
+  "copiedLinkValue": {
+    "message": "Đã sao chép $1"
+  },
+  "copiedCleanLink": {
+    "message": "Đã sao chép liên kết sạch"
+  },
+  "copiedCleanLinks": {
+    "message": "Đã sao chép $1 liên kết sạch"
+  },
+  "selectionHasNoLinks": {
+    "message": "Vùng chọn không có liên kết web."
+  },
+  "flashDownloading": {
+    "message": "Đang tải về trong Nokren"
+  },
+  "flashConverting": {
+    "message": "Đang chuyển đổi trong Nokren"
+  },
+  "flashSaving": {
+    "message": "Đang lưu dưới dạng Markdown trong Nokren"
+  },
+  "pageUnreadable": {
+    "message": "Không thể đọc trang này."
+  },
+  "genericFailure": {
+    "message": "Nokren không thể thực hiện việc đó."
+  },
+  "notInstalled": {
+    "message": "Nokren chưa được thiết lập cho trình duyệt này. Trong Nokren, hãy mở Cài đặt → Cài đặt chung → Tiện ích mở rộng trình duyệt rồi bật “Cho phép tiện ích mở rộng trình duyệt Nokren”."
+  },
+  "stoppedResponding": {
+    "message": "Nokren đã ngừng phản hồi. Hãy mở Nokren và thử lại."
+  },
+  "cantReach": {
+    "message": "Không thể kết nối với Nokren."
+  },
+  "noAnswer": {
+    "message": "Nokren không trả lời."
+  },
+  "connectionClosed": {
+    "message": "Kết nối với Nokren đã đóng."
+  },
+  "pageCantBeSent": {
+    "message": "Không thể gửi trang này đến Nokren"
+  },
+  "copiedValue": {
+    "message": "Đã sao chép: $1"
+  },
+  "copiedNothingRemoved": {
+    "message": "Đã sao chép; liên kết không có gì để xóa."
+  },
+  "statusDownloading": {
+    "message": "Đang tải về trong Nokren."
+  },
+  "statusSaving": {
+    "message": "Đang lưu dưới dạng Markdown trong Nokren."
+  },
+  "pageTooLarge": {
+    "message": "Trang lớn hơn 10 MB."
+  },
+  "readingPdf": {
+    "message": "Đang đọc PDF…"
+  },
+  "pdfTooLarge": {
+    "message": "Không thể gửi PDF trên 200 MB từ trình duyệt."
+  },
+  "fetchingPdf": {
+    "message": "Nokren đang lấy và chuyển đổi PDF."
+  },
+  "sendingPdf": {
+    "message": "Đang gửi PDF… $1"
+  },
+  "convertingPdf": {
+    "message": "Đang chuyển đổi PDF trong Nokren."
+  },
+  "jobWaiting": {
+    "message": "Đang chờ"
+  },
+  "jobWorking": {
+    "message": "Đang xử lý"
+  },
+  "jobDone": {
+    "message": "Xong"
+  },
+  "jobFailed": {
+    "message": "Thất bại"
+  },
+  "jobCancelled": {
+    "message": "Đã hủy"
+  },
+  "jobMoreOutputs": {
+    "message": "$1 + $2 tệp khác"
+  },
+  "open": {
+    "message": "Mở"
+  },
+  "openItem": {
+    "message": "Mở $1"
+  },
+  "show": {
+    "message": "Hiển thị"
+  },
+  "showItemInFinder": {
+    "message": "Hiển thị $1 trong Finder"
+  },
+  "cancel": {
+    "message": "Hủy"
+  },
+  "cancelItem": {
+    "message": "Hủy $1"
+  },
+  "itemProgress": {
+    "message": "Tiến trình $1"
+  }
+}

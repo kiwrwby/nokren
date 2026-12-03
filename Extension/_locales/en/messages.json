@@ -1,0 +1,194 @@
+{
+  "extDescription": {
+    "message": "Clean links, download media and save articles and PDFs as Markdown with the Nokren app on your Mac.",
+    "description": "Store and add-ons page description."
+  },
+  "actionsLabel": {
+    "message": "Actions",
+    "description": "Accessibility label of the popup's action list."
+  },
+  "copyCleanLink": {
+    "message": "Copy Clean Link",
+    "description": "Popup button and link context menu item."
+  },
+  "downloadVideo": {
+    "message": "Download Video",
+    "description": "Popup button."
+  },
+  "downloadAudio": {
+    "message": "Download Audio",
+    "description": "Popup button."
+  },
+  "savePageAsMarkdown": {
+    "message": "Save Page as Markdown",
+    "description": "Popup button and page context menu item."
+  },
+  "convertPdfToMarkdown": {
+    "message": "Convert PDF to Markdown",
+    "description": "Popup button and PDF link context menu item."
+  },
+  "recentJobs": {
+    "message": "Recent",
+    "description": "Popup heading above the last five jobs."
+  },
+  "menuCleanSelection": {
+    "message": "Copy Clean Links from Selection",
+    "description": "Context menu item for selected text."
+  },
+  "menuDownload": {
+    "message": "Download with Nokren",
+    "description": "Context menu item for links, videos and audio."
+  },
+  "copiedLinkValue": {
+    "message": "Copied $1",
+    "description": "Toolbar tooltip after a context-menu clean. $1 is the cleaned link."
+  },
+  "copiedCleanLink": {
+    "message": "Copied the clean link",
+    "description": "Toolbar tooltip."
+  },
+  "copiedCleanLinks": {
+    "message": "Copied $1 clean links",
+    "description": "Toolbar tooltip. $1 is a count of 2 or more."
+  },
+  "selectionHasNoLinks": {
+    "message": "The selection has no web links.",
+    "description": "Error tooltip."
+  },
+  "flashDownloading": {
+    "message": "Downloading in Nokren",
+    "description": "Toolbar tooltip after a context-menu download."
+  },
+  "flashConverting": {
+    "message": "Converting in Nokren",
+    "description": "Toolbar tooltip after a context-menu PDF conversion."
+  },
+  "flashSaving": {
+    "message": "Saving as Markdown in Nokren",
+    "description": "Toolbar tooltip after saving a page."
+  },
+  "pageUnreadable": {
+    "message": "This page can't be read.",
+    "description": "Error."
+  },
+  "genericFailure": {
+    "message": "Nokren couldn't do that.",
+    "description": "Error when the app gave no reason."
+  },
+  "notInstalled": {
+    "message": "Nokren isn't set up for this browser. In Nokren, open Settings → General → Browser Extension and turn on Allow the Nokren Browser Extension.",
+    "description": "Error. Settings, General, Browser Extension and the toggle name must match the Nokren app's own labels in this language."
+  },
+  "stoppedResponding": {
+    "message": "Nokren stopped responding. Open Nokren and try again.",
+    "description": "Error."
+  },
+  "cantReach": {
+    "message": "Couldn't reach Nokren.",
+    "description": "Error."
+  },
+  "noAnswer": {
+    "message": "Nokren didn't answer.",
+    "description": "Error."
+  },
+  "connectionClosed": {
+    "message": "The connection to Nokren is closed.",
+    "description": "Error."
+  },
+  "pageCantBeSent": {
+    "message": "This page can't be sent to Nokren",
+    "description": "Shown under the page title for browser-internal pages."
+  },
+  "copiedValue": {
+    "message": "Copied: $1",
+    "description": "Popup status. $1 is the cleaned link."
+  },
+  "copiedNothingRemoved": {
+    "message": "Copied; the link had nothing to remove.",
+    "description": "Popup status."
+  },
+  "statusDownloading": {
+    "message": "Downloading in Nokren.",
+    "description": "Popup status."
+  },
+  "statusSaving": {
+    "message": "Saving as Markdown in Nokren.",
+    "description": "Popup status."
+  },
+  "pageTooLarge": {
+    "message": "The page is larger than 10 MB.",
+    "description": "Error."
+  },
+  "readingPdf": {
+    "message": "Reading the PDF…",
+    "description": "Popup status."
+  },
+  "pdfTooLarge": {
+    "message": "PDFs over 200 MB can't be sent from the browser.",
+    "description": "Error."
+  },
+  "fetchingPdf": {
+    "message": "Nokren is fetching and converting the PDF.",
+    "description": "Popup status."
+  },
+  "sendingPdf": {
+    "message": "Sending the PDF… $1",
+    "description": "Popup status. $1 is a formatted percentage such as 40%."
+  },
+  "convertingPdf": {
+    "message": "Converting the PDF in Nokren.",
+    "description": "Popup status."
+  },
+  "jobWaiting": {
+    "message": "Waiting",
+    "description": "Job state."
+  },
+  "jobWorking": {
+    "message": "Working",
+    "description": "Job state while running without a phase name."
+  },
+  "jobDone": {
+    "message": "Done",
+    "description": "Job state."
+  },
+  "jobFailed": {
+    "message": "Failed",
+    "description": "Job state."
+  },
+  "jobCancelled": {
+    "message": "Cancelled",
+    "description": "Job state."
+  },
+  "jobMoreOutputs": {
+    "message": "$1 + $2 more",
+    "description": "Finished job: $1 is the first file name, $2 the number of further files."
+  },
+  "open": {
+    "message": "Open",
+    "description": "Button on a finished job."
+  },
+  "openItem": {
+    "message": "Open $1",
+    "description": "Accessibility label. $1 is a file name."
+  },
+  "show": {
+    "message": "Show",
+    "description": "Button on a finished job; shows the file in Finder."
+  },
+  "showItemInFinder": {
+    "message": "Show $1 in Finder",
+    "description": "Accessibility label. $1 is a file name."
+  },
+  "cancel": {
+    "message": "Cancel",
+    "description": "Button on a running job; stops it."
+  },
+  "cancelItem": {
+    "message": "Cancel $1",
+    "description": "Accessibility label. $1 is a job title."
+  },
+  "itemProgress": {
+    "message": "$1 progress",
+    "description": "Accessibility label of a progress bar. $1 is a job title."
+  }
+}

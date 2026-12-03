@@ -1,0 +1,146 @@
+{
+  "extDescription": {
+    "message": "Mac’inizdeki Nokren uygulamasıyla bağlantıları temizleyin, medya indirin, makaleleri ve PDF’leri Markdown olarak kaydedin."
+  },
+  "actionsLabel": {
+    "message": "Eylemler"
+  },
+  "copyCleanLink": {
+    "message": "Temiz Bağlantıyı Kopyala"
+  },
+  "downloadVideo": {
+    "message": "Videoyu İndir"
+  },
+  "downloadAudio": {
+    "message": "Sesi İndir"
+  },
+  "savePageAsMarkdown": {
+    "message": "Sayfayı Markdown Olarak Kaydet"
+  },
+  "convertPdfToMarkdown": {
+    "message": "PDF’yi Markdown’a Dönüştür"
+  },
+  "recentJobs": {
+    "message": "Son İşler"
+  },
+  "menuCleanSelection": {
+    "message": "Seçimdeki Temiz Bağlantıları Kopyala"
+  },
+  "menuDownload": {
+    "message": "Nokren ile İndir"
+  },
+  "copiedLinkValue": {
+    "message": "Kopyalandı: $1"
+  },
+  "copiedCleanLink": {
+    "message": "Temiz bağlantı kopyalandı"
+  },
+  "copiedCleanLinks": {
+    "message": "Kopyalanan temiz bağlantı: $1"
+  },
+  "selectionHasNoLinks": {
+    "message": "Seçimde web bağlantısı yok."
+  },
+  "flashDownloading": {
+    "message": "Nokren’de indiriliyor"
+  },
+  "flashConverting": {
+    "message": "Nokren’de dönüştürülüyor"
+  },
+  "flashSaving": {
+    "message": "Nokren’de Markdown olarak kaydediliyor"
+  },
+  "pageUnreadable": {
+    "message": "Bu sayfa okunamıyor."
+  },
+  "genericFailure": {
+    "message": "Nokren bunu yapamadı."
+  },
+  "notInstalled": {
+    "message": "Nokren bu tarayıcı için ayarlanmamış. Nokren’de Ayarlar → Genel → Tarayıcı Uzantısı bölümünü açın ve “Nokren Tarayıcı Uzantısına İzin Ver” seçeneğini etkinleştirin."
+  },
+  "stoppedResponding": {
+    "message": "Nokren yanıt vermiyor. Nokren’i açıp yeniden deneyin."
+  },
+  "cantReach": {
+    "message": "Nokren’e ulaşılamadı."
+  },
+  "noAnswer": {
+    "message": "Nokren yanıt vermedi."
+  },
+  "connectionClosed": {
+    "message": "Nokren ile bağlantı kapandı."
+  },
+  "pageCantBeSent": {
+    "message": "Bu sayfa Nokren’e gönderilemiyor"
+  },
+  "copiedValue": {
+    "message": "Kopyalandı: $1"
+  },
+  "copiedNothingRemoved": {
+    "message": "Kopyalandı; bağlantıda kaldırılacak bir şey yoktu."
+  },
+  "statusDownloading": {
+    "message": "Nokren’de indiriliyor."
+  },
+  "statusSaving": {
+    "message": "Nokren’de Markdown olarak kaydediliyor."
+  },
+  "pageTooLarge": {
+    "message": "Sayfa 10 MB’tan büyük."
+  },
+  "readingPdf": {
+    "message": "PDF okunuyor…"
+  },
+  "pdfTooLarge": {
+    "message": "200 MB’tan büyük PDF’ler tarayıcıdan gönderilemez."
+  },
+  "fetchingPdf": {
+    "message": "Nokren PDF’yi alıp dönüştürüyor."
+  },
+  "sendingPdf": {
+    "message": "PDF gönderiliyor… $1"
+  },
+  "convertingPdf": {
+    "message": "PDF Nokren’de dönüştürülüyor."
+  },
+  "jobWaiting": {
+    "message": "Bekliyor"
+  },
+  "jobWorking": {
+    "message": "Çalışıyor"
+  },
+  "jobDone": {
+    "message": "Bitti"
+  },
+  "jobFailed": {
+    "message": "Başarısız"
+  },
+  "jobCancelled": {
+    "message": "İptal Edildi"
+  },
+  "jobMoreOutputs": {
+    "message": "$1 ve $2 tane daha"
+  },
+  "open": {
+    "message": "Aç"
+  },
+  "openItem": {
+    "message": "Aç: $1"
+  },
+  "show": {
+    "message": "Göster"
+  },
+  "showItemInFinder": {
+    "message": "Finder’da Göster: $1"
+  },
+  "cancel": {
+    "message": "Vazgeç"
+  },
+  "cancelItem": {
+    "message": "Vazgeç: $1"
+  },
+  "itemProgress": {
+    "message": "İlerleme: $1"
+  }
+}

@@ -1,0 +1,146 @@
+{
+  "extDescription": {
+    "message": "نظّف الروابط ونزّل الوسائط واحفظ المقالات وملفات PDF بتنسيق Markdown باستخدام تطبيق Nokren على جهاز Mac."
+  },
+  "actionsLabel": {
+    "message": "الإجراءات"
+  },
+  "copyCleanLink": {
+    "message": "نسخ رابط نظيف"
+  },
+  "downloadVideo": {
+    "message": "تنزيل الفيديو"
+  },
+  "downloadAudio": {
+    "message": "تنزيل الصوت"
+  },
+  "savePageAsMarkdown": {
+    "message": "حفظ الصفحة بتنسيق Markdown"
+  },
+  "convertPdfToMarkdown": {
+    "message": "تحويل PDF إلى Markdown"
+  },
+  "recentJobs": {
+    "message": "الأخيرة"
+  },
+  "menuCleanSelection": {
+    "message": "نسخ روابط نظيفة من التحديد"
+  },
+  "menuDownload": {
+    "message": "التنزيل باستخدام Nokren"
+  },
+  "copiedLinkValue": {
+    "message": "تم نسخ ⁨$1⁩"
+  },
+  "copiedCleanLink": {
+    "message": "تم نسخ الرابط النظيف"
+  },
+  "copiedCleanLinks": {
+    "message": "الروابط النظيفة المنسوخة: $1"
+  },
+  "selectionHasNoLinks": {
+    "message": "لا يحتوي التحديد على روابط ويب."
+  },
+  "flashDownloading": {
+    "message": "جارٍ التنزيل في Nokren"
+  },
+  "flashConverting": {
+    "message": "جارٍ التحويل في Nokren"
+  },
+  "flashSaving": {
+    "message": "جارٍ الحفظ بتنسيق Markdown في Nokren"
+  },
+  "pageUnreadable": {
+    "message": "تتعذّر قراءة هذه الصفحة."
+  },
+  "genericFailure": {
+    "message": "تعذّر على Nokren تنفيذ ذلك."
+  },
+  "notInstalled": {
+    "message": "لم يتم إعداد Nokren لهذا المتصفح. في Nokren، افتح الإعدادات ← عام ← امتداد المتصفح وشغّل ”السماح لامتداد متصفح Nokren“."
+  },
+  "stoppedResponding": {
+    "message": "توقف Nokren عن الاستجابة. افتح Nokren وحاول مرة أخرى."
+  },
+  "cantReach": {
+    "message": "تعذّر الوصول إلى Nokren."
+  },
+  "noAnswer": {
+    "message": "لم يُجب Nokren."
+  },
+  "connectionClosed": {
+    "message": "الاتصال بـ Nokren مغلق."
+  },
+  "pageCantBeSent": {
+    "message": "لا يمكن إرسال هذه الصفحة إلى Nokren"
+  },
+  "copiedValue": {
+    "message": "تم النسخ: ⁨$1⁩"
+  },
+  "copiedNothingRemoved": {
+    "message": "تم النسخ؛ لم يكن في الرابط ما يُزال."
+  },
+  "statusDownloading": {
+    "message": "جارٍ التنزيل في Nokren."
+  },
+  "statusSaving": {
+    "message": "جارٍ الحفظ بتنسيق Markdown في Nokren."
+  },
+  "pageTooLarge": {
+    "message": "الصفحة أكبر من 10 ميجابايت."
+  },
+  "readingPdf": {
+    "message": "جارٍ قراءة ملف PDF…"
+  },
+  "pdfTooLarge": {
+    "message": "لا يمكن إرسال ملفات PDF التي يزيد حجمها على 200 ميجابايت من المتصفح."
+  },
+  "fetchingPdf": {
+    "message": "يجلب Nokren ملف PDF ويحوّله."
+  },
+  "sendingPdf": {
+    "message": "جارٍ إرسال ملف PDF… $1"
+  },
+  "convertingPdf": {
+    "message": "جارٍ تحويل ملف PDF في Nokren."
+  },
+  "jobWaiting": {
+    "message": "في الانتظار"
+  },
+  "jobWorking": {
+    "message": "قيد العمل"
+  },
+  "jobDone": {
+    "message": "تم"
+  },
+  "jobFailed": {
+    "message": "فشل"
+  },
+  "jobCancelled": {
+    "message": "أُلغيت"
+  },
+  "jobMoreOutputs": {
+    "message": "⁨$1⁩ + $2 أخرى"
+  },
+  "open": {
+    "message": "فتح"
+  },
+  "openItem": {
+    "message": "فتح ⁨$1⁩"
+  },
+  "show": {
+    "message": "إظهار"
+  },
+  "showItemInFinder": {
+    "message": "إظهار ⁨$1⁩ في فايندر"
+  },
+  "cancel": {
+    "message": "إلغاء"
+  },
+  "cancelItem": {
+    "message": "إلغاء ⁨$1⁩"
+  },
+  "itemProgress": {
+    "message": "تقدّم ⁨$1⁩"
+  }
+}

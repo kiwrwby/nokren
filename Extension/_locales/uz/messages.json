@@ -1,0 +1,146 @@
+{
+  "extDescription": {
+    "message": "Mac kompyuteringizdagi Nokren ilovasi yordamida havolalarni tozalang, media yuklab oling, maqola va PDF fayllarni Markdown sifatida saqlang."
+  },
+  "actionsLabel": {
+    "message": "Amallar"
+  },
+  "copyCleanLink": {
+    "message": "Toza havoladan nusxa olish"
+  },
+  "downloadVideo": {
+    "message": "Videoni yuklab olish"
+  },
+  "downloadAudio": {
+    "message": "Audioni yuklab olish"
+  },
+  "savePageAsMarkdown": {
+    "message": "Sahifani Markdown sifatida saqlash"
+  },
+  "convertPdfToMarkdown": {
+    "message": "PDF faylni Markdown formatiga konvertatsiya qilish"
+  },
+  "recentJobs": {
+    "message": "Soʻnggilar"
+  },
+  "menuCleanSelection": {
+    "message": "Belgilangan matndan toza havolalarni nusxalash"
+  },
+  "menuDownload": {
+    "message": "Nokren orqali yuklab olish"
+  },
+  "copiedLinkValue": {
+    "message": "Nusxalandi: $1"
+  },
+  "copiedCleanLink": {
+    "message": "Toza havola nusxalandi"
+  },
+  "copiedCleanLinks": {
+    "message": "Nusxalangan toza havolalar: $1"
+  },
+  "selectionHasNoLinks": {
+    "message": "Belgilangan matnda veb-havolalar yoʻq."
+  },
+  "flashDownloading": {
+    "message": "Nokren ilovasida yuklab olinmoqda"
+  },
+  "flashConverting": {
+    "message": "Nokren ilovasida konvertatsiya qilinmoqda"
+  },
+  "flashSaving": {
+    "message": "Nokren ilovasida Markdown sifatida saqlanmoqda"
+  },
+  "pageUnreadable": {
+    "message": "Bu sahifani oʻqib boʻlmaydi."
+  },
+  "genericFailure": {
+    "message": "Nokren buni bajara olmadi."
+  },
+  "notInstalled": {
+    "message": "Nokren bu brauzer uchun sozlanmagan. Nokren ilovasida Sozlamalar → Umumiy → Brauzer kengaytmasi boʻlimini oching va “Nokren brauzer kengaytmasiga ruxsat berish” parametrini yoqing."
+  },
+  "stoppedResponding": {
+    "message": "Nokren javob bermay qoldi. Nokren ilovasini ochib, qayta urinib koʻring."
+  },
+  "cantReach": {
+    "message": "Nokren bilan bogʻlanib boʻlmadi."
+  },
+  "noAnswer": {
+    "message": "Nokren javob bermadi."
+  },
+  "connectionClosed": {
+    "message": "Nokren bilan aloqa yopildi."
+  },
+  "pageCantBeSent": {
+    "message": "Bu sahifani Nokren ilovasiga yuborib boʻlmaydi"
+  },
+  "copiedValue": {
+    "message": "Nusxalandi: $1"
+  },
+  "copiedNothingRemoved": {
+    "message": "Nusxalandi; havolada olib tashlanadigan narsa yoʻq edi."
+  },
+  "statusDownloading": {
+    "message": "Nokren ilovasida yuklab olinmoqda."
+  },
+  "statusSaving": {
+    "message": "Nokren ilovasida Markdown sifatida saqlanmoqda."
+  },
+  "pageTooLarge": {
+    "message": "Sahifa hajmi 10 MB dan katta."
+  },
+  "readingPdf": {
+    "message": "PDF oʻqilmoqda…"
+  },
+  "pdfTooLarge": {
+    "message": "200 MB dan katta PDF fayllarni brauzerdan yuborib boʻlmaydi."
+  },
+  "fetchingPdf": {
+    "message": "Nokren PDF faylni olib, konvertatsiya qilmoqda."
+  },
+  "sendingPdf": {
+    "message": "PDF yuborilmoqda… $1"
+  },
+  "convertingPdf": {
+    "message": "PDF Nokren ilovasida konvertatsiya qilinmoqda."
+  },
+  "jobWaiting": {
+    "message": "Kutilmoqda"
+  },
+  "jobWorking": {
+    "message": "Bajarilmoqda"
+  },
+  "jobDone": {
+    "message": "Tayyor"
+  },
+  "jobFailed": {
+    "message": "Muvaffaqiyatsiz"
+  },
+  "jobCancelled": {
+    "message": "Bekor qilindi"
+  },
+  "jobMoreOutputs": {
+    "message": "$1 va yana $2"
+  },
+  "open": {
+    "message": "Ochish"
+  },
+  "openItem": {
+    "message": "Ochish: $1"
+  },
+  "show": {
+    "message": "Koʻrsatish"
+  },
+  "showItemInFinder": {
+    "message": "Finder ilovasida koʻrsatish: $1"
+  },
+  "cancel": {
+    "message": "Bekor qilish"
+  },
+  "cancelItem": {
+    "message": "Bekor qilish: $1"
+  },
+  "itemProgress": {
+    "message": "Jarayon: $1"
+  }
+}

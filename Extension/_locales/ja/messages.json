@@ -1,0 +1,146 @@
+{
+  "extDescription": {
+    "message": "Mac上のNokrenアプリで、リンクのクリーンアップ、メディアのダウンロード、記事やPDFのMarkdown保存ができます。"
+  },
+  "actionsLabel": {
+    "message": "アクション"
+  },
+  "copyCleanLink": {
+    "message": "クリーンなリンクをコピー"
+  },
+  "downloadVideo": {
+    "message": "ビデオをダウンロード"
+  },
+  "downloadAudio": {
+    "message": "オーディオをダウンロード"
+  },
+  "savePageAsMarkdown": {
+    "message": "ページをMarkdownとして保存"
+  },
+  "convertPdfToMarkdown": {
+    "message": "PDFをMarkdownに変換"
+  },
+  "recentJobs": {
+    "message": "最近"
+  },
+  "menuCleanSelection": {
+    "message": "選択範囲のリンクをクリーンアップしてコピー"
+  },
+  "menuDownload": {
+    "message": "Nokrenでダウンロード"
+  },
+  "copiedLinkValue": {
+    "message": "コピーしました：$1"
+  },
+  "copiedCleanLink": {
+    "message": "クリーンなリンクをコピーしました"
+  },
+  "copiedCleanLinks": {
+    "message": "クリーンなリンクをコピーしました：$1"
+  },
+  "selectionHasNoLinks": {
+    "message": "選択範囲にWebリンクがありません。"
+  },
+  "flashDownloading": {
+    "message": "Nokrenでダウンロード中"
+  },
+  "flashConverting": {
+    "message": "Nokrenで変換中"
+  },
+  "flashSaving": {
+    "message": "NokrenでMarkdownとして保存中"
+  },
+  "pageUnreadable": {
+    "message": "このページを読み取れません。"
+  },
+  "genericFailure": {
+    "message": "Nokrenで実行できませんでした。"
+  },
+  "notInstalled": {
+    "message": "このブラウザではNokrenが設定されていません。Nokrenで“設定”→“一般”→“ブラウザ機能拡張”を開き、“Nokrenブラウザ機能拡張を許可”をオンにしてください。"
+  },
+  "stoppedResponding": {
+    "message": "Nokrenが応答しなくなりました。Nokrenを開いて、もう一度お試しください。"
+  },
+  "cantReach": {
+    "message": "Nokrenに接続できませんでした。"
+  },
+  "noAnswer": {
+    "message": "Nokrenから応答がありませんでした。"
+  },
+  "connectionClosed": {
+    "message": "Nokrenとの接続が閉じられています。"
+  },
+  "pageCantBeSent": {
+    "message": "このページはNokrenに送信できません"
+  },
+  "copiedValue": {
+    "message": "コピーしました：$1"
+  },
+  "copiedNothingRemoved": {
+    "message": "コピーしました。リンクに除去するものはありませんでした。"
+  },
+  "statusDownloading": {
+    "message": "Nokrenでダウンロード中です。"
+  },
+  "statusSaving": {
+    "message": "NokrenでMarkdownとして保存中です。"
+  },
+  "pageTooLarge": {
+    "message": "ページが10 MBを超えています。"
+  },
+  "readingPdf": {
+    "message": "PDFを読み込み中…"
+  },
+  "pdfTooLarge": {
+    "message": "200 MBを超えるPDFはブラウザから送信できません。"
+  },
+  "fetchingPdf": {
+    "message": "NokrenがPDFを取得して変換しています。"
+  },
+  "sendingPdf": {
+    "message": "PDFを送信中… $1"
+  },
+  "convertingPdf": {
+    "message": "NokrenでPDFを変換中です。"
+  },
+  "jobWaiting": {
+    "message": "待機中"
+  },
+  "jobWorking": {
+    "message": "処理中"
+  },
+  "jobDone": {
+    "message": "完了"
+  },
+  "jobFailed": {
+    "message": "失敗"
+  },
+  "jobCancelled": {
+    "message": "キャンセル済み"
+  },
+  "jobMoreOutputs": {
+    "message": "$1、ほか$2個"
+  },
+  "open": {
+    "message": "開く"
+  },
+  "openItem": {
+    "message": "$1を開く"
+  },
+  "show": {
+    "message": "表示"
+  },
+  "showItemInFinder": {
+    "message": "$1をFinderに表示"
+  },
+  "cancel": {
+    "message": "キャンセル"
+  },
+  "cancelItem": {
+    "message": "$1をキャンセル"
+  },
+  "itemProgress": {
+    "message": "$1の進行状況"
+  }
+}

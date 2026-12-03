@@ -3,15 +3,15 @@
 
 if (typeof importScripts === "function" && !globalThis.Nokren) importScripts("native.js");
 
-const { api, request, linksIn, isWebURL } = globalThis.Nokren;
+const { api, t, request, linksIn, isWebURL } = globalThis.Nokren;
 
 const MENUS = [
-  { id: "clean-link", title: "Copy Clean Link", contexts: ["link"] },
-  { id: "clean-selection", title: "Copy Clean Links from Selection", contexts: ["selection"] },
-  { id: "download", title: "Download with Nokren", contexts: ["link", "video", "audio"] },
-  { id: "convert-pdf", title: "Convert PDF to Markdown", contexts: ["link"],
+  { id: "clean-link", title: t("copyCleanLink"), contexts: ["link"] },
+  { id: "clean-selection", title: t("menuCleanSelection"), contexts: ["selection"] },
+  { id: "download", title: t("menuDownload"), contexts: ["link", "video", "audio"] },
+  { id: "convert-pdf", title: t("convertPdfToMarkdown"), contexts: ["link"],
     targetUrlPatterns: ["*://*/*.pdf", "*://*/*.pdf?*", "*://*/*.PDF", "*://*/*.PDF?*"] },
-  { id: "save-article", title: "Save Page as Markdown", contexts: ["page"] },
+  { id: "save-article", title: t("savePageAsMarkdown"), contexts: ["page"] },
 ];
 
 api.runtime.onInstalled.addListener(async () => {
@@ -51,36 +51,37 @@ api.contextMenus.onClicked.addListener(async (info, tab) => {
     switch (info.menuItemId) {
       case "clean-link": {
         const result = await request("link.clean", { links: [info.linkUrl], copy: true });
-        await flash(tabId, true, `Copied ${result.links?.[0]?.cleaned ?? "link"}`);
+        const cleaned = result.links?.[0]?.cleaned;
+        await flash(tabId, true, cleaned ? t("copiedLinkValue", cleaned) : t("copiedCleanLink"));
         break;
       }
       case "clean-selection": {
         const links = linksIn(info.selectionText);
-        if (links.length === 0) throw new Error("The selection has no web links.");
+        if (links.length === 0) throw new Error(t("selectionHasNoLinks"));
         await request("link.clean", { links, copy: true });
-        await flash(tabId, true, links.length === 1 ? "Copied the clean link" : `Copied ${links.length} clean links`);
+        await flash(tabId, true, links.length === 1 ? t("copiedCleanLink") : t("copiedCleanLinks", links.length.toLocaleString(api.i18n.getUILanguage())));
         break;
       }
       case "download": {
         const url = info.srcUrl && isWebURL(info.srcUrl) ? info.srcUrl : info.linkUrl;
         await request("media.download", { url, kind: info.mediaType === "audio" ? "audio" : "video" });
-        await flash(tabId, true, "Downloading in Nokren");
+        await flash(tabId, true, t("flashDownloading"));
         break;
       }
       case "convert-pdf": {
         await request("document.convert", { url: info.linkUrl });
-        await flash(tabId, true, "Converting in Nokren");
+        await flash(tabId, true, t("flashConverting"));
         break;
       }
       case "save-article": {
         const page = await capturePage(tabId);
-        if (!page?.html) throw new Error("This page can't be read.");
+        if (!page?.html) throw new Error(t("pageUnreadable"));
         await request("article.save", { url: page.url, title: page.title, html: page.html });
-        await flash(tabId, true, "Saving as Markdown in Nokren");
+        await flash(tabId, true, t("flashSaving"));
         break;
       }
     }
   } catch (error) {
-    await flash(tabId, false, error?.message ?? "Nokren couldn't do that.");
+    await flash(tabId, false, error?.message ?? t("genericFailure"));
   }
 });
