@@ -47,7 +47,7 @@ Measured on 2026-12-03 with a stub extension carrying all 30 `_locales` director
 - File names, paths, commands and other technical tokens inside Arabic and Urdu text are wrapped in Unicode isolates (FSI U+2068 or LRI U+2066 … PDI U+2069), never in U+200E/U+200F marks; `check` rejects the marks. Settings paths in Arabic and Urdu use ←: `→` doesn't mirror in right-to-left text (`›` does), and `check` rejects it there.
 - AppKit's standard menus (File, Edit, Window) come from macOS. In be, kk, uz, bn and ur macOS has no localization, so those menus stay English while the app's own items are translated.
 - Destructive actions keep distinct labels from their cancel button in every language (`DISTINCT` in the tool).
-- Narrow table headers (Size, Speed, ETA, Saved) must fit their default column width at 13 pt: about 61, 61, 45 and 49 pt of text.
+- Narrow table headers (Size, Speed, ETA, Saved) must fit their default column width at 13 pt: about 61, 61, 45 and 47 pt of text (measured: 46 pt fits Saved, 49 pt is cut off).
 - Strings about deletion, privacy, permissions, model downloads or file handling match `SENSITIVE` and stay `needs_review` until a native speaker confirms them.
 
 ## Workflow
@@ -84,4 +84,4 @@ python3 scripts/l10n/catalog.py selftest       # the checker still catches injec
 
 ## QA
 
-Run a translated build only through `scripts/qa/isolated-app.sh`, which uses a separate bundle id and data folder. Launch it in a language with `-AppleLanguages '(de)'` on the command line. Check the transfer table at the default window size (narrow headers), Settings at its minimum width, sheets, the inspector and the menu bar panel; for Arabic and Urdu also check that file names with Latin script stay in one piece and that playback-style controls are not mirrored.
+Run a translated build only through `scripts/qa/isolated-app.sh`, which uses a separate bundle id and data folder. Launch it in a language with `-AppleLanguages '(de)'` on the command line. Check the transfer table at the default window size (narrow headers), Settings at its minimum width, sheets, the inspector and the menu bar panel; for Arabic and Urdu add `QA_RTL=1`, since a per-app language alone leaves the window left-to-right, and check that file names with Latin script stay in one piece and that playback-style controls are not mirrored.
