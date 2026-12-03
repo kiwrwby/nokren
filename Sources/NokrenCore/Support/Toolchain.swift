@@ -77,12 +77,12 @@ public enum ToolInstallError: Error, LocalizedError, Equatable {
 
     public var errorDescription: String? {
         switch self {
-        case .badResponse(let code): "GitHub returned HTTP \(code)."
-        case .checksumMissing: "The release does not list a checksum for yt-dlp_macos."
-        case .checksumMismatch: "The downloaded yt-dlp does not match the published checksum. Nothing was installed."
-        case .verificationFailed(let output): "The downloaded yt-dlp does not run: \(output)"
-        case .homebrewMissing: "Homebrew isn't installed. Install it from brew.sh, or install ffmpeg another way."
-        case .homebrewFailed(let line): "Homebrew couldn't install it: \(line)"
+        case .badResponse(let code): String(localized: "GitHub returned HTTP \(code).")
+        case .checksumMissing: String(localized: "The release does not list a checksum for yt-dlp_macos.")
+        case .checksumMismatch: String(localized: "The downloaded yt-dlp does not match the published checksum. Nothing was installed.")
+        case .verificationFailed(let output): String(localized: "The downloaded yt-dlp does not run: \(output)")
+        case .homebrewMissing: String(localized: "Homebrew isn't installed. Install it from brew.sh, or install ffmpeg another way.")
+        case .homebrewFailed(let line): String(localized: "Homebrew couldn't install it: \(line)")
         }
     }
 }

@@ -75,15 +75,15 @@ struct LinkCleaningCard: View {
     private var detail: String? {
         var parts: [String] = []
         if !result.unwrapped.isEmpty {
-            parts.append("Unwrapped a redirect from \(result.unwrapped.joined(separator: ", ")).")
+            parts.append(String(localized: "Unwrapped a redirect from \(result.unwrapped.joined(separator: ", "))."))
         }
         if !result.removed.isEmpty {
             let names = result.removed.map { $0.count > 1 ? "\($0.name) ×\($0.count)" : $0.name }
-            parts.append("Removed \(names.joined(separator: ", ")).")
+            parts.append(String(localized: "Removed \(names.joined(separator: ", ")).", comment: "Tracking parameters removed from a link, e.g. Removed utm_source, fbclid."))
         }
         parts += result.warnings
         if result.status == .invalid {
-            parts.append("Copy a single web link, then try again.")
+            parts.append(String(localized: "Copy a single web link, then try again."))
         }
         return parts.isEmpty ? nil : parts.joined(separator: " ")
     }

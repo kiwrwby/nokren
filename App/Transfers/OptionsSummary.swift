@@ -8,11 +8,11 @@ struct OptionsSummary: View {
         switch spec {
         case .download(let request):
             let options = request.options
-            LabeledContent("Type", value: options.mode == .video ? "Video" : "Audio")
+            LabeledContent("Type", value: options.mode == .video ? String(localized: "Video") : String(localized: "Audio"))
             if options.mode == .video {
-                LabeledContent("Quality", value: options.maxHeight.map { "Up to \($0)p" } ?? "Best")
+                LabeledContent("Quality", value: options.maxHeight.map { String(localized: "Up to \($0)p") } ?? String(localized: "Best"))
             } else {
-                LabeledContent("Format", value: options.audioFormat == .original ? "Original" : options.audioFormat.rawValue.uppercased())
+                LabeledContent("Format", value: options.audioFormat == .original ? String(localized: "Original") : options.audioFormat.rawValue.uppercased())
             }
             LabeledContent("Save To", value: request.destination.lastPathComponent)
         case .convertImage(let request):
@@ -21,8 +21,8 @@ struct OptionsSummary: View {
             if options.usesQualitySlider {
                 LabeledContent("Quality", value: Formatting.percent(options.quality))
             }
-            LabeledContent("Size", value: options.maxPixelSize.map { "≤ \($0) px" } ?? "Original")
-            LabeledContent("Metadata", value: options.stripsMetadata ? "Stripped" : "Kept")
+            LabeledContent("Size", value: options.maxPixelSize.map { "≤ \($0) px" } ?? String(localized: "Original"))
+            LabeledContent("Metadata", value: options.stripsMetadata ? String(localized: "Stripped") : String(localized: "Kept"))
         case .convertMedia(let request):
             let options = request.options
             switch options.purpose {
@@ -31,12 +31,12 @@ struct OptionsSummary: View {
                 if case .kilobitsPerSecond(let kbps) = options.audioQuality, !options.audioFormat.isLossless {
                     LabeledContent("Quality", value: "\(kbps) kb/s")
                 }
-                LabeledContent("Mode", value: options.copyAudioWhenPossible ? "Copy or Re-encode" : "Re-encode")
+                LabeledContent("Mode", value: options.copyAudioWhenPossible ? String(localized: "Copy or Re-encode") : String(localized: "Re-encode"))
             case .convertVideo:
                 LabeledContent("Container", value: options.container.rawValue.uppercased())
                 LabeledContent("Codec", value: options.codec.displayName)
-                LabeledContent("Quality", value: options.videoQuality.rawValue.capitalized)
-                LabeledContent("Size", value: options.maxHeight.map { "≤ \($0)p" } ?? "Original")
+                LabeledContent("Quality", value: options.videoQuality.displayName)
+                LabeledContent("Size", value: options.maxHeight.map { "≤ \($0)p" } ?? String(localized: "Original"))
             }
         case .transcribe(let request):
             let options = request.options

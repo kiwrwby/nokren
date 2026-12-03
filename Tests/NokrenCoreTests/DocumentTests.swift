@@ -45,6 +45,13 @@ final class DocumentTests {
 
     /// A page of 100,000 overlapping boxes took 10 s to cluster; the comparison budget now stops that. The sweep
     /// itself was checked against the all-pairs version on 3,000 random pages (identical regions).
+    /// Notes put the localized word for pages around this list, so it carries numbers only.
+    @Test func pageListIsNumbersOnly() {
+        #expect(DocumentConverter.pageList([3]) == "3")
+        #expect(DocumentConverter.pageList([1, 2, 3, 5]) == "1–3, 5")
+        #expect(DocumentConverter.pageList(Array(stride(from: 1, through: 19, by: 2))) == "1, 3, 5, 7, 9, 11, 13, 15 and 2 more")
+    }
+
     @Test func vectorFigureClusteringStaysBoundedOnDensePages() throws {
         let page = PDFPage()
         page.setBounds(CGRect(x: 0, y: 0, width: 612, height: 792), for: .mediaBox)

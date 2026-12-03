@@ -22,6 +22,6 @@ struct ProgressCell: View {
         .animation(Theme.motion(reduceMotion), value: transfer.fraction)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Progress")
-        .accessibilityValue(transfer.fraction.map(Formatting.percent) ?? "Not started")
+        .accessibilityValue(transfer.fraction.map(Formatting.percent) ?? String(localized: "Not started"))
     }
 }

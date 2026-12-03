@@ -57,7 +57,7 @@ struct DocumentSheet: View {
     }
 
     private var title: String {
-        files.count == 1 ? files[0].lastPathComponent : "\(files.count) PDF Documents"
+        files.count == 1 ? files[0].lastPathComponent : String(localized: "\(files.count) PDF Documents")
     }
 
     private var subtitle: String {

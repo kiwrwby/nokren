@@ -94,7 +94,7 @@ struct MenuBarPanel: View {
 
     // MARK: Sections
 
-    private func section(_ title: String, rows: [some View]) -> some View {
+    private func section(_ title: LocalizedStringKey, rows: [some View]) -> some View {
         VStack(alignment: .leading, spacing: Theme.Space.small) {
             Text(title)
                 .font(.caption)

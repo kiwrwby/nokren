@@ -19,7 +19,7 @@ struct DownloadSheet: View {
         let ready = model.toolchain.ytdlp != nil
 
         VStack(spacing: 0) {
-            SheetHeader(title: "Add Downloads", subtitle: subtitle) {
+            SheetHeader(title: String(localized: "Add Downloads"), subtitle: subtitle) {
                 Image(systemName: "arrow.down.circle.fill")
                     .font(.system(size: 34))
                     .symbolRenderingMode(.hierarchical)
@@ -82,9 +82,9 @@ struct DownloadSheet: View {
 
     private var subtitle: String {
         switch links.count {
-        case 0: "Paste a link from YouTube, Vimeo or most other video sites"
+        case 0: String(localized: "Paste a link from YouTube, Vimeo or most other video sites")
         case 1: links[0].host() ?? links[0].absoluteString
-        default: "\(links.count) links"
+        default: String(localized: "\(links.count) links")
         }
     }
 

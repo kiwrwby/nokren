@@ -12,7 +12,7 @@ struct ResultMenu: View {
         if usable.isEmpty {
             if let first = files.first {
                 // A disabled line, so the menu says why there is nothing to do instead of being empty.
-                Text(files.count == 1 ? Self.unavailableTitle(first) : "\(files.count) Files Unavailable")
+                Text(files.count == 1 ? Self.unavailableTitle(first) : String(localized: "\(files.count) Files Unavailable"))
             }
         } else {
             Button("Open", systemImage: "arrow.up.forward.app") { model.open(usable) }
@@ -34,10 +34,10 @@ struct ResultMenu: View {
 
     static func unavailableTitle(_ file: ResultFile) -> String {
         switch file.availability {
-        case .available, .moved: "Available"
-        case .missing: "File Missing"
-        case .volumeUnavailable(let volume): "“\(volume)” Not Connected"
-        case .noPermission: "No Permission to Read"
+        case .available, .moved: String(localized: "Available")
+        case .missing: String(localized: "File Missing")
+        case .volumeUnavailable(let volume): String(localized: "“\(volume)” Not Connected")
+        case .noPermission: String(localized: "No Permission to Read")
         }
     }
 
@@ -45,17 +45,17 @@ struct ResultMenu: View {
         let count = inputs.count
         switch operation {
         case .convertImage:
-            return count == 1 ? "Convert or Resize Image…" : "Convert or Resize \(count) Images…"
+            return count == 1 ? String(localized: "Convert or Resize Image…") : String(localized: "Convert or Resize \(count) Images…")
         case .extractAudio:
             let allAudio = inputs.allSatisfy { InputClassifier.kind(of: $0) == .audio }
-            if allAudio { return count == 1 ? "Convert Audio…" : "Convert \(count) Audio Files…" }
-            return count == 1 ? "Extract Audio…" : "Extract Audio from \(count) Files…"
+            if allAudio { return count == 1 ? String(localized: "Convert Audio…") : String(localized: "Convert \(count) Audio Files…") }
+            return count == 1 ? String(localized: "Extract Audio…") : String(localized: "Extract Audio from \(count) Files…")
         case .convertVideo:
-            return count == 1 ? "Convert Video…" : "Convert \(count) Videos…"
+            return count == 1 ? String(localized: "Convert Video…") : String(localized: "Convert \(count) Videos…")
         case .transcribe:
-            return count == 1 ? "Transcribe…" : "Transcribe \(count) Files…"
+            return count == 1 ? String(localized: "Transcribe…") : String(localized: "Transcribe \(count) Files…")
         case .convertToMarkdown:
-            return count == 1 ? "Convert to Markdown…" : "Convert \(count) PDFs to Markdown…"
+            return count == 1 ? String(localized: "Convert to Markdown…") : String(localized: "Convert \(count) PDFs to Markdown…")
         }
     }
 

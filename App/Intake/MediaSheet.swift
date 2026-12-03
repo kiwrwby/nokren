@@ -68,9 +68,7 @@ struct MediaSheet: View {
                             ForEach(codecChoices, id: \.self) { Text($0.displayName).tag($0) }
                         }
                         Picker("Quality", selection: $store.settings.media.videoQuality) {
-                            Text("High").tag(MediaConversionOptions.VideoQuality.high)
-                            Text("Balanced").tag(MediaConversionOptions.VideoQuality.balanced)
-                            Text("Compact").tag(MediaConversionOptions.VideoQuality.compact)
+                            ForEach(MediaConversionOptions.VideoQuality.allCases, id: \.self) { Text($0.displayName).tag($0) }
                         }
                         .pickerStyle(.segmented)
                         .labelsHidden()
@@ -198,7 +196,7 @@ struct MediaSheet: View {
     }
 
     private var title: String {
-        files.count == 1 ? files[0].lastPathComponent : "\(files.count) Files"
+        files.count == 1 ? files[0].lastPathComponent : String(localized: "\(files.count) Files")
     }
 
     private var subtitle: String {
@@ -232,7 +230,7 @@ struct MediaSheet: View {
 struct ModelDownloadRow: View {
     @Environment(AppModel.self) private var model
     let name: String
-    var title = "Model Files"
+    var title = String(localized: "Model Files")
 
     var body: some View {
         let _ = model.modelStoreRevision
@@ -273,6 +271,16 @@ struct ModelDownloadRow: View {
     private var sizeLabel: String {
         TranscriptionModel.catalog.first { $0.name == name }
             .map { "· ~" + Formatting.bytes(Int64($0.megabytes) * 1_000_000) } ?? ""
+    }
+}
+
+extension MediaConversionOptions.VideoQuality {
+    var displayName: String {
+        switch self {
+        case .high: String(localized: "High")
+        case .balanced: String(localized: "Balanced")
+        case .compact: String(localized: "Compact")
+        }
     }
 }
 

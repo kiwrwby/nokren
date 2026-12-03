@@ -10,10 +10,10 @@ public enum DownloadError: Error, LocalizedError, DiagnosticError, Equatable {
 
     public var errorDescription: String? {
         switch self {
-        case .ytdlpMissing: "yt-dlp is not installed. Install it from Nokren settings or with Homebrew."
-        case .invalidURL: "Only http and https links can be downloaded."
-        case .invalidTemplate: "The filename template must stay inside the destination folder (no leading “/” or “..”)."
-        case .destinationUnavailable(let path): "Can't write to \(path)."
+        case .ytdlpMissing: String(localized: "yt-dlp is not installed. Install it from Nokren settings or with Homebrew.")
+        case .invalidURL: String(localized: "Only http and https links can be downloaded.")
+        case .invalidTemplate: String(localized: "The filename template must stay inside the destination folder (no leading “/” or “..”).")
+        case .destinationUnavailable(let path): String(localized: "Can't write to \(path).")
         case .failed(let message, _): message
         }
     }
@@ -134,7 +134,7 @@ public enum YTDLP {
             if !names.contains(name) { names.append(name) }
         }
         guard !names.isEmpty else { return nil }
-        return "The site offered no H.264 video at this quality, so the file is \(names.joined(separator: ", ")). QuickTime may not play it; IINA or VLC can."
+        return String(localized: "The site offered no H.264 video at this quality, so the file is \(names.joined(separator: ", ")). QuickTime may not play it; IINA or VLC can.")
     }
 
     private static func number(_ field: String) -> Double? {
@@ -144,37 +144,37 @@ public enum YTDLP {
 
     public static func humanError(from stderr: [String], fromBrowser: Bool = false) -> String {
         if fromBrowser, stderr.contains(where: { $0.hasPrefix("ERROR:") && $0.lowercased().contains("unsupported url") }) {
-            return "Links from the browser or an agent are downloaded only from sites yt-dlp supports directly, and this page isn't one."
+            return String(localized: "Links from the browser or an agent are downloaded only from sites yt-dlp supports directly, and this page isn't one.")
         }
         if fromBrowser, stderr.contains(where: { $0.contains("Nokren refused this connection") || $0.lowercased().contains("403 forbidden") && $0.lowercased().contains("proxy") }) {
-            return "The download tried to reach this Mac or the local network, which isn't allowed for links from the browser or an agent."
+            return String(localized: "The download tried to reach this Mac or the local network, which isn't allowed for links from the browser or an agent.")
         }
         let errorLine = stderr.last(where: { $0.hasPrefix("ERROR:") })
         guard let errorLine else {
-            return stderr.last(where: { !$0.isEmpty }) ?? "yt-dlp stopped with an unknown error."
+            return stderr.last(where: { !$0.isEmpty }) ?? String(localized: "yt-dlp stopped with an unknown error.")
         }
         let message = errorLine.dropFirst("ERROR:".count).trimmingCharacters(in: .whitespaces)
         let lower = message.lowercased()
         // Ordered: specific causes before generic ones.
         let known: [(String, String)] = [
-            ("unsupported url", "This site isn't supported by yt-dlp."),
-            ("is not a valid url", "This doesn't look like a valid link."),
-            ("drm protected", "This content is DRM-protected and can't be downloaded."),
-            ("private video", "This video is private."),
-            ("video unavailable", "This video is unavailable. It may have been removed or blocked in your region."),
-            ("sign in to confirm", "The site wants you to sign in to prove you're not a bot. Try again later."),
-            ("confirm your age", "This video is age-restricted and needs a signed-in account."),
-            ("http error 404", "Nothing was found at this link (HTTP 404)."),
-            ("http error 429", "The site is rate-limiting downloads. Wait a bit and retry."),
-            ("http error 403", "The site refused the download (HTTP 403). Updating yt-dlp usually fixes this."),
-            ("requested format is not available", "The selected quality isn't available for this video. Try “Best”."),
-            ("ffmpeg is not installed", "This download needs ffmpeg to merge video and audio. Install it with “brew install ffmpeg”."),
-            ("ffmpeg not found", "This download needs ffmpeg. Install it with “brew install ffmpeg”."),
-            ("no space left", "The disk is full."),
-            ("no such option", "Your yt-dlp is too old for Nokren. Update it in settings."),
-            ("nodename nor servname", "Couldn't reach the site. Check your connection."),
-            ("timed out", "The site didn't respond in time. Check your connection and retry."),
-            ("network is unreachable", "You're offline."),
+            ("unsupported url", String(localized: "This site isn't supported by yt-dlp.")),
+            ("is not a valid url", String(localized: "This doesn't look like a valid link.")),
+            ("drm protected", String(localized: "This content is DRM-protected and can't be downloaded.")),
+            ("private video", String(localized: "This video is private.")),
+            ("video unavailable", String(localized: "This video is unavailable. It may have been removed or blocked in your region.")),
+            ("sign in to confirm", String(localized: "The site wants you to sign in to prove you're not a bot. Try again later.")),
+            ("confirm your age", String(localized: "This video is age-restricted and needs a signed-in account.")),
+            ("http error 404", String(localized: "Nothing was found at this link (HTTP 404).")),
+            ("http error 429", String(localized: "The site is rate-limiting downloads. Wait a bit and retry.")),
+            ("http error 403", String(localized: "The site refused the download (HTTP 403). Updating yt-dlp usually fixes this.")),
+            ("requested format is not available", String(localized: "The selected quality isn't available for this video. Try “Best Available”.")),
+            ("ffmpeg is not installed", String(localized: "This download needs ffmpeg to merge video and audio. Install it with “brew install ffmpeg”.")),
+            ("ffmpeg not found", String(localized: "This download needs ffmpeg. Install it with “brew install ffmpeg”.")),
+            ("no space left", String(localized: "The disk is full.")),
+            ("no such option", String(localized: "Your yt-dlp is too old for Nokren. Update it in settings.")),
+            ("nodename nor servname", String(localized: "Couldn't reach the site. Check your connection.")),
+            ("timed out", String(localized: "The site didn't respond in time. Check your connection and retry.")),
+            ("network is unreachable", String(localized: "You're offline.")),
         ]
         for (needle, human) in known where lower.contains(needle) {
             return human
@@ -267,7 +267,7 @@ public struct Downloader: Sendable {
         }
         if request.fromBrowser {
             guard BrowserDownloadSandbox.isAvailable else {
-                throw DownloadError.failed(message: "Downloads from the browser need macOS's sandbox (sandbox-exec), which isn't available.", log: [])
+                throw DownloadError.failed(message: String(localized: "Downloads from the browser need macOS's sandbox (sandbox-exec), which isn't available."), log: [])
             }
             let lease = try await EgressGuard.shared.lease()
             egress = lease
@@ -320,7 +320,7 @@ public struct Downloader: Sendable {
             notes.append(note)
         }
         if result.exitCode != 0 {
-            notes.insert("Some items failed: \(YTDLP.humanError(from: stderrTail, fromBrowser: request.fromBrowser))", at: 0)
+            notes.insert(String(localized: "Some items failed: \(YTDLP.humanError(from: stderrTail, fromBrowser: request.fromBrowser))"), at: 0)
         }
         let bytes = outputs.compactMap(OutputFile.size(of:)).reduce(0, +)
         return JobOutcome(outputs: outputs, outputBytes: outputs.isEmpty ? nil : bytes, notes: notes)

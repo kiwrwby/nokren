@@ -11,7 +11,7 @@ public enum ProcessRunnerError: Error, LocalizedError {
 
     public var errorDescription: String? {
         switch self {
-        case .launchFailed(let reason): "Could not start the tool: \(reason)"
+        case .launchFailed(let reason): String(localized: "Could not start the tool: \(reason)")
         }
     }
 }

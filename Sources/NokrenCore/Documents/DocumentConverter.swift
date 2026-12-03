@@ -141,14 +141,14 @@ public struct DocumentConverter: Sendable {
         var notes: [String] = []
         let ocr = index.pages.filter { $0.source == .ocr }.map(\.page)
         let empty = index.pages.filter { $0.source == .empty }.map(\.page)
-        if !ocr.isEmpty { notes.append("Read with OCR: \(pageList(ocr)).") }
-        if !empty.isEmpty { notes.append("No text: \(pageList(empty)).") }
+        if !ocr.isEmpty { notes.append(String(localized: "Pages read with OCR: \(pageList(ocr)).")) }
+        if !empty.isEmpty { notes.append(String(localized: "Pages without text: \(pageList(empty)).")) }
         let tables = index.warnings.filter { $0.message.hasPrefix("Table structure") }.compactMap(\.page)
-        if !tables.isEmpty { notes.append("Tables detected on \(pageList(tables)); check them against the pages.") }
+        if !tables.isEmpty { notes.append(String(localized: "Pages with tables: \(pageList(tables)). Check the tables against the PDF.")) }
         let math = index.warnings.filter { $0.message.hasPrefix("Mathematical") }.compactMap(\.page)
-        if !math.isEmpty { notes.append("Math kept as plain text on \(pageList(math)).") }
-        if !index.assets.isEmpty { notes.append("\(index.assets.count) figures saved under assets/.") }
-        notes.append("About \(index.documentTokens.formatted()) tokens in \(index.chunks.count) chunks.")
+        if !math.isEmpty { notes.append(String(localized: "Pages with math kept as plain text: \(pageList(math)).")) }
+        if !index.assets.isEmpty { notes.append(String(localized: "\(index.assets.count) figures saved under assets/.")) }
+        notes.append(String(localized: "About \(index.documentTokens.formatted()) tokens in \(index.chunks.count) chunks."))
         return notes
     }
 
@@ -161,7 +161,8 @@ public struct DocumentConverter: Sendable {
             ranges.append(end == index ? "\(pages[index])" : "\(pages[index])–\(pages[end])")
             index = end + 1
         }
+        // Numbers only: the localized sentence around it names the pages.
         let shown = ranges.prefix(8).joined(separator: ", ")
-        return (pages.count == 1 ? "page " : "pages ") + shown + (ranges.count > 8 ? " and \(ranges.count - 8) more" : "")
+        return ranges.count > 8 ? String(localized: "\(shown) and \(ranges.count - 8) more") : shown
     }
 }

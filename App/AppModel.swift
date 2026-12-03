@@ -279,7 +279,7 @@ final class AppModel {
             } catch is CancellationError {
             } catch {
                 modelDownloadFailures[name] = error.localizedDescription
-                Notifier.notify(title: "Model download failed", body: error.localizedDescription)
+                Notifier.notify(title: String(localized: "Model download failed"), body: error.localizedDescription)
             }
             if modelDownloads[name]?.id == download.id { modelDownloads[name] = nil }
             modelStoreRevision += 1
@@ -418,12 +418,13 @@ final class AppModel {
         switch job.state {
         case .succeeded(let outcome):
             if case .download = job.spec {
-                Notifier.notify(title: "Download finished", body: outcome.outputs.count > 1 ? "\(job.title) — \(outcome.outputs.count) files" : job.title)
+                Notifier.notify(title: String(localized: "Download finished"),
+                                body: outcome.outputs.count > 1 ? String(localized: "\(job.title) — \(outcome.outputs.count) files") : job.title)
             } else {
-                Notifier.notify(title: "Conversion finished", body: outcome.outputs.first?.lastPathComponent ?? job.title)
+                Notifier.notify(title: String(localized: "Conversion finished"), body: outcome.outputs.first?.lastPathComponent ?? job.title)
             }
         case .failed(let failure):
-            let title: String = if case .download = job.spec { "Download failed" } else { "Conversion failed" }
+            let title = if case .download = job.spec { String(localized: "Download failed") } else { String(localized: "Conversion failed") }
             Notifier.notify(title: title, body: failure.message)
         default:
             break
@@ -582,7 +583,7 @@ final class AppModel {
             if current == .available { urls.append(file.url) } else { missing.append(file) }
         }
         if let first = missing.first {
-            resultProblem = missing.count == 1 ? Self.describe(first) : "\(missing.count) files are no longer available. \(Self.describe(first))"
+            resultProblem = missing.count == 1 ? Self.describe(first) : String(localized: "\(missing.count) files are no longer available. \(Self.describe(first))")
             refreshResults()
         }
         return urls
@@ -591,10 +592,10 @@ final class AppModel {
     static func describe(_ file: ResultFile) -> String {
         let name = file.recorded.lastPathComponent
         switch ResultFile.availability(ofPath: file.url.path) {
-        case .available, .moved: return "“\(name)” is available."
-        case .missing: return "“\(name)” is no longer at \(file.recorded.deletingLastPathComponent().path). It was moved, renamed or deleted."
-        case .volumeUnavailable(let volume): return "“\(name)” is on “\(volume)”, which isn't connected."
-        case .noPermission: return "Nokren doesn't have permission to read “\(name)”."
+        case .available, .moved: return String(localized: "“\(name)” is available.")
+        case .missing: return String(localized: "“\(name)” is no longer at \(file.recorded.deletingLastPathComponent().path). It was moved, renamed or deleted.")
+        case .volumeUnavailable(let volume): return String(localized: "“\(name)” is on “\(volume)”, which isn't connected.")
+        case .noPermission: return String(localized: "Nokren doesn't have permission to read “\(name)”.")
         }
     }
 
@@ -603,7 +604,7 @@ final class AppModel {
             NSWorkspace.shared.open(url, configuration: NSWorkspace.OpenConfiguration()) { _, error in
                 guard let error else { return }
                 Task { @MainActor [weak self] in
-                    self?.resultProblem = "Couldn't open “\(url.lastPathComponent)”: \(error.localizedDescription)"
+                    self?.resultProblem = String(localized: "Couldn't open “\(url.lastPathComponent)”: \(error.localizedDescription)")
                 }
             }
         }

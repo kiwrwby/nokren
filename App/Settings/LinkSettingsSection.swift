@@ -53,8 +53,8 @@ struct LinkSettingsSection: View {
     private var accessNote: String? {
         switch access {
         case .alwaysAllow: nil
-        case .alwaysDeny: "Clipboard access for Nokren is turned off in Privacy & Security → Paste from Other Apps."
-        default: "macOS asks before Nokren reads the clipboard. After the first prompt, set Nokren to Always Allow in Privacy & Security → Paste from Other Apps; until then copied links aren't cleaned."
+        case .alwaysDeny: String(localized: "Clipboard access for Nokren is turned off in Privacy & Security → Paste from Other Apps.")
+        default: String(localized: "macOS asks before Nokren reads the clipboard. After the first prompt, set Nokren to Allow in Privacy & Security → Paste from Other Apps; until then copied links aren't cleaned.")
         }
     }
 

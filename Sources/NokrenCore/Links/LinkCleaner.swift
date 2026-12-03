@@ -57,12 +57,12 @@ public struct LinkCleaner: Sendable {
             return site.first { LinkRules.matches(name, $0.parameters) }?.name
         }
         if let excepted = rules.exceptions.first(where: { LinkRules.host(link.host, matches: $0) }) {
-            result.warnings.append("\(excepted) is in the exceptions, so its parameters are kept.")
+            result.warnings.append(String(localized: "\(excepted) is in the exceptions, so its parameters are kept."))
         } else if link.hasCredentials {
-            result.warnings.append("The link contains a user name or password, so it is kept as is.")
+            result.warnings.append(String(localized: "The link contains a user name or password, so it is kept as is."))
         } else if let sensitive = link.parameterNames.first(where: { LinkRules.isSensitive($0) && rule($0) == nil }) ?? link.oauthCallbackName {
             // A name a rule claims as tracking (LinkedIn's `midToken`) isn't a credential, whatever it ends with.
-            result.warnings.append("The link carries “\(sensitive)”, which looks like a signature or sign-in token, so it is kept as is.")
+            result.warnings.append(String(localized: "The link carries “\(sensitive)”, which looks like a signature or sign-in token, so it is kept as is."))
         } else {
             result.removed = link.removeParameters(rule: rule)
             if site.contains(where: \.stripsRefPathSegment) { link.stripRefPathSegment() }

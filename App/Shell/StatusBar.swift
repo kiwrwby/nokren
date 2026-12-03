@@ -66,6 +66,6 @@ struct ToolBadge: View {
                 .foregroundStyle(isReady ? Color.green : Color.orange)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(name), \(isReady ? "ready" : "missing")")
+        .accessibilityLabel(isReady ? Text("\(name), ready") : Text("\(name), missing"))
     }
 }

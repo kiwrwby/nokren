@@ -9,13 +9,13 @@ public enum MediaConversionError: Error, LocalizedError, DiagnosticError {
     public var errorDescription: String? {
         switch self {
         case .ffmpegMissing:
-            "ffmpeg is missing. Install it with Homebrew, or use the Tools pane in Settings."
+            String(localized: "ffmpeg is missing. Install it with Homebrew, or use the Tools pane in Settings.")
         case .unreadable(let name):
-            "“\(name)” doesn't look like a media file Nokren can read."
+            String(localized: "“\(name)” doesn't look like a media file Nokren can read.")
         case .noAudioStream(let name):
-            "“\(name)” has no audio to extract."
+            String(localized: "“\(name)” has no audio to extract.")
         case .encodeFailed(let name, _):
-            "ffmpeg couldn't convert “\(name)”."
+            String(localized: "ffmpeg couldn't convert “\(name)”.")
         }
     }
 
@@ -78,10 +78,10 @@ public struct MediaConverter: Sendable {
         var notes: [String] = []
         if options.purpose == .extractAudio, options.copyAudioWhenPossible,
            let audio = probe.audio, Self.canCopy(codec: audio.codecName, to: options.audioFormat) {
-            notes.append("Audio was copied without re-encoding.")
+            notes.append(String(localized: "Audio was copied without re-encoding."))
         }
         if options.purpose == .convertVideo, Self.copiesVideo(request: request, probe: probe) {
-            notes.append("Video was copied without re-encoding.")
+            notes.append(String(localized: "Video was copied without re-encoding."))
         }
         return JobOutcome(
             outputs: [output],

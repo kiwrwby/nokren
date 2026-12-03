@@ -70,7 +70,7 @@ struct ImageSheet: View {
     }
 
     private var title: String {
-        images.count == 1 ? images[0].lastPathComponent : "\(images.count) Images"
+        images.count == 1 ? images[0].lastPathComponent : String(localized: "\(images.count) Images")
     }
 
     private var subtitle: String {

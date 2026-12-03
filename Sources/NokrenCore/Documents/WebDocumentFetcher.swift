@@ -23,9 +23,9 @@ public enum WebDocumentError: LocalizedError, Equatable {
     public var errorDescription: String? {
         switch self {
         case .refused(let reason): reason
-        case .http(let status): "The server answered \(status). If the PDF needs your sign-in, send it from the PDF's own tab instead."
-        case .tooLarge: "The PDF is larger than 200 MB."
-        case .notPDF: "The link didn't return a PDF. If it needs your sign-in, open the PDF and send it from its tab."
+        case .http(let status): String(localized: "The server answered \(status). If the PDF needs your sign-in, send it from the PDF's own tab instead.")
+        case .tooLarge: String(localized: "The PDF is larger than 200 MB.")
+        case .notPDF: String(localized: "The link didn't return a PDF. If it needs your sign-in, open the PDF and send it from its tab.")
         case .network(let message): message
         }
     }
@@ -88,22 +88,22 @@ public struct WebDocumentFetcher: Sendable {
             throw CancellationError()
         } catch {
             if egressGuard.refusedDestination(for: lease) {
-                throw WebDocumentError.refused("The PDF link leads to this Mac or the local network.")
+                throw WebDocumentError.refused(String(localized: "The PDF link leads to this Mac or the local network."))
             }
             throw WebDocumentError.network(error.localizedDescription)
         }
         guard let http = response as? HTTPURLResponse else { throw WebDocumentError.notPDF }
         // A redirect the policy refused comes back as the 3xx response itself.
-        if (300..<400).contains(http.statusCode) { throw WebDocumentError.refused("The link redirects to this Mac, the local network or a non-web address.") }
+        if (300..<400).contains(http.statusCode) { throw WebDocumentError.refused(String(localized: "The link redirects to this Mac, the local network or a non-web address.")) }
         if http.value(forHTTPHeaderField: EgressGuard.refusalHeader) != nil {
-            throw WebDocumentError.refused("The PDF link leads to this Mac or the local network.")
+            throw WebDocumentError.refused(String(localized: "The PDF link leads to this Mac or the local network."))
         }
         guard http.statusCode == 200 else { throw WebDocumentError.http(http.statusCode) }
         let expected = http.expectedContentLength
         if expected > Int64(Bridge.maxUploadBytes) { throw WebDocumentError.tooLarge }
 
         guard FileManager.default.createFile(atPath: file.path, contents: nil, attributes: [.posixPermissions: 0o600]),
-              let handle = try? FileHandle(forWritingTo: file) else { throw WebDocumentError.network("Couldn't stage the PDF.") }
+              let handle = try? FileHandle(forWritingTo: file) else { throw WebDocumentError.network(String(localized: "Couldn't stage the PDF.")) }
         defer { try? handle.close() }
         var buffer = Data()
         buffer.reserveCapacity(1 << 16)

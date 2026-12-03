@@ -14,18 +14,16 @@ public enum ImageConversionError: Error, LocalizedError {
 
     public var errorDescription: String? {
         switch self {
-        case .unreadable(let name): "“\(name)” isn't an image Nokren can read."
-        case .incomplete(let name): "“\(name)” is incomplete: the file ends before the image does. It was probably cut off while downloading or copying."
+        case .unreadable(let name): String(localized: "“\(name)” isn't an image Nokren can read.")
+        case .incomplete(let name): String(localized: "“\(name)” is incomplete: the file ends before the image does. It was probably cut off while downloading or copying.")
         case .noPixelData(let name):
-            "macOS couldn't decode the pixels of “\(name)”. HEIC and AVIF decoding needs IOSurface access, which agent sandboxes "
-                + "such as Codex workspace-write block; run the conversion outside the sandbox."
-        case .formatUnavailable(let format): "\(format.displayName) encoding isn't available on this Mac."
-        case .tooLarge(let format, let limit): "\(format.displayName) supports at most \(limit) px per side. Set a maximum size."
+            String(localized: "macOS couldn't decode the pixels of “\(name)”. HEIC and AVIF decoding needs IOSurface access, which agent sandboxes such as Codex workspace-write block; run the conversion outside the sandbox.")
+        case .formatUnavailable(let format): String(localized: "\(format.displayName) encoding isn't available on this Mac.")
+        case .tooLarge(let format, let limit): String(localized: "\(format.displayName) supports at most \(limit) px per side. Set a maximum size.")
         case .encodeFailed(let format) where format == .heic || format == .avif:
-            "Couldn't encode the image as \(format.displayName). Under an agent sandbox that blocks IOSurface (such as Codex workspace-write) "
-                + "this encoder can't run; convert outside the sandbox."
-        case .encodeFailed(let format): "Couldn't encode the image as \(format.displayName)."
-        case .destinationUnavailable(let path): "Can't write to \(path)."
+            String(localized: "Couldn't encode the image as \(format.displayName). Under an agent sandbox that blocks IOSurface (such as Codex workspace-write) this encoder can't run; convert outside the sandbox.")
+        case .encodeFailed(let format): String(localized: "Couldn't encode the image as \(format.displayName).")
+        case .destinationUnavailable(let path): String(localized: "Can't write to \(path).")
         }
     }
 }
@@ -82,7 +80,7 @@ public enum ImageConverter {
 
         var notes: [String] = []
         if CGImageSourceGetCount(source) > 1 {
-            notes.append("Only the first frame was converted.")
+            notes.append(String(localized: "Only the first frame was converted."))
         }
         if !format.supportsAlpha, image.hasAlpha {
             image = try flattened(image)
@@ -103,7 +101,7 @@ public enum ImageConverter {
             if options.metadata == .keep {
                 xmp = xmpPacket(source, index: index, removingOrientation: true)
                 if xmp == nil, properties[kCGImagePropertyExifDictionary] != nil {
-                    notes.append("Some metadata couldn't be carried over to WebP.")
+                    notes.append(String(localized: "Some metadata couldn't be carried over to WebP."))
                 }
             }
             let data = try WebPEncoder.encode(image, quality: options.quality, lossless: options.lossless, xmp: xmp)

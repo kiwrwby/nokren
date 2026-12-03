@@ -26,10 +26,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let running = model.activeJobCount
         guard running > 0 else { return .terminateNow }
         let alert = NSAlert()
-        alert.messageText = running == 1 ? "A job is still running" : "\(running) jobs are still running"
-        alert.informativeText = "Quitting cancels them. Partially downloaded files are removed."
-        alert.addButton(withTitle: "Quit")
-        alert.addButton(withTitle: "Keep Running")
+        alert.messageText = running == 1 ? String(localized: "A job is still running") : String(localized: "\(running) jobs are still running")
+        alert.informativeText = String(localized: "Quitting cancels them. Partially downloaded files are removed.")
+        alert.addButton(withTitle: String(localized: "Quit"))
+        alert.addButton(withTitle: String(localized: "Keep Running"))
         guard alert.runModal() == .alertFirstButtonReturn else { return .terminateCancel }
         Task {
             await model.queue.shutdown()

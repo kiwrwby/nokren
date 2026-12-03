@@ -69,7 +69,7 @@ struct GeneralSettings: View {
                     ModelDownloadRow(name: item.name, title: item.displayName)
                 }
                 if modelBytes > 0 {
-                    LabeledContent("Space Used", value: "\(Formatting.bytes(modelBytes)) on this Mac")
+                    LabeledContent("Space Used", value: String(localized: "\(Formatting.bytes(modelBytes)) on this Mac"))
                 }
             } header: {
                 Text("Transcription")
@@ -155,7 +155,13 @@ struct GeneralSettings: View {
     }
 
     private var cacheLabel: String {
-        cacheBytes < 0 ? "…" : cachePackages == 0 ? "Empty" : "\(Formatting.bytes(cacheBytes)) · \(cachePackages) \(cachePackages == 1 ? "document" : "documents")"
+        if cacheBytes < 0 { return "…" }
+        let size = Formatting.bytes(cacheBytes)
+        return switch cachePackages {
+        case 0: String(localized: "Empty")
+        case 1: String(localized: "\(size) · 1 document")
+        default: String(localized: "\(size) · \(cachePackages) documents")
+        }
     }
 
     private func refreshCache() async {

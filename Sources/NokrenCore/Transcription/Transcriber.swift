@@ -28,7 +28,7 @@ public struct Transcriber: Sendable {
             } else {
                 throw TranscriptionError.modelMissing(TranscriptionModel.automatic)
             }
-            notes.append("Model: \(TranscriptionModel.catalog.first { $0.name == options.model }?.displayName ?? options.model).")
+            notes.append(String(localized: "Model: \(TranscriptionModel.catalog.first { $0.name == options.model }?.displayName ?? options.model)."))
         }
         if models.policy == .automatic, !TranscriptionModel.isDownloaded(options.model, store: store),
            TranscriptionModel.catalog.contains(where: { $0.name == options.model }) {
@@ -36,7 +36,7 @@ public struct Transcriber: Sendable {
             try await TranscriptionModel.download(options.model, store: store, policy: models.policy) { fraction in
                 progress(JobProgress(fraction: fraction, phase: "Downloading Model"))
             }
-            notes.append("The model was downloaded first (Settings › Transcription › Downloads: Automatic).")
+            notes.append(String(localized: "The model was downloaded first (Settings › Transcription › Model Downloads: Automatic)."))
         }
         let prepared = try await extractAudioIfVideo(request.source, progress: progress)
         notes.append(contentsOf: prepared.notes)
@@ -49,13 +49,13 @@ public struct Transcriber: Sendable {
         let result = try await engine.transcribe(audioFile: prepared.audioFile, options: options, progress: progress)
         let multilingual = TranscriptionModel.isMultilingual(options.model, store: store)
         if !multilingual, options.language == TranscriptionLanguages.automatic {
-            notes.append("This model knows only English; speech in another language comes out as made-up English text.")
+            notes.append(String(localized: "This model knows only English; speech in another language comes out as made-up English text."))
         } else if options.language == TranscriptionLanguages.automatic, let detected = result.language {
-            let confidence = result.languageConfidence.map { " (\(Int(($0 * 100).rounded()))% sure in the first 30 s)" } ?? ""
-            notes.append("Detected language: \(TranscriptionLanguages.name(of: detected, locale: Locale(identifier: "en"))) (\(detected))\(confidence).")
+            let confidence = result.languageConfidence.map { String(localized: " (\(Int(($0 * 100).rounded()))% sure in the first 30 s)") } ?? ""
+            notes.append(String(localized: "Detected language: \(TranscriptionLanguages.name(of: detected)) (\(detected))\(confidence)."))
             let others = Set(result.segments.compactMap(\.language)).subtracting([detected])
             if !others.isEmpty {
-                notes.append("Parts were decoded as \(others.sorted().joined(separator: ", ")); per-chunk language detection is approximate.")
+                notes.append(String(localized: "Parts were decoded as \(others.sorted().joined(separator: ", ")); per-chunk language detection is approximate."))
             }
         }
 
@@ -125,8 +125,8 @@ public struct Transcriber: Sendable {
             guard let audio = outcome.outputs.first else {
                 throw TranscriptionError.engineFailed(source.lastPathComponent, log: ["audio extraction produced no file"])
             }
-            return Prepared(audioFile: audio, notes: [isVideo ? "Audio was extracted from the video before transcription."
-                                                              : "The audio was converted with ffmpeg first; WhisperKit can't read this container."])
+            return Prepared(audioFile: audio, notes: [isVideo ? String(localized: "Audio was extracted from the video before transcription.")
+                                                              : String(localized: "The audio was converted with ffmpeg first; WhisperKit can't read this container.")])
         } catch {
             try? FileManager.default.removeItem(at: scratch)
             throw error

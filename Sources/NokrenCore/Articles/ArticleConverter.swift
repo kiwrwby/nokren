@@ -24,9 +24,9 @@ public enum ArticleError: LocalizedError, Equatable {
 
     public var errorDescription: String? {
         switch self {
-        case .unreadable: "The page's HTML couldn't be read."
-        case .noArticle: "No readable article was found on this page."
-        case .destinationUnavailable(let path): "Couldn't write to \(path)."
+        case .unreadable: String(localized: "The page's HTML couldn't be read.")
+        case .noArticle: String(localized: "No readable article was found on this page.")
+        case .destinationUnavailable(let path): String(localized: "Couldn't write to \(path).")
         }
     }
 }
@@ -58,7 +58,7 @@ public struct ArticleConverter: Sendable {
         }
         try? FileManager.default.removeItem(at: request.source)
         return JobOutcome(outputs: [output], inputBytes: Int64(html.count), outputBytes: OutputFile.size(of: output),
-                          notes: ["About \(article.words.formatted()) words."])
+                          notes: [String(localized: "About \(article.words.formatted()) words.")])
     }
 
     public struct Article: Equatable {

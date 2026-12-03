@@ -104,29 +104,28 @@ public enum TranscriptionError: Error, LocalizedError, DiagnosticError, Equatabl
         switch self {
         case .modelMissing(let name):
             name == TranscriptionModel.automatic
-                ? "No transcription model is installed. Download one in Settings › Transcription."
-                : "The “\(name)” transcription model isn't downloaded. Download it in Settings › Transcription or the Transcribe options."
+                ? String(localized: "No transcription model is installed. Download one in Settings › Transcription.")
+                : String(localized: "The “\(name)” transcription model isn't downloaded. Download it in Settings › Transcription or the Transcribe options.")
         case .modelInvalid(let name, let reason):
-            "“\(name)” can't be used as a transcription model: \(reason)."
+            String(localized: "“\(name)” can't be used as a transcription model: \(reason).")
         case .sourceInvalid(let reason):
             "\(reason)."
         case .downloadsOff:
-            "Model downloads are off (Settings › Transcription › Downloads: Offline Only)."
+            String(localized: "Model downloads are off (Settings › Transcription › Model Downloads: Offline Only).")
         case .languageUnsupported(let code, let model):
-            "“\(model)” can't transcribe \(TranscriptionLanguages.name(of: code)) (\(code)); it's an English-only model. Pick a multilingual model or Detect."
+            String(localized: "“\(model)” can't transcribe \(TranscriptionLanguages.name(of: code)) (\(code)); it's an English-only model. Pick a multilingual model or Detect.")
         case .modelDownloadFailed(let reason):
-            "Couldn't download the transcription model: \(reason)"
+            String(localized: "Couldn't download the transcription model: \(reason)")
         case .modelTooLarge(let name, let bytes, let limit):
-            "The \(name) model is \(megabytes(bytes)), over the download limit of \(megabytes(limit))."
+            String(localized: "The \(name) model is \(megabytes(bytes)), over the download limit of \(megabytes(limit)).")
         case .notEnoughSpace(let name, let needed, let available):
-            "Not enough free space for the \(name) model: it needs \(megabytes(needed)) including headroom, \(megabytes(available)) is free."
+            String(localized: "Not enough free space for the \(name) model: it needs \(megabytes(needed)) including headroom, \(megabytes(available)) is free.")
         case .computeUnavailable:
-            "On-device transcription can't run in this process: Core ML needs IOSurface access, which agent sandboxes such as "
-                + "Codex workspace-write block. Run the transcription outside the sandbox."
+            String(localized: "On-device transcription can't run in this process: Core ML needs IOSurface access, which agent sandboxes such as Codex workspace-write block. Run the transcription outside the sandbox.")
         case .noSpeech(let name):
-            "No speech was found in “\(name)”."
+            String(localized: "No speech was found in “\(name)”.")
         case .engineFailed(let name, _):
-            "Transcription of “\(name)” failed."
+            String(localized: "Transcription of “\(name)” failed.")
         }
     }
 
@@ -159,19 +158,19 @@ public enum TranscriptionModel {
     // not OpenAI's large-v3-turbo; the real turbo is the v20240930 build.
     public static let catalog: [CatalogItem] = [
         CatalogItem(name: "openai_whisper-tiny", displayName: "Tiny", megabytes: 79,
-                    note: "Smallest, for quick drafts", tokenizerRepo: "openai/whisper-tiny", multilingual: true),
+                    note: String(localized: "Smallest, for quick drafts"), tokenizerRepo: "openai/whisper-tiny", multilingual: true),
         CatalogItem(name: "openai_whisper-base", displayName: "Base", megabytes: 149,
-                    note: "Fastest, rough punctuation", tokenizerRepo: "openai/whisper-base", multilingual: true),
-        CatalogItem(name: "openai_whisper-base.en", displayName: "Base (English)", megabytes: 148,
-                    note: "English only, more accurate than Base on English", tokenizerRepo: "openai/whisper-base.en", multilingual: false),
+                    note: String(localized: "Fastest, rough punctuation"), tokenizerRepo: "openai/whisper-base", multilingual: true),
+        CatalogItem(name: "openai_whisper-base.en", displayName: String(localized: "Base (English)"), megabytes: 148,
+                    note: String(localized: "English only, more accurate than Base on English"), tokenizerRepo: "openai/whisper-base.en", multilingual: false),
         CatalogItem(name: "openai_whisper-small", displayName: "Small", megabytes: 489,
-                    note: "Good balance", tokenizerRepo: "openai/whisper-small", multilingual: true),
-        CatalogItem(name: "openai_whisper-small.en", displayName: "Small (English)", megabytes: 488,
-                    note: "English only", tokenizerRepo: "openai/whisper-small.en", multilingual: false),
+                    note: String(localized: "Good balance"), tokenizerRepo: "openai/whisper-small", multilingual: true),
+        CatalogItem(name: "openai_whisper-small.en", displayName: String(localized: "Small (English)"), megabytes: 488,
+                    note: String(localized: "English only"), tokenizerRepo: "openai/whisper-small.en", multilingual: false),
         CatalogItem(name: "openai_whisper-large-v3-v20240930_turbo_632MB", displayName: "Large v3 Turbo", megabytes: 648,
-                    note: "Best accuracy for its size (quantized)", tokenizerRepo: "openai/whisper-large-v3", multilingual: true),
+                    note: String(localized: "Best accuracy for its size (quantized)"), tokenizerRepo: "openai/whisper-large-v3", multilingual: true),
         CatalogItem(name: "openai_whisper-large-v3", displayName: "Large v3", megabytes: 3093,
-                    note: "Maximum accuracy, slow", tokenizerRepo: "openai/whisper-large-v3", multilingual: true),
+                    note: String(localized: "Maximum accuracy, slow"), tokenizerRepo: "openai/whisper-large-v3", multilingual: true),
     ]
 
     public static var defaultDirectory: URL {
@@ -219,18 +218,18 @@ public enum TranscriptionModel {
                 let parts = value.split(separator: "/", omittingEmptySubsequences: false)
                 return parts.count == 2 && parts.allSatisfy { $0.wholeMatch(of: segment) != nil && !$0.contains("..") }
             }
-            guard isRepo(repo) else { throw TranscriptionError.sourceInvalid("“\(repo)” isn't a Hugging Face repository (owner/name)") }
+            guard isRepo(repo) else { throw TranscriptionError.sourceInvalid(String(localized: "“\(repo)” isn't a Hugging Face repository (owner/name)")) }
             if let tokenizerRepo, !isRepo(tokenizerRepo) {
-                throw TranscriptionError.sourceInvalid("“\(tokenizerRepo)” isn't a Hugging Face repository (owner/name)")
+                throw TranscriptionError.sourceInvalid(String(localized: "“\(tokenizerRepo)” isn't a Hugging Face repository (owner/name)"))
             }
             let folders = folder.split(separator: "/", omittingEmptySubsequences: false)
             guard !folders.isEmpty, folders.count <= 4, folders.allSatisfy({ $0.wholeMatch(of: segment) != nil && !$0.contains("..") }),
                   TranscriptionModel.isValidName(String(folders.last!)) else {
-                throw TranscriptionError.sourceInvalid("“\(folder)” isn't a model folder in the repository")
+                throw TranscriptionError.sourceInvalid(String(localized: "“\(folder)” isn't a model folder in the repository"))
             }
             // A branch or tag name, or a full commit hash; never a path.
             guard revision.wholeMatch(of: /[A-Za-z0-9][A-Za-z0-9._-]{0,99}/) != nil, !revision.contains("..") else {
-                throw TranscriptionError.sourceInvalid("“\(revision)” isn't a revision (a branch, tag or commit)")
+                throw TranscriptionError.sourceInvalid(String(localized: "“\(revision)” isn't a revision (a branch, tag or commit)"))
             }
             self.repo = repo
             self.folder = folder
@@ -240,7 +239,7 @@ public enum TranscriptionModel {
 
         public static func catalog(_ name: String) throws -> Source {
             guard let item = TranscriptionModel.catalog.first(where: { $0.name == name }) else {
-                throw TranscriptionError.modelDownloadFailed("\(name) isn't a known model")
+                throw TranscriptionError.modelDownloadFailed(String(localized: "\(name) isn't a known model"))
             }
             return try Source(repo: modelRepo, folder: name, tokenizerRepo: item.tokenizerRepo)
         }
@@ -274,16 +273,16 @@ public enum TranscriptionModel {
             return requiredModels.contains { inside.hasPrefix($0 + "/") } || (requiredFiles + ["generation_config.json"]).contains(String(inside))
         }
         guard model.contains(where: { $0.path == "\(source.folder)/config.json" }) else {
-            throw TranscriptionError.modelDownloadFailed("\(source.repo) has no model at \(source.folder)")
+            throw TranscriptionError.modelDownloadFailed(String(localized: "\(source.repo) has no model at \(source.folder)"))
         }
         let local = Set(model.map { String($0.path.dropFirst(source.folder.count + 1)) })
         if local.isSuperset(of: tokenizerFiles) { return DownloadPlan(files: model) }
         guard let tokenizerRepo = source.tokenizerRepo else {
-            throw TranscriptionError.modelDownloadFailed("\(source.folder) has no tokenizer; name the repository it comes from (for example openai/whisper-small)")
+            throw TranscriptionError.modelDownloadFailed(String(localized: "\(source.folder) has no tokenizer; name the repository it comes from (for example openai/whisper-small)"))
         }
         let tokenizer = try await listing(repo: tokenizerRepo, folder: nil, revision: "main").filter { tokenizerFiles.contains($0.path) }
         guard tokenizer.count == tokenizerFiles.count else {
-            throw TranscriptionError.modelDownloadFailed("\(tokenizerRepo) has no tokenizer files")
+            throw TranscriptionError.modelDownloadFailed(String(localized: "\(tokenizerRepo) has no tokenizer files"))
         }
         return DownloadPlan(files: model + tokenizer)
     }
@@ -306,19 +305,18 @@ public enum TranscriptionModel {
             throw TranscriptionError.modelDownloadFailed(unreachable(error))
         }
         guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
-            throw TranscriptionError.modelDownloadFailed("huggingface.co answered HTTP \((response as? HTTPURLResponse)?.statusCode ?? 0) for \(repo)")
+            throw TranscriptionError.modelDownloadFailed(String(localized: "huggingface.co answered HTTP \((response as? HTTPURLResponse)?.statusCode ?? 0) for \(repo)"))
         }
         // The tree API pages at 1,000 entries; a model folder has a few dozen. A second page would mean a partial plan.
         if http.value(forHTTPHeaderField: "Link")?.contains("rel=\"next\"") == true {
-            throw TranscriptionError.modelDownloadFailed("\(repo) lists more files than Nokren expects")
+            throw TranscriptionError.modelDownloadFailed(String(localized: "\(repo) lists more files than Nokren expects"))
         }
         let entries = try JSONDecoder().decode([TreeEntry].self, from: data)
         return entries.filter { $0.type == "file" }.map { DownloadPlan.File(repo: repo, path: $0.path, bytes: $0.size) }
     }
 
     static func unreachable(_ error: any Error) -> String {
-        "couldn't reach huggingface.co (\(error.localizedDescription)). If Nokren runs inside an agent sandbox without network access, "
-            + "download the model outside it: nokren transcribe --download-model, or the Download button in the app."
+        String(localized: "couldn't reach huggingface.co (\(error.localizedDescription)). If Nokren runs inside an agent sandbox without network access, download the model outside it: nokren transcribe --download-model, or the Download button in the app.")
     }
 
     static func check(_ plan: DownloadPlan, name: String, maxBytes: Int64?, availableBytes: Int64?) throws {
@@ -380,7 +378,7 @@ public enum TranscriptionModel {
                 }
                 let local = snapshot.appending(path: file.path)
                 guard OutputFile.size(of: local) == file.bytes else {
-                    throw TranscriptionError.modelDownloadFailed("\(file.path) arrived incomplete")
+                    throw TranscriptionError.modelDownloadFailed(String(localized: "\(file.path) arrived incomplete"))
                 }
                 received += file.bytes
                 report(received)

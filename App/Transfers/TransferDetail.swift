@@ -100,7 +100,7 @@ struct TransferDetail: View {
                             .truncationMode(.middle)
                     }
                 } else if transfer.origin != nil {
-                    LabeledContent("Made From", value: "Removed from List")
+                    LabeledContent("Made From", value: String(localized: "Removed from List"))
                 }
                 ForEach(children) { child in
                     LabeledContent(child.id == children.first?.id ? "Used For" : "") {
@@ -169,10 +169,10 @@ struct ResultFileRow: View {
     private var state: String? {
         switch file.availability {
         case .available: nil
-        case .moved: "Moved to \((file.url.deletingLastPathComponent().path as NSString).abbreviatingWithTildeInPath)"
-        case .missing: "Missing: moved, renamed or deleted"
-        case .volumeUnavailable(let volume): "On “\(volume)”, which isn't connected"
-        case .noPermission: "No permission to read"
+        case .moved: String(localized: "Moved to \((file.url.deletingLastPathComponent().path as NSString).abbreviatingWithTildeInPath)")
+        case .missing: String(localized: "Missing: moved, renamed or deleted")
+        case .volumeUnavailable(let volume): String(localized: "On “\(volume)”, which isn't connected")
+        case .noPermission: String(localized: "No permission to read")
         }
     }
 }

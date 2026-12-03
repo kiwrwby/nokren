@@ -8,7 +8,7 @@ struct SavingsText: View {
             let smaller = change < 0
             Text("\(smaller ? "−" : "+")\(Formatting.percent(abs(change)))")
                 .foregroundStyle(smaller ? Color.green : .secondary)
-                .accessibilityLabel(smaller ? "\(Formatting.percent(abs(change))) smaller" : "\(Formatting.percent(change)) larger")
+                .accessibilityLabel(smaller ? Text("\(Formatting.percent(abs(change))) smaller") : Text("\(Formatting.percent(change)) larger"))
         }
     }
 }

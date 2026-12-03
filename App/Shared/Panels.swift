@@ -8,7 +8,7 @@ enum Panels {
         panel.canChooseFiles = false
         panel.canChooseDirectories = true
         panel.canCreateDirectories = true
-        panel.prompt = "Choose"
+        panel.prompt = String(localized: "Choose")
         panel.directoryURL = url
         return panel.runModal() == .OK ? panel.url : nil
     }

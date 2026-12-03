@@ -28,7 +28,7 @@ struct ToolsSettings: View {
             Section {
                 ToolRow(name: "ffmpeg", path: tools.ffmpeg, detail: nil)
                 if tools.ffmpeg == nil { FFmpegInstallButton() }
-                ToolRow(name: "JavaScript runtime", path: tools.jsRuntime?.url, detail: tools.jsRuntime?.name)
+                ToolRow(name: String(localized: "JavaScript runtime"), path: tools.jsRuntime?.url, detail: tools.jsRuntime?.name)
             } footer: {
                 Text("ffmpeg converts audio and video and merges downloaded streams; Nokren doesn't bundle it (brew install ffmpeg). Deno or Node unlocks every YouTube format.")
                     .font(.caption)
@@ -41,8 +41,8 @@ struct ToolsSettings: View {
     }
 
     private func installTitle(_ tools: Toolchain) -> String {
-        guard let ytdlp = tools.ytdlp else { return "Install" }
+        guard let ytdlp = tools.ytdlp else { return String(localized: "Install") }
         let managed = ytdlp.deletingLastPathComponent().standardizedFileURL == Toolchain.managedDirectory.standardizedFileURL
-        return managed ? "Update" : "Install Nokren Copy"
+        return managed ? String(localized: "Update") : String(localized: "Install Nokren Copy")
     }
 }

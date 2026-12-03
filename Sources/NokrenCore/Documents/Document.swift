@@ -143,15 +143,15 @@ public enum DocumentError: Error, LocalizedError, Equatable {
     public var errorDescription: String? {
         switch self {
         case .unreadable(let name):
-            "“\(name)” isn't a readable PDF. It may be damaged or not a PDF at all."
+            String(localized: "“\(name)” isn't a readable PDF. It may be damaged or not a PDF at all.")
         case .passwordRequired(let name):
-            "“\(name)” is password protected. Open it with the password: nokren doc convert --password … \"\(name)\""
+            String(localized: "“\(name)” is password protected. Open it with the password: nokren doc convert --password … \"\(name)\"")
         case .wrongPassword(let name):
-            "The password for “\(name)” is wrong."
+            String(localized: "The password for “\(name)” is wrong.")
         case .noTextLayer(let name):
-            "“\(name)” has no text layer (it looks scanned). Use the Balanced preset or --ocr to read it with OCR."
+            String(localized: "“\(name)” has no text layer (it looks scanned). Use the Balanced preset or --ocr to read it with OCR.")
         case .destinationUnavailable(let path):
-            "Can't write to “\(path)”."
+            String(localized: "Can't write to “\(path)”.")
         }
     }
 }

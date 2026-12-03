@@ -50,13 +50,13 @@ final class BrowserBridge {
     private func registerIfNeeded() {
         guard startError == nil else { return }
         guard !BridgeManifests.isTranslocated(Self.helperURL) else {
-            startError = "Move Nokren to the Applications folder to use the browser extension."
+            startError = String(localized: "Move Nokren to the Applications folder to use the browser extension.")
             return
         }
         do {
             try BridgeManifests.repair(host: Self.helperURL)
         } catch {
-            startError = "Couldn't register with the browsers: \(error.localizedDescription)"
+            startError = String(localized: "Couldn't register with the browsers: \(error.localizedDescription)")
         }
     }
 
@@ -66,7 +66,7 @@ final class BrowserBridge {
         startError = nil
         let team = BridgeHostRequirement.ownTeamIdentifier()
         guard let requirement = BridgeHostRequirement.forHost(at: Self.helperURL, identifier: Self.helperIdentifier, teamIdentifier: team) else {
-            startError = "The browser helper is missing or its signature is invalid."
+            startError = String(localized: "The browser helper is missing or its signature is invalid.")
             return
         }
         let server = BridgeServer(authorize: { $0.satisfies(requirement) }, handler: receiver)
@@ -75,7 +75,7 @@ final class BrowserBridge {
             self.server = server
             WebDocumentFetcher.removeStaleStaging()
         } catch {
-            startError = "The browser bridge couldn't start: \(error)."
+            startError = String(localized: "The browser bridge couldn't start: \(String(describing: error)).")
         }
     }
 
@@ -99,7 +99,7 @@ final class BrowserBridge {
                 break
             }
             guard let bridge = await MainActor.run(body: { self.bridge }) else {
-                return .failure(BridgeError(.appUnavailable, "Nokren is quitting."))
+                return .failure(BridgeError(.appUnavailable, String(localized: "Nokren is quitting.")))
             }
             return await bridge.handle(request.operation, from: connection)
         }
@@ -124,7 +124,7 @@ final class BrowserBridge {
                 return BridgeCleanedLink(input: link, cleaned: cleaned.cleaned, status: cleaned.status.rawValue)
             }
             let usable = results.filter { $0.status != "invalid" }.map(\.cleaned)
-            guard !usable.isEmpty else { return .failure(BridgeError(.badRequest, "No web links to clean.")) }
+            guard !usable.isEmpty else { return .failure(BridgeError(.badRequest, String(localized: "No web links to clean."))) }
             if copy { model.copyToClipboard(usable.joined(separator: "\n")) }
             return .success(.cleaned(results))
 
@@ -142,14 +142,14 @@ final class BrowserBridge {
                 staging[job.id] = folder
                 return .success(.job(track(job)))
             } catch {
-                return .failure(BridgeError(.failed, "Couldn't stage the page."))
+                return .failure(BridgeError(.failed, String(localized: "Couldn't stage the page.")))
             }
 
         case .convertDocument(let url):
             return .success(.job(track(model.enqueueFromBrowser(.fetchDocument(WebDocumentRequest(url: url, destinationDirectory: documents, options: settings.document))))))
 
         case .beginUpload(let name, let bytes, let source):
-            guard uploads.count < 2 else { return .failure(BridgeError(.notAllowed, "Two PDFs are already being sent; wait for one to finish.")) }
+            guard uploads.count < 2 else { return .failure(BridgeError(.notAllowed, String(localized: "Two PDFs are already being sent; wait for one to finish."))) }
             do {
                 let folder = try Self.makeStaging()
                 let file = folder.appending(path: Self.uploadName(name, source: source))
@@ -160,26 +160,26 @@ final class BrowserBridge {
                 uploads[id] = Upload(folder: folder, file: file, handle: try FileHandle(forWritingTo: file), expected: bytes, connection: ObjectIdentifier(connection))
                 return .success(.upload(id))
             } catch {
-                return .failure(BridgeError(.failed, "Couldn't stage the PDF."))
+                return .failure(BridgeError(.failed, String(localized: "Couldn't stage the PDF.")))
             }
 
         case .uploadChunk(let id, let offset, let data):
             guard var upload = uploads[id], upload.connection == ObjectIdentifier(connection) else {
-                return .failure(BridgeError(.notFound, "No such upload."))
+                return .failure(BridgeError(.notFound, String(localized: "No such upload.")))
             }
             guard offset == upload.received, upload.received + data.count <= upload.expected else {
                 discard(id)
-                return .failure(BridgeError(.badRequest, "Chunks must arrive in order and stay within the announced size."))
+                return .failure(BridgeError(.badRequest, String(localized: "Chunks must arrive in order and stay within the announced size.")))
             }
             if upload.received == 0, !WebDocumentFetcher.looksLikePDF(data) {
                 discard(id)
-                return .failure(BridgeError(.badRequest, "That isn't a PDF."))
+                return .failure(BridgeError(.badRequest, String(localized: "That isn't a PDF.")))
             }
             do {
                 try upload.handle.write(contentsOf: data)
             } catch {
                 discard(id)
-                return .failure(BridgeError(.failed, "Couldn't stage the PDF."))
+                return .failure(BridgeError(.failed, String(localized: "Couldn't stage the PDF.")))
             }
             upload.received += data.count
             uploads[id] = upload
@@ -187,12 +187,12 @@ final class BrowserBridge {
 
         case .finishUpload(let id):
             guard let upload = uploads.removeValue(forKey: id), upload.connection == ObjectIdentifier(connection) else {
-                return .failure(BridgeError(.notFound, "No such upload."))
+                return .failure(BridgeError(.notFound, String(localized: "No such upload.")))
             }
             try? upload.handle.close()
             guard upload.received == upload.expected else {
                 try? FileManager.default.removeItem(at: upload.folder)
-                return .failure(BridgeError(.badRequest, "The PDF arrived incomplete."))
+                return .failure(BridgeError(.badRequest, String(localized: "The PDF arrived incomplete.")))
             }
             let job = model.enqueueFromBrowser(.convertDocument(DocumentConversionRequest(source: upload.file, destinationDirectory: documents, options: settings.document)))
             staging[job.id] = upload.folder
@@ -207,15 +207,15 @@ final class BrowserBridge {
 
         case .cancelJob(let id), .revealJob(let id), .openJob(let id):
             guard jobIDs.contains(id), let job = model.queue.jobs.first(where: { $0.id == id }) else {
-                return .failure(BridgeError(.notFound, "That job isn't one the browser started, or it was cleared."))
+                return .failure(BridgeError(.notFound, String(localized: "That job isn't one the browser started, or it was cleared.")))
             }
             switch operation {
             case .cancelJob:
                 model.queue.cancel(job)
             default:
-                guard case .succeeded(let outcome) = job.state else { return .failure(BridgeError(.notAllowed, "The job hasn't finished.")) }
+                guard case .succeeded(let outcome) = job.state else { return .failure(BridgeError(.notAllowed, String(localized: "The job hasn't finished."))) }
                 let existing = outcome.outputs.filter { FileManager.default.fileExists(atPath: $0.path) }
-                guard let first = existing.first else { return .failure(BridgeError(.notFound, "The result was moved or deleted.")) }
+                guard let first = existing.first else { return .failure(BridgeError(.notFound, String(localized: "The result was moved or deleted."))) }
                 // Only what a download or conversion is meant to produce is opened; anything else is
                 // shown in Finder, so a page can't get an arbitrary file type launched.
                 if case .openJob = operation, Self.opensDirectly(first) { model.open([first]) } else { model.reveal(existing) }
@@ -304,7 +304,8 @@ final class BrowserBridge {
         case .running(let progress):
             described.state = .running
             described.fraction = progress.fraction
-            described.phase = progress.phase
+            // Phases are English names from NokrenCore; the popup shows them as the app does.
+            described.phase = progress.phase.map(Formatting.phase)
         case .succeeded(let outcome):
             described.state = .succeeded
             described.output = outcome.outputs.first?.lastPathComponent

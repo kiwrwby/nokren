@@ -132,7 +132,7 @@ public extension TranscriptionModel {
             throw TranscriptionError.modelInvalid(name, reason: "it contains a link (\(link))")
         }
         for model in requiredModels where !fileManager.fileExists(atPath: folder.appending(path: model).appending(path: "coremldata.bin").path) {
-            throw TranscriptionError.modelInvalid(name, reason: "\(model) is missing; Nokren runs WhisperKit Core ML models only (not GGUF, PyTorch or safetensors)")
+            throw TranscriptionError.modelInvalid(name, reason: String(localized: "\(model) is missing; Nokren runs WhisperKit Core ML models only (not GGUF, PyTorch or safetensors)"))
         }
         for file in requiredFiles where !fileManager.fileExists(atPath: folder.appending(path: file).path) {
             throw TranscriptionError.modelInvalid(name, reason: "\(file) is missing")
@@ -147,7 +147,7 @@ public extension TranscriptionModel {
                                                             verbose: false, logLevel: .none, prewarm: false, load: true, download: false))
             await kit.unloadModels()
         } catch {
-            throw TranscriptionError.modelInvalid(name, reason: "this WhisperKit version can't load it (\(error.localizedDescription))")
+            throw TranscriptionError.modelInvalid(name, reason: String(localized: "this WhisperKit version can't load it (\(error.localizedDescription))"))
         }
     }
 
@@ -163,12 +163,12 @@ public extension TranscriptionModel {
     @discardableResult
     static func importModel(from source: URL, as requested: String? = nil, store: URL = modelsDirectory) async throws -> String {
         let name = requested ?? source.lastPathComponent
-        guard isValidName(name) else { throw TranscriptionError.modelInvalid(name, reason: "use letters, digits, “.”, “_” and “-” for its name") }
+        guard isValidName(name) else { throw TranscriptionError.modelInvalid(name, reason: String(localized: "use letters, digits, “.”, “_” and “-” for its name")) }
         let fileManager = FileManager.default
         try fileManager.createDirectory(at: store, withIntermediateDirectories: true)
         let target = store.appending(path: name, directoryHint: .isDirectory)
         guard !fileManager.fileExists(atPath: target.path) else {
-            throw TranscriptionError.modelInvalid(name, reason: "a model with this name is already installed")
+            throw TranscriptionError.modelInvalid(name, reason: String(localized: "a model with this name is already installed"))
         }
         let staging = try fileManager.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: store, create: true)
         defer { try? fileManager.removeItem(at: staging) }
