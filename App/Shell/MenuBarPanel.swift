@@ -11,27 +11,35 @@ struct MenuBarPanel: View {
         VStack(spacing: 0) {
             quickAdd
             Divider()
-            ScrollView {
-                VStack(alignment: .leading, spacing: Theme.Space.large) {
-                    if !active.isEmpty {
-                        section("Active", rows: active.map(activeRow))
+            if idle {
+                // Outside the ScrollView and at its full height: the panel window takes its minimum height, which
+                // cut off a wrapped second line.
+                emptyState
+                    .padding(Theme.Space.medium)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: Theme.Space.large) {
+                        if !active.isEmpty {
+                            section("Active", rows: active.map(activeRow))
+                        }
+                        if !recent.isEmpty {
+                            section("Recent", rows: recent.map(recentRow))
+                        }
                     }
-                    if !recent.isEmpty {
-                        section("Recent", rows: recent.map(recentRow))
-                    }
-                    if active.isEmpty && recent.isEmpty {
-                        emptyState
-                    }
+                    .padding(Theme.Space.medium)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .padding(Theme.Space.medium)
-                .frame(maxWidth: .infinity, alignment: .leading)
             }
             Divider()
             footer
         }
         .frame(width: 320)
-        .frame(minHeight: 180, maxHeight: 440)
+        // Idle, the empty state sets the height; with transfers the list scrolls from 180 pt.
+        .frame(minHeight: idle ? nil : 180, maxHeight: 440)
     }
+
+    private var idle: Bool { active.isEmpty && recent.isEmpty }
 
     // MARK: Quick add
 
