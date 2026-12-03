@@ -34,6 +34,9 @@ LOCALES = {
     "hi": "hi", "bn": "bn", "ur": "ur", "id": "id", "vi": "vi", "th": "th", "ar": "ar", "tr": "tr",
 }
 RTL = {"ar", "ur"}
+# A command-line flag outside an isolate: in right-to-left text its leading "-" shows at the wrong end ("ocr--").
+BARE_FLAG = re.compile(r"(?<![\w\u2066\u2068-])--?[A-Za-z]")
+ISOLATED = re.compile(r"[\u2066\u2067\u2068][^\u2069]*\u2069")
 # CLDR 48 cardinal categories.
 PLURALS = {
     "ru": "one few many other", "uk": "one few many other", "be": "one few many other", "pl": "one few many other",
@@ -171,6 +174,8 @@ def problems_for(tag):
                 problems.append(f"{where}: directional mark; isolate the placeholder with U+2068 … U+2069 instead")
             if tag in RTL and "→" in text:
                 problems.append(f"{where}: → doesn't mirror in right-to-left text; use ← (› and > mirror on their own)")
+            if tag in RTL and BARE_FLAG.search(ISOLATED.sub("", text)):
+                problems.append(f"{where}: command-line flag outside an isolate; wrap it (or the whole command) in U+2066 … U+2069")
         if table == "Localizable" and key in DISTINCT and "" in forms:
             shown[key] = re.sub(r"[\s_…⋯]", "", forms[""]).casefold()
     for i, a in enumerate(DISTINCT):
@@ -312,16 +317,17 @@ def selftest():
                 assert expected in report, f"check missed {expected}"
             assert not problems_for("ar"), "selftest needs a passing ar"
             catalog = load("Localizable.xcstrings")
-            arabic = [k for k, e in catalog["strings"].items() if "stringUnit" in e.get("localizations", {}).get("ar", {})][:2]
+            arabic = [k for k, e in catalog["strings"].items() if "stringUnit" in e.get("localizations", {}).get("ar", {})][:3]
             catalog["strings"][arabic[0]]["localizations"]["ar"]["stringUnit"]["value"] += " \u200f"
             catalog["strings"][arabic[1]]["localizations"]["ar"]["stringUnit"]["value"] += " →"
+            catalog["strings"][arabic[2]]["localizations"]["ar"]["stringUnit"]["value"] += " --ocr"
             save("Localizable.xcstrings", catalog)
             report = "\n".join(problems_for("ar"))
-            for expected in ("directional mark", "doesn't mirror"):
+            for expected in ("directional mark", "doesn't mirror", "flag outside an isolate"):
                 assert expected in report, f"check missed {expected}"
         finally:
             RESOURCES, EXTENSION = original
-    print("selftest: placeholder, ellipsis, destructive label, plural, coverage, extension, directional mark and RTL arrow defects reported")
+    print("selftest: placeholder, ellipsis, destructive label, plural, coverage, extension, directional mark, RTL arrow and bare RTL flag defects reported")
 
 
 if __name__ == "__main__":

@@ -23,7 +23,8 @@ struct StatusCell: View {
         case .active: transfer.progress?.phase.map(Formatting.phase) ?? (transfer.isDownload ? String(localized: "Downloading") : transfer.spec.isTranscription ? String(localized: "Transcribing") : transfer.spec.isDocumentConversion ? String(localized: "Converting") : transfer.isAudioExtraction ? String(localized: "Extracting") : String(localized: "Converting"))
         case .done: transfer.resultIsMissing ? String(localized: "Missing") : transfer.resultIsPartlyMissing ? String(localized: "Some Missing") : String(localized: "Done")
         case .failed: String(localized: "Failed")
-        case .cancelled: String(localized: "Stopped")
+        // Its own key: the sidebar filter's "Stopped" names a group of transfers, and many languages inflect the two differently.
+        case .cancelled: String(localized: "transfer.status.stopped", defaultValue: "Stopped", comment: "Status of one stopped transfer")
         }
     }
 

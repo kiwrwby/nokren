@@ -715,7 +715,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "الترميز ⁨%@⁩ غير متاح على هذا الـ Mac."
+            "value" : "الترميز ⁨%@⁩ غير متاح على جهاز Mac هذا."
           }
         },
         "be" : {
@@ -2502,7 +2502,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "%@ على هذا الـ Mac"
+            "value" : "%@ على جهاز Mac هذا"
           }
         },
         "be" : {
@@ -4096,184 +4096,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ — ~%2$lld MB"
-          }
-        }
-      }
-    },
-    "%@%@" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@%2$@"
-          }
-        },
-        "be" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@%2$@"
-          }
-        },
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@%2$@"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@%2$@"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@%2$@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@%2$@"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@%2$@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@%2$@"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@%2$@"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@%2$@"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@%2$@"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@%2$@"
-          }
-        },
-        "kk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@%2$@"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@%2$@"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@%2$@"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@%2$@"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@%2$@"
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@%2$@"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@%2$@"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@%2$@"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@%2$@"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@%2$@"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@%2$@"
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@%2$@"
-          }
-        },
-        "uz" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@%2$@"
-          }
-        },
-        "uz-Cyrl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@%2$@"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@%2$@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@%2$@"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@%2$@"
           }
         }
       }
@@ -27668,7 +27490,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "تم التحويل على هذا الـ Mac. لا يتم تعديل الملفات الأصلية أبدًا ولا يتم استبدال الملفات الموجودة. تُدرج الصفحات التي تعذرت قراءتها، ولا يتم تخمين محتواها أبدًا."
+            "value" : "تم التحويل على جهاز Mac هذا. لا يتم تعديل الملفات الأصلية أبدًا ولا يتم استبدال الملفات الموجودة. تُدرج الصفحات التي تعذرت قراءتها، ولا يتم تخمين محتواها أبدًا."
           }
         },
         "be" : {
@@ -35460,184 +35282,6 @@
         }
       }
     },
-    "Download %@" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "تنزيل (%@)"
-          }
-        },
-        "be" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Спампаваць %@"
-          }
-        },
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ডাউনলোড করুন (%@)"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Stáhnout (%@)"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ herunterladen"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Descargar %@"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Descargar %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Télécharger (%@)"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "डाउनलोड करें (%@)"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unduh %@"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Scarica (%@)"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ダウンロード（%@）"
-          }
-        },
-        "kk" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Жүктеп алу (%@)"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "다운로드(%@)"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Download (%@)"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pobierz (%@)"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Baixar (%@)"
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Descarregar (%@)"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Скачать %@"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Hämta (%@)"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ดาวน์โหลด (%@)"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "İndir (%@)"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Завантажити %@"
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "ڈاؤن لوڈ کریں (%@)"
-          }
-        },
-        "uz" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Yuklab olish (%@)"
-          }
-        },
-        "uz-Cyrl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Юклаб олиш (%@)"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Tải về %@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "下载（%@）"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "下載（%@）"
-          }
-        }
-      }
-    },
     "Download %lld" : {
       "localizations" : {
         "ar" : {
@@ -36524,6 +36168,184 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "使用儲存的設定下載"
+          }
+        }
+      }
+    },
+    "Download · ~%@" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "تنزيل (~%@)"
+          }
+        },
+        "be" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Спампаваць · ~%@"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ডাউনলোড করুন (~%@)"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Stáhnout (~%@)"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Herunterladen · ~%@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Descargar · ~%@"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Descargar · ~%@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Télécharger (~%@)"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "डाउनलोड करें (~%@)"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Unduh · ~%@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Scarica (~%@)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ダウンロード（~%@）"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Жүктеп алу (~%@)"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "다운로드(~%@)"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Download (~%@)"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pobierz (~%@)"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Baixar (~%@)"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Descarregar (~%@)"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Скачать · ~%@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Hämta (~%@)"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ดาวน์โหลด (~%@)"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "İndir (~%@)"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Завантажити · ~%@"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ڈاؤن لوڈ کریں (~%@)"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Yuklab olish (~%@)"
+          }
+        },
+        "uz-Cyrl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Юклаб олиш (~%@)"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tải về · ~%@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "下载（~%@）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "下載（~%@）"
           }
         }
       }
@@ -41074,8 +40896,8 @@
         },
         "de" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fehlgeschlagen"
+            "state" : "needs_review",
+            "value" : "Fehler"
           }
         },
         "es" : {
@@ -41141,7 +40963,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Niepowodzenie"
+            "value" : "Nieudane"
           }
         },
         "pt-BR" : {
@@ -41195,13 +41017,13 @@
         "uz" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Muvaffaqiyatsiz"
+            "value" : "Xato"
           }
         },
         "uz-Cyrl" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Муваффақиятсиз"
+            "value" : "Хато"
           }
         },
         "vi" : {
@@ -52474,13 +52296,13 @@
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "No encontrado"
+            "value" : "Falta"
           }
         },
         "es-419" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "No encontrado"
+            "value" : "Falta"
           }
         },
         "fr" : {
@@ -52510,7 +52332,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "見つかりません"
+            "value" : "所在不明"
           }
         },
         "kk" : {
@@ -54404,7 +54226,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "لا تُنزَّل النماذج من huggingface.co إلا عند الضغط على تنزيل. يعمل التفريغ النصي نفسه على هذا الـ Mac ولا يتصل بالإنترنت أبدًا."
+            "value" : "لا تُنزَّل النماذج من huggingface.co إلا عند الضغط على تنزيل. يعمل التفريغ النصي نفسه على جهاز Mac هذا ولا يتصل بالإنترنت أبدًا."
           }
         },
         "be" : {
@@ -54720,7 +54542,7 @@
         "ur" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "ماڈلز صرف تب ڈاؤن لوڈ ہوتے ہیں جب آپ ڈاؤن لوڈ کریں دبائیں، یا جب آپ یا آپ کے کہنے پر کوئی ایجنٹ --download-model یا allow_model_download دے۔"
+            "value" : "ماڈلز صرف تب ڈاؤن لوڈ ہوتے ہیں جب آپ ڈاؤن لوڈ کریں دبائیں، یا جب آپ یا آپ کے کہنے پر کوئی ایجنٹ ⁦--download-model⁩ یا allow_model_download دے۔"
           }
         },
         "uz" : {
@@ -64217,7 +64039,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "على هذا الـ Mac"
+            "value" : "على جهاز Mac هذا"
           }
         },
         "be" : {
@@ -67958,7 +67780,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "يعمل تحويل PDF إلى Markdown على هذا الـ Mac. تُخزَّن الحزم المحوّلة مؤقتًا في ~/Library/Caches/Nokren/documents. تُزال الأقدم استخدامًا للبقاء ضمن الحد؛ ولا تُزال المستندات قيد الاستخدام أبدًا."
+            "value" : "يعمل تحويل PDF إلى Markdown على جهاز Mac هذا. تُخزَّن الحزم المحوّلة مؤقتًا في ~/Library/Caches/Nokren/documents. تُزال الأقدم استخدامًا للبقاء ضمن الحد؛ ولا تُزال المستندات قيد الاستخدام أبدًا."
           }
         },
         "be" : {
@@ -69565,7 +69387,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "الصق رابط فيديو، أو أفلت صورًا أو صوتًا أو فيديو أو ملفات PDF في أي مكان من هذه النافذة. كل شيء يعمل على هذا الـ Mac."
+            "value" : "الصق رابط فيديو، أو أفلت صورًا أو صوتًا أو فيديو أو ملفات PDF في أي مكان من هذه النافذة. كل شيء يعمل على جهاز Mac هذا."
           }
         },
         "be" : {
@@ -74733,7 +74555,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "يزيل معلمات التتبع المعروفة ويفك روابط إعادة التوجيه على هذا الـ Mac، دون طلبات شبكة. تبقى الروابط الموقّعة وروابط تسجيل الدخول دون تغيير. لا يستبدل تنظيف الحافظة الرابط المنسوخ إلا إذا أُزيل شيء بالفعل."
+            "value" : "يزيل معلمات التتبع المعروفة ويفك روابط إعادة التوجيه على جهاز Mac هذا، دون طلبات شبكة. تبقى الروابط الموقّعة وروابط تسجيل الدخول دون تغيير. لا يستبدل تنظيف الحافظة الرابط المنسوخ إلا إذا أُزيل شيء بالفعل."
           }
         },
         "be" : {
@@ -74911,7 +74733,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "يزيل معلمات التتبع من رابط ويب ويفك روابط إعادة التوجيه، على هذا الـ Mac دون طلبات شبكة. تعود الروابط الموقّعة وروابط تسجيل الدخول دون تغيير."
+            "value" : "يزيل معلمات التتبع من رابط ويب ويفك روابط إعادة التوجيه، على جهاز Mac هذا دون طلبات شبكة. تعود الروابط الموقّعة وروابط تسجيل الدخول دون تغيير."
           }
         },
         "be" : {
@@ -77561,7 +77383,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Gespart"
+            "value" : "Erspart"
           }
         },
         "es" : {
@@ -77644,8 +77466,8 @@
         },
         "ru" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Сжатие"
+            "state" : "needs_review",
+            "value" : "Сжато"
           }
         },
         "sv" : {
@@ -80056,25 +79878,25 @@
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Teilweise fehlend"
+            "value" : "Teils fehlend"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Faltan algunos"
+            "value" : "Incompleto"
           }
         },
         "es-419" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Faltan algunos"
+            "value" : "Incompleto"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Certains introuvables"
+            "value" : "Incomplet"
           }
         },
         "hi" : {
@@ -80086,19 +79908,19 @@
         "id" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Sebagian Hilang"
+            "value" : "Sebagian"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Alcuni mancanti"
+            "value" : "Incompleto"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "一部見つかりません"
+            "value" : "一部所在不明"
           }
         },
         "kk" : {
@@ -80116,31 +79938,31 @@
         "nl" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Enkele ontbreken"
+            "value" : "Onvolledig"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Brak niektórych"
+            "value" : "Niepełne"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Alguns Ausentes"
+            "value" : "Incompleto"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Alguns em falta"
+            "value" : "Incompleto"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Не все файлы"
+            "value" : "Частично"
           }
         },
         "sv" : {
@@ -80164,7 +79986,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Частини немає"
+            "value" : "Частково"
           }
         },
         "ur" : {
@@ -80176,13 +79998,13 @@
         "uz" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Ayrimlari topilmadi"
+            "value" : "Qisman"
           }
         },
         "uz-Cyrl" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Айримлари топилмади"
+            "value" : "Қисман"
           }
         },
         "vi" : {
@@ -84666,7 +84488,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "يقود رابط PDF إلى هذا الـ Mac أو إلى الشبكة المحلية."
+            "value" : "يقود رابط PDF إلى جهاز Mac هذا أو إلى الشبكة المحلية."
           }
         },
         "be" : {
@@ -85559,7 +85381,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "حاول التنزيل الوصول إلى هذا الـ Mac أو إلى الشبكة المحلية، وهذا غير مسموح للروابط القادمة من المتصفح أو من وكيل."
+            "value" : "حاول التنزيل الوصول إلى جهاز Mac هذا أو إلى الشبكة المحلية، وهذا غير مسموح للروابط القادمة من المتصفح أو من وكيل."
           }
         },
         "be" : {
@@ -86990,7 +86812,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "يعيد الرابط التوجيه إلى هذا الـ Mac أو إلى الشبكة المحلية أو إلى عنوان ليس عنوان ويب."
+            "value" : "يعيد الرابط التوجيه إلى جهاز Mac هذا أو إلى الشبكة المحلية أو إلى عنوان ليس عنوان ويب."
           }
         },
         "be" : {
@@ -93649,7 +93471,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "يفرّغ الصوت والفيديو نصيًا على هذا الـ Mac بالنموذج والتنسيقات المحددة في Nokren، ويعيد النصوص المفرّغة."
+            "value" : "يفرّغ الصوت والفيديو نصيًا على جهاز Mac هذا بالنموذج والتنسيقات المحددة في Nokren، ويعيد النصوص المفرّغة."
           }
         },
         "be" : {
@@ -94540,7 +94362,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "يعمل التفريغ النصي على هذا الـ Mac باستخدام WhisperKit. تتم إدارة النماذج في الإعدادات › التفريغ النصي."
+            "value" : "يعمل التفريغ النصي على جهاز Mac هذا باستخدام WhisperKit. تتم إدارة النماذج في الإعدادات › التفريغ النصي."
           }
         },
         "be" : {
@@ -99176,7 +98998,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "تعذّر الوصول إلى huggingface.co (⁨%@⁩). إذا كان Nokren يعمل داخل بيئة معزولة لوكيل دون وصول إلى الشبكة، فنزّل النموذج خارجها: nokren transcribe --download-model، أو زر ”تنزيل“ في التطبيق."
+            "value" : "تعذّر الوصول إلى huggingface.co (⁨%@⁩). إذا كان Nokren يعمل داخل بيئة معزولة لوكيل دون وصول إلى الشبكة، فنزّل النموذج خارجها: ⁦nokren transcribe --download-model⁩، أو زر ”تنزيل“ في التطبيق."
           }
         },
         "be" : {
@@ -99314,7 +99136,7 @@
         "ur" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "huggingface.co تک رسائی نہیں ہو سکی (⁨%@⁩)۔ اگر Nokren نیٹ ورک رسائی کے بغیر کسی ایجنٹ سینڈ باکس میں چل رہا ہے تو ماڈل اس کے باہر ڈاؤن لوڈ کریں: nokren transcribe --download-model، یا ایپ میں ڈاؤن لوڈ کریں بٹن۔"
+            "value" : "huggingface.co تک رسائی نہیں ہو سکی (⁨%@⁩)۔ اگر Nokren نیٹ ورک رسائی کے بغیر کسی ایجنٹ سینڈ باکس میں چل رہا ہے تو ماڈل اس کے باہر ڈاؤن لوڈ کریں: ⁦nokren transcribe --download-model⁩، یا ایپ میں ڈاؤن لوڈ کریں بٹن۔"
           }
         },
         "uz" : {
@@ -101143,6 +100965,191 @@
         }
       }
     },
+    "transfer.status.stopped" : {
+      "comment" : "Status of one stopped transfer",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "متوقف"
+          }
+        },
+        "be" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Спынена"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "থেমেছে"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Zastavená"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Gestoppt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stopped"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Detenida"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Detenida"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Arrêtée"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "रुका हुआ"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dihentikan"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Interrotta"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "停止済み"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Тоқтатылды"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "중단됨"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Gestopt"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Zatrzymane"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Parada"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Parada"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Прервана"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Stoppat"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "หยุดแล้ว"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Durduruldu"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Зупинено"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "رک گیا"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Toʻxtatildi"
+          }
+        },
+        "uz-Cyrl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Тўхтатилди"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Đã dừng"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "已停止"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "已停止"
+          }
+        }
+      }
+    },
     "use letters, digits, “.”, “_” and “-” for its name" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -102757,8 +102764,8 @@
       "localizations" : {
         "ar" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "لا يحتوي ”⁨%@⁩“ على طبقة نصية (يبدو ممسوحًا ضوئيًا). استخدم الإعداد المسبق ”متوازن“ أو --ocr لقراءته بالتعرف الضوئي (OCR)."
+            "state" : "needs_review",
+            "value" : "لا يحتوي ”⁨%@⁩“ على طبقة نصية (يبدو ممسوحًا ضوئيًا). استخدم الإعداد المسبق ”متوازن“ أو ⁦--ocr⁩ لقراءته بالتعرف الضوئي (OCR)."
           }
         },
         "be" : {
@@ -102895,8 +102902,8 @@
         },
         "ur" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "“⁨%@⁩” میں متن کی تہہ نہیں ہے (یہ اسکین شدہ لگتی ہے)۔ اسے OCR سے پڑھنے کے لیے متوازن پری سیٹ یا --ocr استعمال کریں۔"
+            "state" : "needs_review",
+            "value" : "“⁨%@⁩” میں متن کی تہہ نہیں ہے (یہ اسکین شدہ لگتی ہے)۔ اسے OCR سے پڑھنے کے لیے متوازن پری سیٹ یا ⁦--ocr⁩ استعمال کریں۔"
           }
         },
         "uz" : {
@@ -103788,7 +103795,7 @@
         "ur" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "“⁨%@⁩” پاس ورڈ سے محفوظ ہے۔ اسے پاس ورڈ کے ساتھ کھولیں: nokren doc convert --password … \"⁨%@⁩\""
+            "value" : "“⁨%@⁩” پاس ورڈ سے محفوظ ہے۔ اسے پاس ورڈ کے ساتھ کھولیں: ⁦nokren doc convert --password … \"⁨%@⁩\"⁩"
           }
         },
         "uz" : {

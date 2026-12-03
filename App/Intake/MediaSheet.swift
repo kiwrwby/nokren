@@ -254,7 +254,7 @@ struct ModelDownloadRow: View {
                     .foregroundStyle(.secondary)
                     .help("Settings › Transcription › Model Downloads is set to Offline Only.")
             } else {
-                Button("Download \(sizeLabel)") {
+                Button(sizeLabel.map { String(localized: "Download · ~\($0)") } ?? String(localized: "Download")) {
                     model.downloadTranscriptionModel(name)
                 }
             }
@@ -268,9 +268,10 @@ struct ModelDownloadRow: View {
         .help("WhisperKit Core ML models are fetched from Hugging Face on request; Settings › Transcription manages them.")
     }
 
-    private var sizeLabel: String {
+    /// The separator stays in the localized string: inside the argument it ended up wherever a language puts "%@".
+    private var sizeLabel: String? {
         TranscriptionModel.catalog.first { $0.name == name }
-            .map { "· ~" + Formatting.bytes(Int64($0.megabytes) * 1_000_000) } ?? ""
+            .map { Formatting.bytes(Int64($0.megabytes) * 1_000_000) }
     }
 }
 
