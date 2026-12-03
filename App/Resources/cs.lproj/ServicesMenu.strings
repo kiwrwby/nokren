@@ -1,0 +1,5 @@
+/* Finder Quick Actions (NSServices in project.yml). */
+"Convert with Nokren" = "Převést v Nokrenu";
+"Convert with Nokren…" = "Převést v Nokrenu…";
+"Convert to Markdown with Nokren" = "Převést do Markdownu v Nokrenu";
+"Transcribe with Nokren" = "Vytvořit přepis v Nokrenu";

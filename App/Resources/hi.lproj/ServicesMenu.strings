@@ -1,0 +1,5 @@
+/* Finder Quick Actions (NSServices in project.yml). */
+"Convert with Nokren" = "Nokren से कन्वर्ट करें";
+"Convert with Nokren…" = "Nokren से कन्वर्ट करें…";
+"Convert to Markdown with Nokren" = "Nokren से Markdown में कन्वर्ट करें";
+"Transcribe with Nokren" = "Nokren से ट्रांसक्राइब करें";

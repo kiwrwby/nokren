@@ -1,0 +1,5 @@
+/* Finder Quick Actions (NSServices in project.yml). */
+"Convert with Nokren" = "Nokren арқылы түрлендіру";
+"Convert with Nokren…" = "Nokren арқылы түрлендіру…";
+"Convert to Markdown with Nokren" = "Nokren арқылы Markdown-ға түрлендіру";
+"Transcribe with Nokren" = "Nokren арқылы мәтінге айналдыру";

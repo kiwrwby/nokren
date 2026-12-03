@@ -1,0 +1,5 @@
+/* Finder Quick Actions (NSServices in project.yml). */
+"Convert with Nokren" = "Mit Nokren konvertieren";
+"Convert with Nokren…" = "Mit Nokren konvertieren …";
+"Convert to Markdown with Nokren" = "Mit Nokren in Markdown konvertieren";
+"Transcribe with Nokren" = "Mit Nokren transkribieren";

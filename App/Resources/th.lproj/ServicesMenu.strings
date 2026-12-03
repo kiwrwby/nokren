@@ -1,0 +1,5 @@
+/* Finder Quick Actions (NSServices in project.yml). */
+"Convert with Nokren" = "แปลงด้วย Nokren";
+"Convert with Nokren…" = "แปลงด้วย Nokren…";
+"Convert to Markdown with Nokren" = "แปลงเป็น Markdown ด้วย Nokren";
+"Transcribe with Nokren" = "ถอดเสียงด้วย Nokren";
