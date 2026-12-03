@@ -18,11 +18,16 @@ struct FolderMenu: View {
                 Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([folder]) }
             }
         } label: {
-            Label(folder?.lastPathComponent ?? String(localized: placeholder), systemImage: "folder")
+            Label(name, systemImage: "folder")
         }
         .fixedSize()
         .help(folder?.path ?? String(localized: placeholder))
-        .accessibilityLabel("Save to \(folder?.lastPathComponent ?? String(localized: placeholder))")
+        .accessibilityLabel("Save to \(name)")
+    }
+
+    /// Finder's name: "Загрузки" for ~/Downloads in Russian, where lastPathComponent stays "Downloads".
+    private var name: String {
+        folder.map { FileManager.default.displayName(atPath: $0.path) } ?? String(localized: placeholder)
     }
 
     private func clear() { onChange(nil) }
