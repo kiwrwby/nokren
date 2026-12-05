@@ -4,6 +4,8 @@ import SwiftUI
 struct MediaSheet: View {
     @Environment(AppModel.self) private var model
     @AppStorage("mediaSheetMode") private var mode = "audio"
+    /// For these recordings only; never saved with the options.
+    @State private var speakerNames = ""
     let files: [URL]
     var preferredMode: Mode?
 
@@ -92,6 +94,19 @@ struct MediaSheet: View {
                         TranscriptionAdvancedOptions(options: $store.settings.transcription, multilingual: multilingual)
                     }
                     Section {
+                        Toggle("Identify Speakers", isOn: $store.settings.transcription.identifiesSpeakers)
+                        if store.settings.transcription.identifiesSpeakers {
+                            SpeakerCountPicker(count: $store.settings.transcription.speakerCount)
+                            ModelDownloadRow(name: SpeakerModel.name, title: String(localized: "Speaker Model"))
+                            TextField("Speaker Names", text: $speakerNames, prompt: Text("Optional, in speaking order: Ana, Bob"))
+                                .help("Names replace “Speaker 1”, “Speaker 2” and so on, in the order people first speak. They're used for these files only.")
+                        }
+                    } footer: {
+                        if store.settings.transcription.identifiesSpeakers {
+                            Text("Voices are told apart on this Mac, within each recording only. Nothing about a voice is kept or compared across recordings.")
+                        }
+                    }
+                    Section {
                         LabeledContent("Formats") {
                             HStack(spacing: Theme.Space.medium) {
                                 ForEach(TranscriptionExport.allCases) { format in
@@ -163,6 +178,7 @@ struct MediaSheet: View {
         if Mode(rawValue: mode) == .transcribe {
             let options = model.settings.settings.transcription
             let canDownload = model.settings.settings.transcriptionModels.policy == .automatic
+            if options.identifiesSpeakers, !canDownload, !SpeakerModel.isDownloaded() { return false }
             if options.model == TranscriptionModel.automatic {
                 return canDownload || TranscriptionModel.automaticChoice(language: options.language) != nil
             }
@@ -222,7 +238,7 @@ struct MediaSheet: View {
             model.settings.settings.media.purpose = .convertVideo
             model.startMediaJobs(files)
         case .transcribe:
-            model.startTranscriptions(files)
+            model.startTranscriptions(files, speakerNames: speakerNames.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) })
         }
     }
 }
@@ -235,7 +251,7 @@ struct ModelDownloadRow: View {
     var body: some View {
         let _ = model.modelStoreRevision
         LabeledContent {
-            if TranscriptionModel.isDownloaded(name) {
+            if name == SpeakerModel.name ? SpeakerModel.isDownloaded() : TranscriptionModel.isDownloaded(name) {
                 Label("On this Mac", systemImage: "checkmark.circle.fill")
                     .foregroundStyle(.green)
                     .labelStyle(.titleAndIcon)
@@ -270,8 +286,21 @@ struct ModelDownloadRow: View {
 
     /// The separator stays in the localized string: inside the argument it ended up wherever a language puts "%@".
     private var sizeLabel: String? {
-        TranscriptionModel.catalog.first { $0.name == name }
-            .map { Formatting.bytes(Int64($0.megabytes) * 1_000_000) }
+        let megabytes = name == SpeakerModel.name ? SpeakerModel.megabytes : TranscriptionModel.catalog.first { $0.name == name }?.megabytes
+        return megabytes.map { Formatting.bytes(Int64($0) * 1_000_000) }
+    }
+}
+
+/// Automatic, or exactly this many people. SpeakerKit takes an exact count only, not a range.
+struct SpeakerCountPicker: View {
+    @Binding var count: Int?
+
+    var body: some View {
+        Picker("Speakers", selection: $count) {
+            Text("Automatic").tag(Int?.none)
+            ForEach(1...10, id: \.self) { Text($0.formatted()).tag(Int?.some($0)) }
+        }
+        .help("Automatic finds how many people speak. A fixed number helps when you know it, for example two people in an interview.")
     }
 }
 

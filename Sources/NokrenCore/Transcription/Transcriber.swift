@@ -38,6 +38,14 @@ public struct Transcriber: Sendable {
             }
             notes.append(String(localized: "The model was downloaded first (Settings › Transcription › Model Downloads: Automatic)."))
         }
+        if options.identifiesSpeakers, !SpeakerModel.isDownloaded(store: store) {
+            guard models.policy == .automatic else { throw TranscriptionError.speakerModelMissing }
+            progress(JobProgress(phase: "Downloading Model"))
+            try await SpeakerModel.download(store: store, policy: models.policy) { fraction in
+                progress(JobProgress(fraction: fraction, phase: "Downloading Model"))
+            }
+            notes.append(String(localized: "The speaker identification model was downloaded first (Settings › Transcription › Model Downloads: Automatic)."))
+        }
         let prepared = try await extractAudioIfVideo(request.source, progress: progress)
         notes.append(contentsOf: prepared.notes)
         defer {
@@ -59,6 +67,11 @@ public struct Transcriber: Sendable {
             }
         }
 
+        if let speakers = result.speakers {
+            notes.append(speakers == 0 ? String(localized: "No voices could be told apart; the transcript has no speaker labels.")
+                                       : String(localized: "Speakers identified: \(speakers)."))
+        }
+
         try Task.checkCancellation()
         try FileManager.default.createDirectory(at: request.destinationDirectory, withIntermediateDirectories: true)
         let baseName = request.source.deletingPathExtension().lastPathComponent
@@ -68,9 +81,9 @@ public struct Transcriber: Sendable {
                 try Task.checkCancellation()
                 let contents: String
                 switch format {
-                case .txt: contents = TranscriptionExporter.text(result.segments)
-                case .json: contents = TranscriptionExporter.json(result, model: options.model)
-                case .srt, .vtt: contents = TranscriptionExporter.subtitles(result.segments, format: format)
+                case .txt: contents = TranscriptionExporter.text(result.segments, speakerNames: options.speakerNames)
+                case .json: contents = TranscriptionExporter.json(result, model: options.model, speakerNames: options.speakerNames)
+                case .srt, .vtt: contents = TranscriptionExporter.subtitles(result.segments, format: format, speakerNames: options.speakerNames)
                 }
                 let temporary = OutputFile.temporaryURL(in: request.destinationDirectory, fileExtension: format.rawValue)
                 defer { try? FileManager.default.removeItem(at: temporary) }
@@ -88,7 +101,7 @@ public struct Transcriber: Sendable {
         }
         // No inputBytes: a transcript isn't a smaller copy of its source, so "48 MB → 12 KB" and a saving would mislead.
         return JobOutcome(outputs: outputs, outputBytes: outputs.compactMap(OutputFile.size(of:)).reduce(0, +), notes: notes,
-                          language: result.language, languageConfidence: result.languageConfidence)
+                          language: result.language, languageConfidence: result.languageConfidence, speakers: result.speakers)
     }
 
     private struct Prepared: Sendable {

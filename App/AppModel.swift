@@ -233,7 +233,7 @@ final class AppModel {
 
     func deleteTranscriptionModel(_ name: String) {
         do {
-            try TranscriptionModel.delete(name)
+            try name == SpeakerModel.name ? SpeakerModel.delete() : TranscriptionModel.delete(name)
         } catch {
             modelDownloadFailures[name] = error.localizedDescription
         }
@@ -255,20 +255,27 @@ final class AppModel {
         }
     }
 
+    /// A catalog model by name, or the speaker model (`SpeakerModel.name`): one list of downloads for the model store.
     func downloadTranscriptionModel(_ name: String) {
-        guard let source = try? TranscriptionModel.Source.catalog(name) else { return }
-        downloadTranscriptionModel(source)
+        if name == SpeakerModel.name {
+            download(name) { try await SpeakerModel.download(progress: $0) }
+        } else if let source = try? TranscriptionModel.Source.catalog(name) {
+            downloadTranscriptionModel(source)
+        }
     }
 
     func downloadTranscriptionModel(_ source: TranscriptionModel.Source) {
-        let name = source.name
+        download(source.name) { try await TranscriptionModel.download(source, progress: $0) }
+    }
+
+    private func download(_ name: String, _ fetch: @escaping (@escaping @Sendable (Double) -> Void) async throws -> URL) {
         guard modelDownloads[name] == nil else { return }
         modelDownloadFailures[name] = nil
         let download = ModelDownload()
         modelDownloads[name] = download
         modelDownloads[name]?.task = Task {
             do {
-                _ = try await TranscriptionModel.download(source) { fraction in
+                _ = try await fetch { fraction in
                     Task { @MainActor [weak self] in
                         // A cancelled download's late callbacks must not move a newer download's bar.
                         guard self?.modelDownloads[name]?.id == download.id else { return }
@@ -305,11 +312,14 @@ final class AppModel {
                              origin: origin(of: file))
     }
 
-    func startTranscriptions(_ files: [URL]) {
+    /// Speaker names belong to these recordings only, so they come with the call instead of the saved options.
+    func startTranscriptions(_ files: [URL], speakerNames: [String] = []) {
         let current = settings.settings
+        var options = current.transcription
+        options.speakerNames = options.identifiesSpeakers ? speakerNames : []
         for file in files {
             let destination = current.transcriptionOutputFolder ?? file.deletingLastPathComponent()
-            queue.enqueue(.transcribe(TranscriptionRequest(source: file, destinationDirectory: destination, options: current.transcription)),
+            queue.enqueue(.transcribe(TranscriptionRequest(source: file, destinationDirectory: destination, options: options)),
                           origin: origin(of: file))
         }
         intake = nil

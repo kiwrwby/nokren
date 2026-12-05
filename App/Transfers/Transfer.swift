@@ -114,7 +114,7 @@ extension Transfer {
         self.init(
             id: entry.id, spec: entry.spec, title: entry.title, status: failed ? .failed : .done, progress: nil,
             outcome: failed ? nil : JobOutcome(outputs: entry.outputs, outputBytes: entry.outputBytes,
-                                               language: entry.language, languageConfidence: entry.languageConfidence),
+                                               language: entry.language, languageConfidence: entry.languageConfidence, speakers: entry.speakers),
             failure: entry.failure.map { JobFailure(message: $0, log: []) },
             date: entry.finishedAt, isLive: false, origin: entry.origin, files: files
         )

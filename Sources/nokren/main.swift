@@ -18,11 +18,13 @@ usage:
                   [--max-height N] [--copy] [--to DIR] FILE...
   nokren transcribe [--model auto|tiny|base|base.en|small|small.en|large-v3-turbo|large-v3|NAME] [--language auto|CODE]
                   [--translate] [--vocabulary TEXT] [--format txt,srt,vtt,json] [--json]
+                  [--speakers auto|N [--speaker-names NAME,NAME...]]
                   [--download-model [--max-download-mb N]] [--to DIR] FILE...
-  nokren models   [--json]  (transcription models: installed, size on disk, download size, download policy)
-  nokren models download NAME | --repo OWNER/NAME --folder PATH [--revision REV] [--tokenizer OWNER/NAME] [--max-download-mb N]
+                  (--speakers labels who speaks when, on this Mac; names go to speakers in the order they first speak)
+  nokren models   [--json]  (transcription models and the speaker model: installed, size, download size, policy)
+  nokren models download NAME|speakers | --repo OWNER/NAME --folder PATH [--revision REV] [--tokenizer OWNER/NAME] [--max-download-mb N]
   nokren models import FOLDER [--name NAME]   (a WhisperKit Core ML model folder; validated and copied)
-  nokren models delete NAME
+  nokren models delete NAME|speakers
   nokren languages [--model NAME] [--json]
   nokren link clean [--json] [--copy] [--except HOST,...] [--strip PARAM,...] [URL...]
                   (no URL: one per line from stdin; exit 1 if any input isn't a web link)
@@ -119,6 +121,7 @@ struct JobReport: Encodable {
     var notes: [String]
     var language: String?
     var languageConfidence: Double?
+    var speakers: Int?
 }
 
 func runJobs(_ specs: [JobSpec], concurrency: Int, json: Bool = false) async -> Bool {
@@ -139,7 +142,7 @@ func runJobs(_ specs: [JobSpec], concurrency: Int, json: Bool = false) async -> 
                         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
                         encoder.keyEncodingStrategy = .convertToSnakeCase
                         let report = JobReport(source: name, outputs: outcome.outputs.map(\.path), notes: outcome.notes, language: outcome.language,
-                                               languageConfidence: outcome.languageConfidence.map { ($0 * 1000).rounded() / 1000 })
+                                               languageConfidence: outcome.languageConfidence.map { ($0 * 1000).rounded() / 1000 }, speakers: outcome.speakers)
                         print(String(decoding: (try? encoder.encode(report)) ?? Data("{}".utf8), as: UTF8.self))
                     } else {
                         for output in outcome.outputs { print(output.path) }
@@ -183,6 +186,14 @@ func downloadModel(_ source: TranscriptionModel.Source, store: URL, policy: Mode
             let percent = Int(fraction * 100) / 5 * 5
             if reported.withLock({ last in defer { last = max(last, percent) }; return percent > last }) { log("  \(percent)%") }
         }
+    } catch {
+        fail("error: \(error.localizedDescription)")
+    }
+}
+
+func downloadSpeakerModel(store: URL, policy: ModelDownloadPolicy) async {
+    do {
+        _ = try await SpeakerModel.download(store: store, policy: policy)
     } catch {
         fail("error: \(error.localizedDescription)")
     }
@@ -296,7 +307,7 @@ case "video":
     exit(ok ? 0 : 1)
 
 case "transcribe":
-    let args = Arguments(argv.dropFirst(2), valued: ["--model", "--language", "--format", "--to", "--max-download-mb", "--vocabulary"])
+    let args = Arguments(argv.dropFirst(2), valued: ["--model", "--language", "--format", "--to", "--max-download-mb", "--vocabulary", "--speakers", "--speaker-names"])
     // Before any model talk: a sandbox without IOSurface can't run Core ML, downloaded model or not.
     if !SandboxProbe.canCreateIOSurface { fail("error: \(TranscriptionError.computeUnavailable.localizedDescription)") }
     let maxDownloadBytes = downloadLimit(args)
@@ -325,6 +336,29 @@ case "transcribe":
         let picked = formats.split(separator: ",").compactMap { TranscriptionExport(rawValue: String($0).trimmingCharacters(in: .whitespaces)) }
         guard !picked.isEmpty else { fail("--format must be a comma list of txt,srt,vtt,json") }
         options.exports = Set(picked)
+    }
+    if let speakers = args.values["--speakers"] {
+        options.identifiesSpeakers = true
+        if speakers != "auto" {
+            guard let count = Int(speakers), (1...SpeakerModel.maxSpeakerCount).contains(count) else {
+                fail("--speakers must be auto or 1 to \(SpeakerModel.maxSpeakerCount)")
+            }
+            options.speakerCount = count
+        }
+        options.speakerNames = args.values["--speaker-names"].map { $0.split(separator: ",", omittingEmptySubsequences: false).map(String.init) } ?? []
+    } else if args.values["--speaker-names"] != nil {
+        fail("--speaker-names needs --speakers")
+    }
+    if options.identifiesSpeakers, !SpeakerModel.isDownloaded(store: store) {
+        switch models.policy {
+        case .offline:
+            fail("the speaker model isn't downloaded and model downloads are off (Nokren › Settings › Transcription)")
+        case .ask where !args.flags.contains("--download-model"):
+            fail("the speaker model isn't downloaded; add --download-model to fetch it (~\(SpeakerModel.megabytes) MB from huggingface.co)")
+        default:
+            log("Downloading the speaker model (~\(SpeakerModel.megabytes) MB)…")
+            await downloadSpeakerModel(store: store, policy: models.policy)
+        }
     }
     if !installed {
         let item = TranscriptionModel.catalog.first { $0.name == options.model }!
@@ -636,6 +670,10 @@ case "models":
                        installed: model != nil, bytes: model?.bytes ?? Int64(item.megabytes) * 1_000_000, multilingual: item.multilingual)
         }
         rows += installed.filter { $0.catalogItem == nil }.map { Row(name: $0.name, displayName: $0.name, installed: true, bytes: $0.bytes, multilingual: $0.multilingual) }
+        // Speaker identification: language-independent, used by --speakers.
+        let speakers = SpeakerModel.isDownloaded(store: store)
+        rows.append(Row(name: "speakers", displayName: SpeakerModel.displayName, installed: speakers,
+                        bytes: speakers ? SpeakerModel.diskUsage(store: store) : Int64(SpeakerModel.megabytes) * 1_000_000, multilingual: true))
         if args.flags.contains("--json") {
             struct Report: Encodable { var store: String; var policy: String; var models: [Row] }
             let encoder = JSONEncoder()
@@ -650,6 +688,15 @@ case "models":
             }
             log("store: \(store.path) (\(ByteCountFormatter.string(fromByteCount: TranscriptionModel.diskUsage(of: store), countStyle: .file)))")
             log("downloads: \(models.policy.rawValue)")
+        }
+    case "download" where args.positional.count == 2 && args.positional[1] == "speakers":
+        await downloadSpeakerModel(store: store, policy: models.policy)
+        print(SpeakerModel.folder(store: store).path)
+    case "delete" where args.positional.count == 2 && args.positional[1] == "speakers":
+        do {
+            try SpeakerModel.delete(store: store)
+        } catch {
+            fail("error: \(error.localizedDescription)")
         }
     case "download":
         let source: TranscriptionModel.Source

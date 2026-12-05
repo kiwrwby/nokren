@@ -6,6 +6,7 @@ import SwiftUI
 struct TranscriptionSettings: View {
     @Environment(AppModel.self) private var model
     @State private var deleting: TranscriptionModel.Installed?
+    @State private var deletingSpeakers = false
     @State private var addsFromHub = false
 
     var body: some View {
@@ -25,7 +26,7 @@ struct TranscriptionSettings: View {
                         store.settings.transcriptionModels.folder = $0
                     }
                 }
-                LabeledContent("On Disk", value: Formatting.bytes(installed.reduce(0) { $0 + $1.bytes }))
+                LabeledContent("On Disk", value: Formatting.bytes(installed.reduce(SpeakerModel.diskUsage(store: folder)) { $0 + $1.bytes }))
             } footer: {
                 Text(policyExplanation(store.settings.transcriptionModels.policy)
                      + " " + String(localized: "Changing the folder doesn't move models already downloaded."))
@@ -50,6 +51,26 @@ struct TranscriptionSettings: View {
                     ModelRow(title: local.name, detail: local.multilingual ? String(localized: "Imported") : String(localized: "Imported, English only"),
                              size: local.bytes, installed: true) { deleteButton(local) }
                 }
+            }
+
+            Section {
+                let speakers = SpeakerModel.isDownloaded(store: folder)
+                ModelRow(title: SpeakerModel.displayName, detail: String(localized: "Identify Speakers in the Transcribe options"),
+                         size: speakers ? SpeakerModel.diskUsage(store: folder) : Int64(SpeakerModel.megabytes) * 1_000_000, installed: speakers) {
+                    if speakers {
+                        Button("Delete…") { deletingSpeakers = true }
+                            .disabled(transcribing)
+                    } else {
+                        ModelDownloadRow(name: SpeakerModel.name, title: "")
+                            .labelsHidden()
+                    }
+                }
+            } header: {
+                Text("Speaker Identification")
+            } footer: {
+                Text("Pyannote models from SpeakerKit (CC BY 4.0), used only when a transcription asks for speaker labels. Voices are compared within one recording; nothing about a voice is stored.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
 
             Section {
@@ -81,15 +102,25 @@ struct TranscriptionSettings: View {
         } message: { local in
             Text("This frees \(Formatting.bytes(local.bytes)). Catalog models can be downloaded again; an imported model needs its folder again.")
         }
+        .confirmationDialog("Delete the speaker model?", isPresented: $deletingSpeakers, titleVisibility: .visible) {
+            Button("Delete", role: .destructive) { model.deleteTranscriptionModel(SpeakerModel.name) }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Transcriptions with speaker labels need it again; it can be downloaded again.")
+        }
         .sheet(isPresented: $addsFromHub) { HubModelSheet() }
+    }
+
+    private var transcribing: Bool {
+        model.queue.jobs.contains { job in
+            if case .transcribe = job.spec { return job.state.isRunning }
+            return false
+        }
     }
 
     private func deleteButton(_ local: TranscriptionModel.Installed) -> some View {
         Button("Delete…") { deleting = local }
-            .disabled(model.queue.jobs.contains { job in
-                if case .transcribe = job.spec { return job.state.isRunning }
-                return false
-            })
+            .disabled(transcribing)
     }
 
     private func policyExplanation(_ policy: ModelDownloadPolicy) -> String {

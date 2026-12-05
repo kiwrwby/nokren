@@ -106,7 +106,7 @@ public extension TranscriptionModel {
 
     /// Model names become folder names: letters, digits, `.`, `_`, `-`, not starting with a dot.
     static func isValidName(_ name: String) -> Bool {
-        name.wholeMatch(of: /[A-Za-z0-9][A-Za-z0-9._-]{0,127}/) != nil
+        name.wholeMatch(of: /[A-Za-z0-9][A-Za-z0-9._-]{0,127}/) != nil && name != SpeakerModel.name
     }
 
     /// The best installed model for the language: the catalog's quality order, English-only models only for English.

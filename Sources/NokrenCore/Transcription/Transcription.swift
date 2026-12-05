@@ -24,6 +24,12 @@ public struct TranscriptionOptions: Codable, Sendable, Hashable {
     public var translatesToEnglish = false
     /// Words and spellings to expect (names, terms); Whisper conditions its first window on them.
     public var vocabulary = ""
+    /// Labels who speaks when, with SpeakerKit's local pyannote models. Off unless asked for.
+    public var identifiesSpeakers = false
+    /// nil: SpeakerKit decides how many people speak; else exactly this many (1...`SpeakerModel.maxSpeakerCount`).
+    public var speakerCount: Int?
+    /// Names for the speakers in the order they first speak; the rest stay "Speaker N". Never stored with the model.
+    public var speakerNames: [String] = []
 
     public init() {}
 
@@ -37,6 +43,9 @@ public struct TranscriptionOptions: Codable, Sendable, Hashable {
         exports = try container.decodeIfPresent(Set<TranscriptionExport>.self, forKey: .exports) ?? fallback.exports
         translatesToEnglish = try container.decodeIfPresent(Bool.self, forKey: .translatesToEnglish) ?? fallback.translatesToEnglish
         vocabulary = try container.decodeIfPresent(String.self, forKey: .vocabulary) ?? fallback.vocabulary
+        identifiesSpeakers = try container.decodeIfPresent(Bool.self, forKey: .identifiesSpeakers) ?? fallback.identifiesSpeakers
+        speakerCount = try container.decodeIfPresent(Int.self, forKey: .speakerCount)
+        speakerNames = try container.decodeIfPresent([String].self, forKey: .speakerNames) ?? fallback.speakerNames
     }
 }
 
@@ -52,12 +61,16 @@ public struct TranscriptionSegment: Codable, Sendable, Hashable {
     public var text: String
     /// The language Whisper decoded this segment's VAD chunk in, when it detected one per chunk.
     public var language: String?
+    /// Who speaks, numbered from 1 in the order they first speak in this recording; nil without speaker labels or
+    /// where no speaker could be matched. The numbers mean nothing across recordings.
+    public var speaker: Int?
 
-    public init(start: TimeInterval, end: TimeInterval, text: String, language: String? = nil) {
+    public init(start: TimeInterval, end: TimeInterval, text: String, language: String? = nil, speaker: Int? = nil) {
         self.start = start
         self.end = end
         self.text = text
         self.language = language
+        self.speaker = speaker
     }
 }
 
@@ -68,11 +81,14 @@ public struct SpeechTranscript: Sendable {
     /// Whisper's probability for the language it detected in the first 30 s; nil when the language was given or the
     /// model is English-only.
     public var languageConfidence: Double?
+    /// How many speakers the labels tell apart; nil when speaker labels weren't asked for.
+    public var speakers: Int?
 
-    public init(segments: [TranscriptionSegment], language: String?, languageConfidence: Double? = nil) {
+    public init(segments: [TranscriptionSegment], language: String?, languageConfidence: Double? = nil, speakers: Int? = nil) {
         self.segments = segments
         self.language = language
         self.languageConfidence = languageConfidence
+        self.speakers = speakers
     }
 }
 
@@ -98,6 +114,9 @@ public enum TranscriptionError: Error, LocalizedError, DiagnosticError, Equatabl
     case notEnoughSpace(String, needed: Int64, available: Int64)
     case computeUnavailable
     case noSpeech(String)
+    case speakerModelMissing
+    case speakerModelDownloadFailed(String)
+    case speakerCountInvalid(Int)
     case engineFailed(String, log: [String])
 
     public var errorDescription: String? {
@@ -124,6 +143,12 @@ public enum TranscriptionError: Error, LocalizedError, DiagnosticError, Equatabl
             String(localized: "On-device transcription can't run in this process: Core ML needs IOSurface access, which agent sandboxes such as Codex workspace-write block. Run the transcription outside the sandbox.")
         case .noSpeech(let name):
             String(localized: "No speech was found in “\(name)”.")
+        case .speakerModelMissing:
+            String(localized: "The speaker identification model isn't downloaded. Download it in Settings › Transcription.")
+        case .speakerModelDownloadFailed(let reason):
+            String(localized: "Couldn't download the speaker identification model: \(reason)")
+        case .speakerCountInvalid(let count):
+            String(localized: "\(count) isn't a number of speakers Nokren can look for; use 1 to \(SpeakerModel.maxSpeakerCount), or let it decide.")
         case .engineFailed(let name, _):
             String(localized: "Transcription of “\(name)” failed.")
         }

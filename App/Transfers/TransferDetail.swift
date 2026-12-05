@@ -50,6 +50,9 @@ struct TransferDetail: View {
                             }
                         }
                     }
+                    if let speakers = outcome.speakers {
+                        LabeledContent("Speakers", value: speakers.formatted())
+                    }
                     ForEach(outcome.notes, id: \.self) { note in
                         Label(note, systemImage: "info.circle").foregroundStyle(.secondary)
                     }

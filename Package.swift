@@ -26,6 +26,7 @@ let package = Package(
                 "NokrenBridge",
                 .product(name: "libwebp", package: "libwebp"),
                 .product(name: "WhisperKit", package: "argmax-oss-swift"),
+                .product(name: "SpeakerKit", package: "argmax-oss-swift"),
             ]
         ),
         // Local MCP server (stdio) over NokrenCore, run by `nokren mcp serve`.

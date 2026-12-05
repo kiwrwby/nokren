@@ -1,5 +1,6 @@
 import AVFoundation
 import Foundation
+import SpeakerKit
 import WhisperKit
 
 public struct WhisperKitEngine: TranscriptionEngine {
@@ -23,6 +24,12 @@ public struct WhisperKitEngine: TranscriptionEngine {
         if let language, !TranscriptionLanguages.supported(multilingual: multilingual).contains(language) {
             throw TranscriptionError.languageUnsupported(language, model: options.model)
         }
+        if options.identifiesSpeakers {
+            if let count = options.speakerCount, !(1...SpeakerModel.maxSpeakerCount).contains(count) {
+                throw TranscriptionError.speakerCountInvalid(count)
+            }
+            guard SpeakerModel.isDownloaded() else { throw TranscriptionError.speakerModelMissing }
+        }
         return try await WhisperKitStore.shared.transcribe(
             model: options.model,
             folder: TranscriptionModel.folder(for: options.model),
@@ -36,12 +43,14 @@ public struct WhisperKitEngine: TranscriptionEngine {
 }
 
 /// One transcription at a time (an instance can't decode two files at once) and one loaded model, unloaded after
-/// `idleUnload`.
+/// `idleUnload`. Speaker identification runs in the same slot, after the transcription, so the two never compete for
+/// the Neural Engine and memory.
 actor WhisperKitStore {
     static let shared = WhisperKitStore()
     private static let idleUnload: Duration = .seconds(120)
 
     private var loaded: (model: String, kit: WhisperKit)?
+    private var speakerKit: (folder: String, kit: SpeakerKit)?
     private var busy = false
     private var waiters: [(id: UUID, continuation: CheckedContinuation<Void, any Error>)] = []
     private var idleUnloadTask: Task<Void, Never>?
@@ -105,9 +114,39 @@ actor WhisperKitStore {
     }
 
     private func unloadIfIdle() async {
-        guard !busy, let current = loaded else { return }
-        loaded = nil
-        await current.kit.unloadModels()
+        guard !busy else { return }
+        if let current = loaded {
+            loaded = nil
+            await current.kit.unloadModels()
+        }
+        if let speakers = speakerKit {
+            speakerKit = nil
+            await speakers.kit.unloadModels()
+        }
+    }
+
+    private func speakers(folder: URL, progress: @Sendable (JobProgress) -> Void) async throws -> SpeakerKit {
+        if let speakerKit, speakerKit.folder == folder.path { return speakerKit.kit }
+        progress(JobProgress(phase: "Loading Model"))
+        // download: false and a local folder: loading never touches the network.
+        let kit = try await SpeakerKit(PyannoteConfig(modelFolder: folder.path, download: false, load: true, verbose: false, logLevel: .none))
+        speakerKit = (folder.path, kit)
+        return kit
+    }
+
+    /// Who speaks when. Overlapping speech comes back as one turn per speaker.
+    private func diarize(_ audio: [Float], count: Int?, progress: @escaping @Sendable (JobProgress) -> Void) async throws -> [SpeakerTurn] {
+        let kit = try await speakers(folder: SpeakerModel.folder(), progress: progress)
+        try Task.checkCancellation()
+        progress(JobProgress(fraction: 0, phase: "Identifying Speakers"))
+        let highest = Highest()
+        let result = try await kit.diarize(audioArray: audio, options: PyannoteDiarizationOptions(numberOfSpeakers: count)) { done in
+            progress(JobProgress(fraction: highest.update(min(0.99, done.fractionCompleted)), phase: "Identifying Speakers"))
+        }
+        try Task.checkCancellation()
+        return result.segments.flatMap { segment in
+            segment.speaker.speakerIds.map { SpeakerTurn(speaker: $0, start: Double(segment.startTime), end: Double(segment.endTime)) }
+        }
     }
 
     private func engine(named model: String, folder: URL, progress: @escaping @Sendable (JobProgress) -> Void) async throws -> WhisperKit {
@@ -156,6 +195,8 @@ actor WhisperKitStore {
             concurrentWorkerCount: 4,
             chunkingStrategy: .vad
         )
+        // Speaker changes fall between words, so speaker labels need each word's time.
+        options.wordTimestamps = transcription.identifiesSpeakers
         // WhisperKit-only check (not in OpenAI Whisper): a VAD chunk that starts mid-sentence has an
         // unlikely first token, the fallback climbs to temperature 1.0 and samples <|endoftext|>, and the
         // whole ~30 s chunk comes back empty (51 s of speech lost in one 14-min lecture). The no-speech,
@@ -188,16 +229,27 @@ actor WhisperKitStore {
             flag.cancel()
         }
 
-        let segments = results.flatMap { result in
-            result.segments.map { TranscriptionSegment(start: Double($0.start), end: Double($0.end), text: Self.visibleText($0.text), language: result.language) }
+        let lines = results.flatMap { result in
+            result.segments.map { segment in
+                SpeakerAlignment.Line(start: Double(segment.start), end: Double(segment.end), text: Self.visibleText(segment.text), language: result.language,
+                                      words: (segment.words ?? []).map { .init(start: Double($0.start), end: Double($0.end), text: $0.word) })
+            }
         }
             .sorted { $0.start < $1.start }
             .filter { !$0.text.isEmpty }
-        guard !segments.isEmpty else { throw TranscriptionError.noSpeech(audioFile.lastPathComponent) }
+        guard !lines.isEmpty else { throw TranscriptionError.noSpeech(audioFile.lastPathComponent) }
+        var segments = lines.map { TranscriptionSegment(start: $0.start, end: $0.end, text: $0.text, language: $0.language) }
+        var speakers: Int?
+        if transcription.identifiesSpeakers {
+            let audio = try padded ?? AudioProcessor.loadAudioAsFloatArray(fromPath: audioFile.path)
+            let turns = try await diarize(audio, count: transcription.speakerCount, progress: progress)
+            segments = SpeakerAlignment.label(lines, turns: turns)
+            speakers = Set(segments.compactMap(\.speaker)).count
+        }
         var speech: [String: Double] = [:]
         for segment in segments { if let code = segment.language { speech[code, default: 0] += segment.end - segment.start } }
         let main = language ?? speech.max { $0.value < $1.value }?.key
-        return SpeechTranscript(segments: segments, language: main, languageConfidence: language == nil ? confidence : nil)
+        return SpeechTranscript(segments: segments, language: main, languageConfidence: language == nil ? confidence : nil, speakers: speakers)
     }
 
     static func duration(of file: URL) -> Double {
