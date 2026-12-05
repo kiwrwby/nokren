@@ -19,7 +19,7 @@ scripts/release/verify.sh --distribution build/release/Nokren.app
 3. Builds the `nokren` CLI with SwiftPM (release, same archs) into `Contents/Helpers/nokren`, and copies `skills/nokren` into `Contents/Resources/skills/nokren`.
 4. Signs inside-out with the hardened runtime: `nokren-browser-host` (identifier `app.nokren.browser-host`, which the app's peer check and team requirement name), `nokren` (identifier `app.nokren.cli`), then the app. With an identity it adds a secure timestamp. No entitlements: the app isn't sandboxed and needs none of the hardened-runtime exceptions (no JIT, no unsigned libraries, no DYLD variables).
 5. Runs `verify.sh`, zips with `ditto`, and with `NOKREN_NOTARY_PROFILE` submits the zip (`notarytool --wait`), staples the app and zips again.
-5a. Builds `Nokren-<version>.dmg` (APFS, ULFO) from the (stapled) app and a link to `/Applications`; with an identity it signs the image, with a notary profile it notarizes and staples it too.
+5a. Builds `Nokren-<version>.dmg` (APFS, ULFO) from the (stapled) app and a link to `/Applications` and checks it with `hdiutil verify`; with an identity it signs the image, with a notary profile it notarizes and staples it too. `Nokren-<version>.sha256` lists the SHA-256 of the zip and the DMG.
 6. Writes `build/release/BUILD_INFO.txt`: version, commit (and how many tracked files differed), toolchain, archs, signature, support URL, notarization.
 
 `verify.sh` prints PASS, FAIL or BLOCKED for: universal archs, hardened runtime and no `get-task-allow` on every binary, no `/Users/…`, DerivedData or `.build` paths in any binary, helper identifiers, `codesign --verify --deep --strict`, a Developer ID authority and the same team on the helpers, a stapled ticket, `spctl` acceptance, version, the support URL (empty or https), bundled notices and skill, no native messaging manifest inside the bundle, and that the bundled CLI runs. BLOCKED means the build lacks a credential; it is never a pass, and `--distribution` makes it a failure.
@@ -32,6 +32,22 @@ scripts/release/verify.sh --distribution build/release/Nokren.app
 - Clean checkout: `git clone` of the repository and `build.sh` with no other step built, verified and packaged on 2026-11-30 (Xcode 27.2, Swift 6.4.2). Byte-identical rebuilds weren't checked.
 - Third-party code and obligations: [third-party-licenses.md](third-party-licenses.md).
 - Checked on 2026-11-23 (ad hoc, this Mac has no signing identity): every check passes except the three BLOCKED ones; the zip is about 13 MB. The first run found the bundle reporting version 1.0: XcodeGen wrote its default `CFBundleShortVersionString` instead of `MARKETING_VERSION` (0.1.0); project.yml now maps both version keys to the build settings.
+
+## Releases and the Homebrew tap
+
+Decided 2026-12-06: Nokren is free. Builds ship as GitHub Releases of this repository (universal `Nokren-<version>.dmg` and `.zip`, plus `Nokren-<version>.sha256`) and through a custom Homebrew tap. Developer ID signing, notarization, the Mac App Store and Sparkle are deferred, so releases are signed ad hoc.
+
+What that means for users: the first launch of a downloaded copy is blocked by Gatekeeper ("Apple could not verify…"). They open System Settings › Privacy & Security and click Open Anyway, once. Nokren's docs and the cask never tell anyone to remove the quarantine attribute or turn Gatekeeper off, and no script here does either.
+
+Steps, all run by the maintainer, none of them automated or run by an agent without the maintainer's go-ahead:
+
+1. Set `MARKETING_VERSION` in project.yml, commit, tag `v<version>`.
+2. `scripts/release/build.sh` from a clean checkout of the tag; `verify.sh` must show only the BLOCKED rows for signing, notarization and Gatekeeper.
+3. Create the GitHub release for the tag and upload the DMG, the zip and the `.sha256` file from `build/release`.
+4. `scripts/release/cask.sh > Casks/nokren.rb` in the tap repository (`<owner>/homebrew-nokren`), check that the URL resolves to the uploaded DMG, commit and push the tap.
+5. Users install with `brew install --cask <owner>/nokren/nokren`; the cask links `nokren` from the app onto PATH and shows the Open Anyway caveat.
+
+The cask pins the DMG's SHA-256 from the same files that were uploaded, needs macOS 26 or later (`:tahoe`), and its `zap` removes Application Support, Caches, the preferences and the browser host manifests (the transcription models and history included). Not checked: `brew install` of the generated cask (it would install into this Mac's /Applications), and whether Open Anyway on the app also clears Gatekeeper for the bundled `nokren` binary when it is run from Terminal first.
 
 ## Native messaging and development builds
 

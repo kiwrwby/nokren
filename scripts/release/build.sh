@@ -39,7 +39,7 @@ dirty=$(git status --porcelain --untracked-files=no | wc -l | tr -d ' ')
 
 scripts/release/notices.sh --check
 
-rm -rf "$out/Nokren.app" "$out/nokren.dSYM" "$out"/Nokren-*.zip(N) "$out"/Nokren-*.dmg(N)
+rm -rf "$out/Nokren.app" "$out/nokren.dSYM" "$out"/Nokren-*.zip(N) "$out"/Nokren-*.dmg(N) "$out"/Nokren-*.sha256(N)
 mkdir -p "$out"
 
 echo "==> app (Release, $archs)"
@@ -103,11 +103,12 @@ fi
 # The disk image people download: the (stapled) app and a link to Applications to drag it onto.
 dmg=$out/Nokren-$version.dmg
 stage=$(mktemp -d "${TMPDIR:-/tmp}/nokren-dmg.XXXXXX")
+trap 'rm -rf "${stage:?}"' EXIT
 ditto "$app" "$stage/Nokren.app"
 ln -s /Applications "$stage/Applications"
 rm -f "$dmg"
 hdiutil create -quiet -volname "Nokren $version" -srcfolder "$stage" -fs APFS -format ULFO "$dmg"
-rm -rf "${stage:?}"
+hdiutil verify -quiet "$dmg"
 if [[ -n $identity ]]; then
   codesign --sign "$identity" --timestamp "$dmg"
 fi
@@ -117,7 +118,10 @@ if [[ -n $notary ]]; then
   xcrun stapler staple "$dmg"
 fi
 echo "dmg: $(basename "$dmg"), $(du -h "$dmg" | cut -f1)" >> "$out/BUILD_INFO.txt"
+# What a GitHub release lists next to the downloads, and what the Homebrew cask pins (scripts/release/cask.sh).
+(cd "$out" && shasum -a 256 "${zip:t}" "${dmg:t}" > "Nokren-$version.sha256")
 
 echo "==> $zip"
 echo "==> $dmg"
+echo "==> $out/Nokren-$version.sha256"
 cat "$out/BUILD_INFO.txt"

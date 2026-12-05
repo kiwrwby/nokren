@@ -4,7 +4,7 @@ Requires macOS 26 or later on Apple silicon or Intel.
 
 ## The `nokren` command
 
-Built from the Nokren repository with Swift 6 (Xcode 27):
+The Nokren app carries it: `/Applications/Nokren.app/Contents/Helpers/nokren` (the Homebrew cask links it onto PATH). Without the app, build it from the Nokren repository with Swift 6 (Xcode 27):
 
 ```bash
 swift build -c release
@@ -20,6 +20,7 @@ nokren tools                                                # shows what was fou
 | `download` (merging), `audio`, `video`, `transcribe` | ffmpeg: `brew install ffmpeg` | `nokren tools` → `ffmpeg: …` |
 | Some YouTube formats | A JavaScript runtime (deno or node) on PATH or in Homebrew | `nokren tools` → `js runtime: …` |
 | `transcribe` | A Whisper model, once: `--download-model` (150 MB to 3.1 GB from huggingface.co) | `ls ~/Library/Application\ Support/Nokren/models` |
+| `transcribe --speakers` | The speaker model, once: `nokren models download speakers` (~12 MB from huggingface.co) | `nokren models` → `speakers` |
 
 Images (`convert`), PDFs (`doc`) and links (`link clean`) need nothing else and work offline.
 
