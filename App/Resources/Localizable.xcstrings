@@ -709,6 +709,185 @@
         }
       }
     },
+    "%@ doesn't match its checksum on huggingface.co" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "⁨%@⁩ لا يطابق مجموعه الاختباري على huggingface.co"
+          }
+        },
+        "be" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Файл %@ не супадае з кантрольнай сумай на huggingface.co"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ huggingface.co-তে দেওয়া চেকসামের সঙ্গে মেলে না"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Soubor %@ neodpovídá kontrolnímu součtu na huggingface.co"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ stimmt nicht mit der Prüfsumme auf huggingface.co überein"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ no coincide con su suma de comprobación en huggingface.co"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ no coincide con su suma de verificación en huggingface.co"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ ne correspond pas à sa somme de contrôle sur huggingface.co"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ huggingface.co पर दिए गए चेकसम से मेल नहीं खाता"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ tidak cocok dengan checksum-nya di huggingface.co"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ non corrisponde al suo checksum su huggingface.co"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@はhuggingface.co上のチェックサムと一致しません"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ файлы huggingface.co сайтындағы бақылау сомасына сәйкес келмейді"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ 항목이 huggingface.co의 체크섬과 일치하지 않음"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ komt niet overeen met de checksum op huggingface.co"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Plik %@ nie zgadza się z sumą kontrolną na huggingface.co"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ não corresponde à sua soma de verificação em huggingface.co"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ não corresponde à respetiva soma de verificação em huggingface.co"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Файл %@ не совпадает с контрольной суммой на huggingface.co"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ matchar inte sin kontrollsumma på huggingface.co"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ ไม่ตรงกับ checksum บน huggingface.co"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ dosyası huggingface.co’daki sağlama toplamıyla eşleşmiyor"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Файл %@ не збігається з контрольною сумою на huggingface.co"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "⁨%@⁩ huggingface.co پر موجود چیک سم سے مطابقت نہیں رکھتا"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ fayli huggingface.co saytidagi nazorat summasiga mos kelmaydi"
+          }
+        },
+        "uz-Cyrl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ файли huggingface.co сайтидаги назорат суммасига мос келмайди"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ không khớp với checksum trên huggingface.co"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ 与 huggingface.co 上的校验和不符"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ 與 huggingface.co 上的檢查碼不符"
+          }
+        }
+      }
+    },
     "%@ encoding isn't available on this Mac." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2315,6 +2494,185 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 列出的檔案比 Nokren 預期的多"
+          }
+        }
+      }
+    },
+    "%@ no longer has the speaker models Nokren expects" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لم يعد ⁨%@⁩ يحتوي على نماذج المتحدثين التي يتوقعها Nokren"
+          }
+        },
+        "be" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У рэпазіторыі %@ больш няма мадэляў вызначэння спікераў, патрэбных Nokren"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ রিপোজিটরিতে Nokren যে বক্তা মডেলগুলো আশা করে সেগুলো আর নেই"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repozitář %@ už neobsahuje modely pro rozpoznání mluvčích, které Nokren očekává"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ enthält nicht mehr die Sprechermodelle, die Nokren erwartet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ya no contiene los modelos de hablantes que Nokren espera"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ya no contiene los modelos de hablantes que Nokren espera"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ne contient plus les modèles de locuteurs attendus par Nokren"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ में अब वे स्पीकर मॉडल नहीं हैं जिनकी Nokren को ज़रूरत है"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ tidak lagi berisi model pembicara yang diperlukan Nokren"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ non contiene più i modelli dei parlanti previsti da Nokren"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@には、Nokrenが必要とする話者モデルがなくなっています"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ репозиторийінде Nokren күтетін сөйлеушілерді анықтау модельдері енді жоқ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 저장소에 Nokren에 필요한 화자 모델이 더 이상 없음"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ bevat niet meer de sprekermodellen die Nokren verwacht"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repozytorium %@ nie zawiera już modeli rozpoznawania mówców, których oczekuje Nokren"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ não tem mais os modelos de falantes que o Nokren espera"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ já não contém os modelos de oradores que o Nokren espera"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "В репозитории %@ больше нет моделей определения спикеров, нужных Nokren"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ har inte längre de talarmodeller som Nokren väntar sig"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ไม่มีโมเดลผู้พูดที่ Nokren ต้องการแล้ว"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ deposunda artık Nokren’in beklediği konuşmacı modelleri yok"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У репозиторії %@ більше немає моделей визначення спікерів, потрібних Nokren"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⁨%@⁩ میں اب وہ اسپیکر ماڈلز نہیں ہیں جن کی Nokren کو ضرورت ہے"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ repozitoriysida Nokren kutgan soʻzlovchilarni aniqlash modellari endi yoʻq"
+          }
+        },
+        "uz-Cyrl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ репозиторийсида Nokren кутган сўзловчиларни аниқлаш моделлари энди йўқ"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ không còn chứa các mô hình người nói mà Nokren cần"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 中已不再包含 Nokren 所需的说话人模型"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 已不再包含 Nokren 所需的說話者模型"
           }
         }
       }
@@ -8103,6 +8461,185 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld 個檔案已無法使用。%@"
+          }
+        }
+      }
+    },
+    "%lld isn't a number of speakers Nokren can look for; use 1 to %lld, or let it decide." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "العدد %lld ليس عددًا من المتحدثين يمكن لـ Nokren البحث عنه؛ استخدم من 1 إلى %lld، أو اترك القرار لـ Nokren."
+          }
+        },
+        "be" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Недапушчальная колькасць спікераў: %lld. Укажыце ад 1 да %lld або пакіньце аўтаматычны выбар."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "বক্তার সংখ্যা %lld Nokren খুঁজতে পারে না; 1 থেকে %lld ব্যবহার করুন, অথবা Nokren-কে ঠিক করতে দিন।"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nokren nemůže hledat tento počet mluvčích: %lld. Zadejte 1 až %lld, nebo nechte volbu automatickou."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld ist keine Sprecheranzahl, nach der Nokren suchen kann; verwende 1 bis %lld oder lass Nokren entscheiden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld no es un número de hablantes que Nokren pueda buscar; usa de 1 a %lld o deja que Nokren decida."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld no es un número de hablantes que Nokren pueda buscar; usa de 1 a %lld o deja que Nokren decida."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld n’est pas un nombre de locuteurs que Nokren peut rechercher ; indiquez une valeur de 1 à %lld, ou laissez Nokren décider."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nokren %lld स्पीकर नहीं खोज सकता; 1 से %lld तक की संख्या इस्तेमाल करें, या उसे खुद तय करने दें।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld bukan jumlah pembicara yang dapat dicari Nokren; gunakan 1 hingga %lld, atau biarkan Nokren menentukannya."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld non è un numero di parlanti che Nokren può cercare; usa un valore da 1 a %lld oppure lascia decidere a Nokren."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lldはNokrenが検出できる話者数ではありません。1〜%lldを指定するか、Nokrenに任せてください。"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nokren мұндай сөйлеушілер санын іздей алмайды: %lld. 1 мен %lld аралығындағы санды көрсетіңіз немесе «Автоматты» күйінде қалдырыңыз."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "화자 %lld명은 Nokren이 찾을 수 있는 수가 아닙니다. 1~%lld명 사이로 지정하거나 Nokren이 결정하도록 두십시오."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld is geen aantal sprekers waar Nokren naar kan zoeken; gebruik 1 tot en met %lld, of laat Nokren het bepalen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nokren nie może szukać takiej liczby mówców: %lld. Podaj od 1 do %lld lub zostaw wybór automatyczny."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld não é um número de falantes que o Nokren possa procurar; use de 1 a %lld ou deixe o Nokren decidir."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld não é um número de oradores que o Nokren possa procurar; use de 1 a %lld ou deixe o Nokren decidir."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Недопустимое число спикеров: %lld. Укажите от 1 до %lld или оставьте автоматический выбор."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld är inte ett antal talare som Nokren kan leta efter; använd 1 till %lld eller låt Nokren avgöra."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld ไม่ใช่จำนวนผู้พูดที่ Nokren ค้นหาได้ ใช้ 1 ถึง %lld หรือให้ Nokren เลือกเอง"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nokren bu sayıda konuşmacı arayamaz: %lld. 1 ile %lld arasında bir sayı girin veya kararı Nokren’e bırakın."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Неприпустима кількість спікерів: %lld. Укажіть від 1 до %lld або залиште автоматичний вибір."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nokren %lld اسپیکرز تلاش نہیں کر سکتا؛ 1 سے %lld تک کی تعداد استعمال کریں، یا اسے خود طے کرنے دیں۔"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nokren bunday soʻzlovchilar sonini qidira olmaydi: %lld. 1 va %lld oraligʻidagi sonni koʻrsating yoki “Avtomatik” variantini tanlang."
+          }
+        },
+        "uz-Cyrl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nokren бундай сўзловчилар сонини қидира олмайди: %lld. 1 ва %lld оралиғидаги сонни кўрсатинг ёки “Автоматик” вариантини танланг."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld không phải là số người nói mà Nokren có thể tìm; hãy dùng từ 1 đến %lld hoặc để Nokren tự quyết định."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 不是 Nokren 可查找的说话人数；请使用 1 到 %lld，或交由 Nokren 自动判断。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 不是 Nokren 可尋找的說話者人數；請使用 1 到 %lld，或交由 Nokren 自動判斷。"
           }
         }
       }
@@ -16693,6 +17230,184 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "自動（已安裝的最佳模型）"
+          }
+        }
+      }
+    },
+    "Automatic finds how many people speak. A fixed number helps when you know it, for example two people in an interview." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يحدد الخيار ”تلقائي“ عدد الأشخاص المتحدثين. يفيد تحديد عدد ثابت عندما تعرفه، مثل شخصين في مقابلة."
+          }
+        },
+        "be" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Аўтаматычна» вызначае, колькі людзей гаворыць. Фіксаваная колькасць дапамагае, калі вы яе ведаеце, напрыклад два чалавекі ў інтэрв’ю."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“স্বয়ংক্রিয়” কতজন কথা বলছেন তা খুঁজে বের করে। সংখ্যাটি জানা থাকলে নির্দিষ্ট সংখ্যা দেওয়া সাহায্য করে, যেমন সাক্ষাৎকারে দুজন।"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volba Automaticky zjistí, kolik lidí mluví. Pevný počet pomůže, když ho znáte, například dva lidé v rozhovoru."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit „Automatisch“ wird ermittelt, wie viele Personen sprechen. Eine feste Anzahl hilft, wenn du sie kennst, zum Beispiel zwei Personen in einem Interview."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automático detecta cuántas personas hablan. Un número fijo ayuda cuando lo sabes, por ejemplo, dos personas en una entrevista."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automático detecta cuántas personas hablan. Un número fijo ayuda cuando lo sabes, por ejemplo, dos personas en una entrevista."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le réglage Automatique détermine le nombre de personnes qui parlent. Un nombre fixe est utile quand vous le connaissez, par exemple deux personnes lors d’un entretien."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“स्वचालित” पता लगाता है कि कितने लोग बोल रहे हैं। अगर आपको संख्या पता है, तो तय संख्या चुनना मदद करता है, जैसे किसी इंटरव्यू में दो लोग।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otomatis menentukan berapa orang yang berbicara. Jumlah tetap membantu jika Anda mengetahuinya, misalnya dua orang dalam wawancara."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatico rileva quante persone parlano. Un numero fisso aiuta quando lo conosci, ad esempio due persone in un’intervista."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“自動”では話している人数を判別します。人数がわかっている場合は、固定の数を指定すると効果的です（例：インタビューの2人）。"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Автоматты» қанша адам сөйлейтінін анықтайды. Санды білсеңіз, нақты сан көмектеседі, мысалы, сұхбаттағы екі адам."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘자동’은 말하는 사람 수를 찾아냅니다. 인터뷰의 두 사람처럼 인원을 알고 있다면 고정된 수를 지정하는 것이 도움이 됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Met ‘Automatisch’ wordt bepaald hoeveel mensen er spreken. Een vast aantal helpt als je het weet, bijvoorbeeld twee mensen in een interview."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opcja Automatycznie wykrywa, ile osób mówi. Stała liczba pomaga, gdy ją znasz, na przykład dwie osoby w wywiadzie."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automático detecta quantas pessoas falam. Um número fixo ajuda quando você sabe, por exemplo, duas pessoas em uma entrevista."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automático deteta quantas pessoas falam. Um número fixo ajuda quando o conhece, por exemplo, duas pessoas numa entrevista."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "«Автоматически» определяет, сколько людей говорит. Фиксированное число помогает, если вы его знаете, например два человека в интервью."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatiskt räknar ut hur många personer som talar. Ett fast antal hjälper när du vet det, till exempel två personer i en intervju."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“อัตโนมัติ” จะหาว่ามีผู้พูดกี่คน การกำหนดจำนวนตายตัวช่วยได้เมื่อคุณทราบจำนวน เช่น สองคนในการสัมภาษณ์"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otomatik, kaç kişinin konuştuğunu bulur. Sayıyı biliyorsanız sabit bir sayı yardımcı olur, örneğin bir röportajdaki iki kişi."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Автоматично» визначає, скільки людей говорить. Фіксована кількість допомагає, якщо ви її знаєте, наприклад двоє людей в інтерв’ю."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“خودکار” معلوم کرتا ہے کہ کتنے لوگ بول رہے ہیں۔ اگر آپ کو تعداد معلوم ہو تو ایک مقررہ تعداد مددگار ہوتی ہے، مثلاً انٹرویو میں دو لوگ۔"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Avtomatik” nechta odam gapirishini aniqlaydi. Sonni bilsangiz, aniq son yordam beradi, masalan, intervyudagi ikki kishi."
+          }
+        },
+        "uz-Cyrl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Автоматик” нечта одам гапиришини аниқлайди. Сонни билсангиз, аниқ сон ёрдам беради, масалан, интервюдаги икки киши."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tự động sẽ xác định có bao nhiêu người nói. Số cố định sẽ hữu ích khi bạn biết trước, ví dụ hai người trong một cuộc phỏng vấn."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“自动”会识别有几个人在说话。如果你知道人数，指定固定数字会有帮助，例如采访中的两个人。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「自動」會判斷有幾個人在說話。若你知道人數，指定固定數字會有幫助，例如訪談中的兩個人。"
           }
         }
       }
@@ -31003,6 +31718,185 @@
         }
       }
     },
+    "Couldn't download the speaker identification model: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "تعذّر تنزيل نموذج تمييز المتحدثين: ⁨%@⁩"
+          }
+        },
+        "be" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Не ўдалося спампаваць мадэль вызначэння спікераў: %@"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "বক্তা শনাক্তকরণ মডেল ডাউনলোড করা যায়নি: %@"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Model pro rozpoznání mluvčích nelze stáhnout: %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Das Modell zur Sprechererkennung konnte nicht heruntergeladen werden: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se ha podido descargar el modelo de identificación de hablantes: %@"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo descargar el modelo de identificación de hablantes: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible de télécharger le modèle d’identification des locuteurs : %@"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "स्पीकर पहचान मॉडल डाउनलोड नहीं हो सका: %@"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tidak dapat mengunduh model identifikasi pembicara: %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossibile scaricare il modello di identificazione dei parlanti: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "話者識別モデルをダウンロードできませんでした：%@"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Сөйлеушілерді анықтау моделін жүктеп алу мүмкін болмады: %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "화자 식별 모델을 다운로드할 수 없음: %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Kan het model voor sprekerherkenning niet downloaden: %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nie można pobrać modelu rozpoznawania mówców: %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Não foi possível baixar o modelo de identificação de falantes: %@"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Não foi possível descarregar o modelo de identificação de oradores: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Не удалось скачать модель определения спикеров: %@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Det gick inte att hämta modellen för talaridentifiering: %@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ไม่สามารถดาวน์โหลดโมเดลระบุผู้พูด: %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Konuşmacı tanıma modeli indirilemedi: %@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Не вдалося завантажити модель визначення спікерів: %@"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "اسپیکر کی شناخت کا ماڈل ڈاؤن لوڈ نہیں ہو سکا: ⁨%@⁩"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Soʻzlovchilarni aniqlash modelini yuklab olib boʻlmadi: %@"
+          }
+        },
+        "uz-Cyrl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Сўзловчиларни аниқлаш моделини юклаб олиб бўлмади: %@"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Không thể tải về mô hình nhận dạng người nói: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "无法下载说话人识别模型：%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "無法下載說話者辨識模型：%@"
+          }
+        }
+      }
+    },
     "Couldn't download the transcription model: %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -33319,6 +34213,184 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "要刪除「%@」嗎？"
+          }
+        }
+      }
+    },
+    "Delete the speaker model?" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "هل تريد حذف نموذج المتحدثين؟"
+          }
+        },
+        "be" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Выдаліць мадэль вызначэння спікераў?"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "বক্তা মডেল মুছবেন?"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Smazat model pro rozpoznání mluvčích?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sprechermodell löschen?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "¿Eliminar el modelo de hablantes?"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "¿Eliminar el modelo de hablantes?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Supprimer le modèle de locuteurs ?"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "स्पीकर मॉडल डिलीट करें?"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Hapus model pembicara?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Eliminare il modello dei parlanti?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "話者モデルを削除しますか？"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Сөйлеушілерді анықтау моделі жойылсын ба?"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "화자 모델을 삭제하겠습니까?"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sprekermodel verwijderen?"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Usunąć model rozpoznawania mówców?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Apagar o modelo de falantes?"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Apagar o modelo de oradores?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Удалить модель определения спикеров?"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Vill du radera talarmodellen?"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ลบโมเดลผู้พูดหรือไม่"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Konuşmacı tanıma modeli silinsin mi?"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Видалити модель визначення спікерів?"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "اسپیکر ماڈل حذف کریں؟"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Soʻzlovchilarni aniqlash modeli oʻchirilsinmi?"
+          }
+        },
+        "uz-Cyrl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Сўзловчиларни аниқлаш модели ўчирилсинми?"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Xóa mô hình người nói?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "要删除说话人模型吗？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "要刪除說話者模型嗎？"
           }
         }
       }
@@ -45672,6 +46744,541 @@
         }
       }
     },
+    "Identify Speakers" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تمييز المتحدثين"
+          }
+        },
+        "be" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вызначаць спікераў"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "বক্তা শনাক্ত করুন"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rozpoznávat mluvčí"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sprecher erkennen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Identificar hablantes"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Identificar hablantes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Identifier les locuteurs"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "स्पीकर पहचानें"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Identifikasi Pembicara"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Identifica i parlanti"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "話者を識別"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сөйлеушілерді анықтау"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "화자 식별"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Herken sprekers"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rozpoznawaj mówców"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Identificar Falantes"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Identificar oradores"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Определять спикеров"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Identifiera talare"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ระบุผู้พูด"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konuşmacıları Tanı"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Визначати спікерів"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اسپیکرز کی شناخت کریں"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soʻzlovchilarni aniqlash"
+          }
+        },
+        "uz-Cyrl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сўзловчиларни аниқлаш"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhận dạng người nói"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "识别说话人"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "辨識說話者"
+          }
+        }
+      }
+    },
+    "Identify Speakers in the Transcribe options" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "”تمييز المتحدثين“ في خيارات التفريغ النصي"
+          }
+        },
+        "be" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Вызначаць спікераў» у параметрах расшыфроўкі"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "প্রতিলিপির বিকল্পে “বক্তা শনাক্ত করুন”"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rozpoznávat mluvčí ve volbách přepisu"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Sprecher erkennen“ in den Optionen zum Transkribieren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Identificar hablantes» en las opciones de Transcribir"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Identificar hablantes” en las opciones de Transcribir"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« Identifier les locuteurs » dans les options de transcription"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ट्रांसक्राइब विकल्पों में “स्पीकर पहचानें”"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Identifikasi Pembicara di opsi Transkripsikan"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Identifica i parlanti» nelle opzioni di trascrizione"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字起こしのオプションの“話者を識別”"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Мәтінге айналдыру опцияларындағы «Сөйлеушілерді анықтау»"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "전사 옵션의 ‘화자 식별’"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘Herken sprekers’ bij de opties voor transcriberen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rozpoznawaj mówców w opcjach transkrypcji"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Identificar Falantes” nas opções de Transcrever"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Identificar oradores” nas opções de transcrição"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "«Определять спикеров» в параметрах расшифровки"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "”Identifiera talare” i transkriberingsalternativen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“ระบุผู้พูด” ในตัวเลือกการถอดเสียง"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Metne Dök seçeneklerinde Konuşmacıları Tanı"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Визначати спікерів» в опціях транскрибування"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ٹرانسکرائب کے اختیارات میں “اسپیکرز کی شناخت کریں”"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Matnga aylantirish parametrlaridagi “Soʻzlovchilarni aniqlash”"
+          }
+        },
+        "uz-Cyrl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Матнга айлантириш параметрларидаги “Сўзловчиларни аниқлаш”"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhận dạng người nói trong tùy chọn Chép lời"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "转录选项中的“识别说话人”"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "轉錄選項中的「辨識說話者」"
+          }
+        }
+      }
+    },
+    "Identifying Speakers" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جارٍ تمييز المتحدثين"
+          }
+        },
+        "be" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вызначэнне спікераў"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "বক্তা শনাক্ত করা হচ্ছে"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rozpoznávání mluvčích"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sprecher werden erkannt"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Identificando hablantes"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Identificando hablantes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Identification des locuteurs"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "स्पीकर पहचाने जा रहे हैं"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mengidentifikasi Pembicara"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Identificazione dei parlanti"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "話者を識別中"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сөйлеушілер анықталуда"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "화자 식별 중"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sprekers herkennen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rozpoznawanie mówców"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Identificando Falantes"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A identificar oradores"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Определение спикеров"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Identifierar talare"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กำลังระบุผู้พูด"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konuşmacılar Tanınıyor"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Визначення спікерів"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اسپیکرز کی شناخت ہو رہی ہے"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soʻzlovchilar aniqlanmoqda"
+          }
+        },
+        "uz-Cyrl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сўзловчилар аниқланмоқда"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang nhận dạng người nói"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在识别说话人"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在辨識說話者"
+          }
+        }
+      }
+    },
     "Idle" : {
       "localizations" : {
         "ar" : {
@@ -55289,6 +56896,184 @@
         }
       }
     },
+    "Names replace “Speaker 1”, “Speaker 2” and so on, in the order people first speak. They're used for these files only." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تحل الأسماء محل ”المتحدث 1“ و”المتحدث 2“ وهكذا، بترتيب أول حديث لكل شخص. تُستخدم لهذه الملفات فقط."
+          }
+        },
+        "be" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Імёны замяняюць «Спікер 1», «Спікер 2» і гэтак далей у тым парадку, у якім людзі пачынаюць гаварыць. Яны выкарыстоўваюцца толькі для гэтых файлаў."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "নামগুলো “বক্তা 1”, “বক্তা 2” ইত্যাদির জায়গায় বসে, যে ক্রমে লোকেরা প্রথম কথা বলেন। এগুলো শুধু এই ফাইলগুলোর জন্য ব্যবহৃত হয়।"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jména nahradí „Mluvčí 1“, „Mluvčí 2“ atd. v pořadí, v jakém lidé poprvé promluví. Použijí se jen pro tyto soubory."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Namen ersetzen „Sprecher 1“, „Sprecher 2“ usw. in der Reihenfolge, in der die Personen zum ersten Mal sprechen. Sie gelten nur für diese Dateien."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los nombres sustituyen a «Hablante 1», «Hablante 2», etc., en el orden en que cada persona habla por primera vez. Solo se usan para estos archivos."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los nombres reemplazan “Hablante 1”, “Hablante 2”, etc., en el orden en que cada persona habla por primera vez. Solo se usan para estos archivos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les noms remplacent « Locuteur 1 », « Locuteur 2 », etc., dans l’ordre où les personnes prennent la parole pour la première fois. Ils ne servent que pour ces fichiers."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "नाम “स्पीकर 1”, “स्पीकर 2” आदि की जगह लेते हैं, उसी क्रम में जिसमें लोग पहली बार बोलते हैं। ये सिर्फ़ इन्हीं फ़ाइलों के लिए इस्तेमाल होते हैं।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nama menggantikan “Pembicara 1”, “Pembicara 2”, dan seterusnya, sesuai urutan orang pertama kali berbicara. Nama hanya digunakan untuk file ini."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I nomi sostituiscono «Parlante 1», «Parlante 2» e così via, nell’ordine in cui le persone parlano per la prima volta. Valgono solo per questi file."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "名前は、最初に話した順に“話者1”、“話者2”などを置き換えます。これらのファイルでのみ使用されます。"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Аттар «Сөйлеуші 1», «Сөйлеуші 2» және т. б. белгілерді адамдар алғаш сөйлеген ретпен ауыстырады. Олар тек осы файлдар үшін қолданылады."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이름은 처음 말한 순서대로 ‘화자 1’, ‘화자 2’ 등을 대체합니다. 이 파일에만 사용됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Namen vervangen ‘Spreker 1’, ‘Spreker 2’ enzovoort, in de volgorde waarin mensen voor het eerst spreken. Ze worden alleen voor deze bestanden gebruikt."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imiona zastępują „Mówca 1”, „Mówca 2” itd. w kolejności, w jakiej osoby zaczynają mówić. Są używane tylko dla tych plików."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os nomes substituem “Falante 1”, “Falante 2” e assim por diante, na ordem em que as pessoas falam pela primeira vez. Eles são usados só para estes arquivos."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os nomes substituem “Orador 1”, “Orador 2” e assim por diante, pela ordem em que as pessoas falam pela primeira vez. São usados apenas para estes ficheiros."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Имена заменяют «Спикер 1», «Спикер 2» и так далее в том порядке, в котором люди начинают говорить. Они используются только для этих файлов."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Namnen ersätter ”Talare 1”, ”Talare 2” och så vidare, i den ordning personerna först talar. De används bara för de här filerna."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ชื่อจะแทนที่ “ผู้พูด 1”, “ผู้พูด 2” และต่อๆ ไป ตามลำดับที่แต่ละคนเริ่มพูด ใช้กับไฟล์เหล่านี้เท่านั้น"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adlar, kişilerin ilk konuştuğu sıraya göre “Konuşmacı 1”, “Konuşmacı 2” vb. etiketlerin yerini alır. Yalnızca bu dosyalar için kullanılır."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Імена замінюють «Спікер 1», «Спікер 2» і так далі в тому порядку, в якому люди починають говорити. Вони використовуються лише для цих файлів."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نام “اسپیکر 1”، “اسپیکر 2” وغیرہ کی جگہ لیتے ہیں، اسی ترتیب سے جس میں لوگ پہلی بار بولتے ہیں۔ یہ صرف انہی فائلوں کے لیے استعمال ہوتے ہیں۔"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ismlar “Soʻzlovchi 1”, “Soʻzlovchi 2” va hokazo belgilar oʻrniga odamlar birinchi marta gapirgan tartibda qoʻyiladi. Ular faqat shu fayllar uchun ishlatiladi."
+          }
+        },
+        "uz-Cyrl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Исмлар “Сўзловчи 1”, “Сўзловчи 2” ва ҳоказо белгилар ўрнига одамлар биринчи марта гапирган тартибда қўйилади. Улар фақат шу файллар учун ишлатилади."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tên sẽ thay cho “Người nói 1”, “Người nói 2”, v.v., theo thứ tự mọi người nói lần đầu. Tên chỉ được dùng cho các tệp này."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "名称会按每个人首次发言的顺序替换“说话人 1”、“说话人 2”等，仅用于这些文件。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "名稱會依每個人首次發言的順序取代「說話者 1」、「說話者 2」等，僅用於這些檔案。"
+          }
+        }
+      }
+    },
     "Needs repair" : {
       "localizations" : {
         "ar" : {
@@ -57780,6 +59565,185 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "未安裝轉錄模型。請在「設定」›「轉錄」中下載。"
+          }
+        }
+      }
+    },
+    "No voices could be told apart; the transcript has no speaker labels." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تعذّر التمييز بين الأصوات؛ لا يحتوي النص المفرّغ على تسميات للمتحدثين."
+          }
+        },
+        "be" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не ўдалося адрозніць галасы; у расшыфроўцы няма метак спікераў."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "কোনো কণ্ঠস্বর আলাদা করা যায়নি; প্রতিলিপিতে কোনো বক্তা লেবেল নেই।"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hlasy se nepodařilo rozlišit; přepis nemá označení mluvčích."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es konnten keine Stimmen unterschieden werden; das Transkript hat keine Sprecherbezeichnungen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se ha podido distinguir ninguna voz; la transcripción no tiene etiquetas de hablante."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo distinguir ninguna voz; la transcripción no tiene etiquetas de hablante."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune voix n’a pu être distinguée ; la transcription ne comporte pas d’étiquettes de locuteur."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कोई आवाज़ अलग नहीं पहचानी जा सकी; ट्रांसक्रिप्ट में स्पीकर लेबल नहीं हैं।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak ada suara yang dapat dibedakan; transkrip tidak memiliki label pembicara."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non è stato possibile distinguere alcuna voce; la trascrizione non ha etichette dei parlanti."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "声を区別できなかったため、文字起こし結果に話者ラベルはありません。"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дауыстарды ажырату мүмкін болмады; транскриптте сөйлеуші белгілері жоқ."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "목소리를 구분할 수 없어 전사본에 화자 레이블이 없습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Er konden geen stemmen worden onderscheiden; de transcriptie heeft geen sprekerlabels."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się rozróżnić głosów; transkrypcja nie ma etykiet mówców."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível distinguir nenhuma voz; a transcrição não tem rótulos de falante."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível distinguir nenhuma voz; a transcrição não tem etiquetas de orador."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Голоса не удалось различить; в расшифровке нет меток спикеров."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inga röster kunde särskiljas; transkriptionen har inga talaretiketter."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่สามารถแยกเสียงพูดได้ ข้อความถอดเสียงจึงไม่มีป้ายกำกับผู้พูด"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesler ayırt edilemedi; metinde konuşmacı etiketi yok."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не вдалося розрізнити голоси; у транскрипті немає позначок спікерів."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "کوئی آواز الگ نہیں پہچانی جا سکی؛ ٹرانسکرپٹ میں اسپیکر لیبل نہیں ہیں۔"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ovozlarni ajratib boʻlmadi; matnda soʻzlovchi belgilari yoʻq."
+          }
+        },
+        "uz-Cyrl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Овозларни ажратиб бўлмади; матнда сўзловчи белгилари йўқ."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không phân biệt được giọng nói nào; bản chép lời không có nhãn người nói."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法区分任何声音；转录文本中没有说话人标签。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法區分任何聲音；轉錄文字中沒有說話者標籤。"
           }
         }
       }
@@ -66707,6 +68671,184 @@
         }
       }
     },
+    "Optional, in speaking order: Ana, Bob" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "اختياري، بترتيب الحديث: سارة, أحمد"
+          }
+        },
+        "be" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Неабавязкова, у парадку рэплік: Ганна, Барыс"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ঐচ্ছিক, কথা বলার ক্রমে: রিয়া, অমিত"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volitelné, v pořadí promluv: Jana, Petr"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optional, in Sprechreihenfolge: Anna, Ben"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opcional, en orden de intervención: Ana, Pablo"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opcional, en orden de intervención: Ana, Pablo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Facultatif, dans l’ordre de parole : Léa, Hugo"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "वैकल्पिक, बोलने के क्रम में: अनीता, राहुल"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opsional, sesuai urutan bicara: Ana, Budi"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Facoltativo, in ordine di intervento: Anna, Marco"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "任意（話す順に）：太郎, 花子"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Міндетті емес, сөйлеу реті бойынша: Айгүл, Болат"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "선택 사항, 말하는 순서대로: 민준, 서연"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optioneel, in volgorde van spreken: Anna, Bram"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opcjonalnie, w kolejności wypowiedzi: Anna, Bartek"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opcional, na ordem de fala: Ana, João"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opcional, por ordem de intervenção: Ana, Rui"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Необязательно, по порядку реплик: Анна, Борис"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valfritt, i talordning: Anna, Erik"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่บังคับ ตามลำดับการพูด: สมชาย, สมหญิง"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İsteğe bağlı, konuşma sırasına göre: Ayşe, Burak"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Необов’язково, за порядком реплік: Олена, Богдан"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "اختیاری، بولنے کی ترتیب سے: عائشہ, احمد"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ixtiyoriy, gapirish tartibida: Anvar, Barno"
+          }
+        },
+        "uz-Cyrl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ихтиёрий, гапириш тартибида: Анвар, Барно"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Không bắt buộc, theo thứ tự nói: An, Bình"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "可选，按发言顺序：小明, 小红"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "選填，依發言順序：小明, 小華"
+          }
+        }
+      }
+    },
     "Options" : {
       "localizations" : {
         "ar" : {
@@ -70982,6 +73124,184 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "進度"
+          }
+        }
+      }
+    },
+    "Pyannote models from SpeakerKit (CC BY 4.0), used only when a transcription asks for speaker labels. Voices are compared within one recording; nothing about a voice is stored." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نماذج Pyannote من SpeakerKit (CC BY 4.0)، تُستخدم فقط عندما يتطلب التفريغ النصي تسميات المتحدثين. تُقارن الأصوات داخل تسجيل واحد فقط؛ ولا يُخزَّن أي شيء عن أي صوت."
+          }
+        },
+        "be" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Мадэлі Pyannote з SpeakerKit (CC BY 4.0) выкарыстоўваюцца, толькі калі для расшыфроўкі патрэбныя меткі спікераў. Галасы параўноўваюцца ў межах аднаго запісу; ніякія даныя пра голас не захоўваюцца."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SpeakerKit-এর Pyannote মডেল (CC BY 4.0), শুধু তখনই ব্যবহৃত হয় যখন কোনো প্রতিলিপিতে বক্তা লেবেল চাওয়া হয়। কণ্ঠস্বর একটি রেকর্ডিংয়ের মধ্যেই তুলনা করা হয়; কোনো কণ্ঠস্বর সম্পর্কে কিছুই সংরক্ষণ করা হয় না।"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modely Pyannote z balíčku SpeakerKit (CC BY 4.0), používané jen tehdy, když přepis vyžaduje označení mluvčích. Hlasy se porovnávají v rámci jedné nahrávky; nic o hlasu se neukládá."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pyannote-Modelle von SpeakerKit (CC BY 4.0), nur verwendet, wenn eine Transkription Sprecherbezeichnungen anfordert. Stimmen werden innerhalb einer Aufnahme verglichen; über eine Stimme wird nichts gespeichert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modelos Pyannote de SpeakerKit (CC BY 4.0), que solo se usan cuando una transcripción pide etiquetas de hablante. Las voces se comparan dentro de una misma grabación; no se guarda nada de ninguna voz."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modelos Pyannote de SpeakerKit (CC BY 4.0), que solo se usan cuando una transcripción pide etiquetas de hablante. Las voces se comparan dentro de una misma grabación; no se guarda nada de ninguna voz."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modèles Pyannote de SpeakerKit (CC BY 4.0), utilisés uniquement lorsqu’une transcription demande des étiquettes de locuteur. Les voix sont comparées au sein d’un même enregistrement ; aucune information sur une voix n’est stockée."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SpeakerKit के Pyannote मॉडल (CC BY 4.0), जो सिर्फ़ तब इस्तेमाल होते हैं जब किसी ट्रांसक्रिप्शन में स्पीकर लेबल माँगे जाते हैं। आवाज़ों की तुलना एक ही रिकॉर्डिंग के भीतर होती है; किसी आवाज़ के बारे में कुछ भी संग्रहीत नहीं किया जाता।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Model Pyannote dari SpeakerKit (CC BY 4.0), hanya digunakan saat transkripsi meminta label pembicara. Suara hanya dibandingkan dalam satu rekaman; tidak ada informasi tentang suara yang disimpan."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modelli Pyannote di SpeakerKit (CC BY 4.0), usati solo quando una trascrizione richiede le etichette dei parlanti. Le voci vengono confrontate all’interno di una sola registrazione; non viene memorizzato nulla di una voce."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SpeakerKitのPyannoteモデル（CC BY 4.0）。文字起こしで話者ラベルが必要な場合にのみ使用されます。声の比較は1つの録音内でのみ行われ、声に関する情報は保存されません。"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SpeakerKit құрамындағы Pyannote модельдері (CC BY 4.0) мәтінге айналдыру сөйлеуші белгілерін сұрағанда ғана қолданылады. Дауыстар бір жазба ішінде салыстырылады; дауыс туралы ештеңе сақталмайды."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SpeakerKit의 Pyannote 모델(CC BY 4.0)로, 전사에 화자 레이블이 필요할 때만 사용됩니다. 목소리는 하나의 녹음 안에서만 비교되며, 목소리에 관한 정보는 저장되지 않습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pyannote-modellen van SpeakerKit (CC BY 4.0), alleen gebruikt als een transcriptie om sprekerlabels vraagt. Stemmen worden binnen één opname vergeleken; er wordt niets over een stem bewaard."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modele Pyannote z SpeakerKit (CC BY 4.0), używane tylko wtedy, gdy transkrypcja wymaga etykiet mówców. Głosy są porównywane w obrębie jednego nagrania; nic o głosie nie jest zapisywane."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modelos Pyannote do SpeakerKit (CC BY 4.0), usados só quando uma transcrição pede rótulos de falante. As vozes são comparadas dentro de uma mesma gravação; nada sobre uma voz é armazenado."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modelos Pyannote do SpeakerKit (CC BY 4.0), usados apenas quando uma transcrição pede etiquetas de orador. As vozes são comparadas dentro de uma mesma gravação; nada sobre uma voz é guardado."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Модели Pyannote из SpeakerKit (CC BY 4.0) используются, только когда для расшифровки нужны метки спикеров. Голоса сравниваются в пределах одной записи; никакие данные о голосе не сохраняются."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pyannote-modeller från SpeakerKit (CC BY 4.0), används bara när en transkribering ber om talaretiketter. Röster jämförs inom en inspelning; inget om en röst sparas."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โมเดล Pyannote จาก SpeakerKit (CC BY 4.0) ใช้เฉพาะเมื่อการถอดเสียงต้องการป้ายกำกับผู้พูด เสียงจะถูกเปรียบเทียบภายในการบันทึกเดียวกันเท่านั้น และไม่มีการจัดเก็บข้อมูลใดๆ เกี่ยวกับเสียง"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SpeakerKit’teki Pyannote modelleri (CC BY 4.0) yalnızca metne dökme işlemi konuşmacı etiketleri istediğinde kullanılır. Sesler tek bir kayıt içinde karşılaştırılır; bir sesle ilgili hiçbir şey saklanmaz."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Моделі Pyannote із SpeakerKit (CC BY 4.0) використовуються, лише коли для транскрибування потрібні позначки спікерів. Голоси порівнюються в межах одного запису; жодні дані про голос не зберігаються."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "یہ SpeakerKit کے Pyannote ماڈلز (CC BY 4.0) ہیں، جو صرف تب استعمال ہوتے ہیں جب کوئی ٹرانسکرپشن اسپیکر لیبل مانگے۔ آوازوں کا موازنہ ایک ہی ریکارڈنگ کے اندر ہوتا ہے؛ کسی آواز کے بارے میں کچھ بھی محفوظ نہیں کیا جاتا۔"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SpeakerKit tarkibidagi Pyannote modellari (CC BY 4.0) faqat matnga aylantirish soʻzlovchi belgilarini talab qilganda ishlatiladi. Ovozlar bitta yozuv ichida solishtiriladi; ovoz haqida hech narsa saqlanmaydi."
+          }
+        },
+        "uz-Cyrl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SpeakerKit таркибидаги Pyannote моделлари (CC BY 4.0) фақат матнга айлантириш сўзловчи белгиларини талаб қилганда ишлатилади. Овозлар битта ёзув ичида солиштирилади; овоз ҳақида ҳеч нарса сақланмайди."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mô hình Pyannote từ SpeakerKit (CC BY 4.0), chỉ được dùng khi bản chép lời cần nhãn người nói. Giọng nói chỉ được so sánh trong một bản ghi âm; không lưu bất kỳ thông tin nào về giọng nói."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "来自 SpeakerKit 的 Pyannote 模型（CC BY 4.0），仅在转录需要说话人标签时使用。声音只在同一段录音内比较；不会存储任何声音信息。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "來自 SpeakerKit 的 Pyannote 模型（CC BY 4.0），僅在轉錄需要說話者標籤時使用。聲音只會在同一段錄音內比較；不會儲存任何聲音資訊。"
           }
         }
       }
@@ -80741,6 +83061,1076 @@
         }
       }
     },
+    "Speaker %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "المتحدث %lld"
+          }
+        },
+        "be" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Спікер %lld"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "বক্তা %lld"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mluvčí %lld"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sprecher %lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hablante %lld"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hablante %lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Locuteur %lld"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "स्पीकर %lld"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pembicara %lld"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parlante %lld"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "話者%lld"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Сөйлеуші %lld"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "화자 %lld"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spreker %lld"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mówca %lld"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falante %lld"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Orador %lld"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Спикер %lld"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Talare %lld"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ผู้พูด %lld"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konuşmacı %lld"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Спікер %lld"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "اسپیکر %lld"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Soʻzlovchi %lld"
+          }
+        },
+        "uz-Cyrl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Сўзловчи %lld"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Người nói %lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "说话人 %lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "說話者 %lld"
+          }
+        }
+      }
+    },
+    "Speaker Identification" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "تمييز المتحدثين"
+          }
+        },
+        "be" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вызначэнне спікераў"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "বক্তা শনাক্তকরণ"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rozpoznání mluvčích"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sprechererkennung"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Identificación de hablantes"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Identificación de hablantes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Identification des locuteurs"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "स्पीकर पहचान"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Identifikasi Pembicara"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Identificazione dei parlanti"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "話者識別"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сөйлеушілерді анықтау"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "화자 식별"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sprekerherkenning"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rozpoznawanie mówców"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Identificação de Falantes"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Identificação de oradores"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Определение спикеров"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Talaridentifiering"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การระบุผู้พูด"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konuşmacı Tanıma"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Визначення спікерів"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اسپیکر کی شناخت"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soʻzlovchilarni aniqlash"
+          }
+        },
+        "uz-Cyrl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сўзловчиларни аниқлаш"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhận dạng người nói"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "说话人识别"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "說話者辨識"
+          }
+        }
+      }
+    },
+    "Speaker Model" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نموذج المتحدثين"
+          }
+        },
+        "be" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Мадэль вызначэння спікераў"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "বক্তা মডেল"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Model pro rozpoznání mluvčích"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sprechermodell"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modelo de hablantes"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modelo de hablantes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modèle de locuteurs"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "स्पीकर मॉडल"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Model Pembicara"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modello dei parlanti"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "話者モデル"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сөйлеушілерді анықтау моделі"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "화자 모델"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sprekermodel"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Model rozpoznawania mówców"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modelo de Falantes"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modelo de oradores"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Модель определения спикеров"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Talarmodell"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โมเดลผู้พูด"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konuşmacı Modeli"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Модель визначення спікерів"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اسپیکر ماڈل"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soʻzlovchilarni aniqlash modeli"
+          }
+        },
+        "uz-Cyrl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сўзловчиларни аниқлаш модели"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mô hình người nói"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "说话人模型"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "說話者模型"
+          }
+        }
+      }
+    },
+    "Speaker Names" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أسماء المتحدثين"
+          }
+        },
+        "be" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Імёны спікераў"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "বক্তাদের নাম"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jména mluvčích"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sprechernamen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nombres de hablantes"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nombres de hablantes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noms des locuteurs"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "स्पीकर के नाम"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nama Pembicara"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nomi dei parlanti"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "話者名"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сөйлеуші аттары"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "화자 이름"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sprekernamen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imiona mówców"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nomes dos Falantes"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nomes dos oradores"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Имена спикеров"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Talarnamn"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ชื่อผู้พูด"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konuşmacı Adları"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Імена спікерів"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اسپیکرز کے نام"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soʻzlovchilar ismlari"
+          }
+        },
+        "uz-Cyrl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сўзловчилар исмлари"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tên người nói"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "说话人名称"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "說話者名稱"
+          }
+        }
+      }
+    },
+    "Speakers" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "عدد المتحدثين"
+          }
+        },
+        "be" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Спікеры"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "বক্তার সংখ্যা"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mluvčí"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sprecher"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hablantes"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hablantes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Locuteurs"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "स्पीकरों की संख्या"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jumlah Pembicara"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parlanti"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "話者数"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сөйлеушілер"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "화자 수"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sprekers"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mówcy"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falantes"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oradores"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Спикеры"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Talare"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "จำนวนผู้พูด"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konuşmacılar"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Спікери"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اسپیکرز کی تعداد"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soʻzlovchilar"
+          }
+        },
+        "uz-Cyrl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сўзловчилар"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Số người nói"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "说话人数"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "說話者人數"
+          }
+        }
+      }
+    },
+    "Speakers identified: %lld." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "عدد المتحدثين المميَّزين: %lld."
+          }
+        },
+        "be" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вызначана спікераў: %lld."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "শনাক্ত করা বক্তা: %lld।"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Počet rozpoznaných mluvčích: %lld."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erkannte Sprecher: %lld."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hablantes identificados: %lld."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hablantes identificados: %lld."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Locuteurs identifiés : %lld."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पहचाने गए स्पीकर: %lld।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pembicara teridentifikasi: %lld."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parlanti identificati: %lld."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "識別された話者：%lld。"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Анықталған сөйлеушілер: %lld."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "식별된 화자 수: %lld."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Herkende sprekers: %lld."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rozpoznani mówcy: %lld."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falantes identificados: %lld."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oradores identificados: %lld."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Определено спикеров: %lld."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Identifierade talare: %lld."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ผู้พูดที่ระบุได้: %lld"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tanınan konuşmacılar: %lld."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Визначено спікерів: %lld."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "شناخت شدہ اسپیکرز: %lld۔"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aniqlangan soʻzlovchilar: %lld."
+          }
+        },
+        "uz-Cyrl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Аниқланган сўзловчилар: %lld."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Số người nói đã nhận dạng: %lld."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已识别的说话人：%lld。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已辨識的說話者：%lld。"
+          }
+        }
+      }
+    },
     "Speed" : {
       "localizations" : {
         "ar" : {
@@ -89656,6 +93046,364 @@
         }
       }
     },
+    "The speaker identification model isn't downloaded. Download it in Settings › Transcription." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "نموذج تمييز المتحدثين غير منزَّل. نزّله من الإعدادات › التفريغ النصي."
+          }
+        },
+        "be" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Мадэль вызначэння спікераў не спампавана. Спампуйце яе ў Налады › Расшыфроўка."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "বক্তা শনাক্তকরণ মডেল ডাউনলোড করা নেই। সেটিংস › প্রতিলিপি থেকে এটি ডাউনলোড করুন।"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Model pro rozpoznání mluvčích není stažený. Stáhněte ho v Nastavení › Přepis."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Das Modell zur Sprechererkennung ist nicht heruntergeladen. Lade es unter Einstellungen › Transkription herunter."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El modelo de identificación de hablantes no está descargado. Descárgalo en Ajustes › Transcripción."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El modelo de identificación de hablantes no está descargado. Descárgalo en Configuración › Transcripción."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le modèle d’identification des locuteurs n’est pas téléchargé. Téléchargez-le dans Réglages › Transcription."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "स्पीकर पहचान मॉडल डाउनलोड नहीं है। इसे सेटिंग › ट्रांसक्रिप्शन में डाउनलोड करें।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Model identifikasi pembicara belum diunduh. Unduh di Pengaturan › Transkripsi."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Il modello di identificazione dei parlanti non è scaricato. Scaricalo in Impostazioni › Trascrizione."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "話者識別モデルがダウンロードされていません。“設定”›“文字起こし”でダウンロードしてください。"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Сөйлеушілерді анықтау моделі жүктеп алынбаған. Оны Баптаулар › Мәтінге айналдыру бөлімінде жүктеп алыңыз."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "화자 식별 모델이 다운로드되지 않았습니다. 설정 › 전사에서 다운로드하십시오."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Het model voor sprekerherkenning is niet gedownload. Download het in Instellingen › Transcriptie."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Model rozpoznawania mówców nie jest pobrany. Pobierz go: Ustawienia › Transkrypcja."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "O modelo de identificação de falantes não foi baixado. Baixe-o em Ajustes › Transcrição."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "O modelo de identificação de oradores não está descarregado. Descarregue-o em Definições › Transcrição."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Модель определения спикеров не скачана. Скачайте её в Настройки › Расшифровка."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Modellen för talaridentifiering är inte hämtad. Hämta den i Inställningar › Transkribering."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ยังไม่ได้ดาวน์โหลดโมเดลระบุผู้พูด ดาวน์โหลดได้ใน การตั้งค่า › การถอดเสียง"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Konuşmacı tanıma modeli indirilmemiş. Ayarlar › Metne Dökme bölümünden indirin."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Модель визначення спікерів не завантажено. Завантажте її в Параметри › Транскрибування."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "اسپیکر کی شناخت کا ماڈل ڈاؤن لوڈ نہیں ہے۔ اسے ترتیبات › ٹرانسکرپشن میں ڈاؤن لوڈ کریں۔"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Soʻzlovchilarni aniqlash modeli yuklab olinmagan. Uni Sozlamalar › Matnga aylantirish boʻlimida yuklab oling."
+          }
+        },
+        "uz-Cyrl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Сўзловчиларни аниқлаш модели юклаб олинмаган. Уни Созламалар › Матнга айлантириш бўлимида юклаб олинг."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Chưa tải về mô hình nhận dạng người nói. Hãy tải về trong Cài đặt › Chép lời."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "尚未下载说话人识别模型。请在“设置” › “转录”中下载。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "尚未下載說話者辨識模型。請在「設定」›「轉錄」中下載。"
+          }
+        }
+      }
+    },
+    "The speaker identification model was downloaded first (Settings › Transcription › Model Downloads: Automatic)." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "نُزّل نموذج تمييز المتحدثين أولًا (الإعدادات › التفريغ النصي › تنزيلات النماذج: تلقائي)."
+          }
+        },
+        "be" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Спачатку спампавана мадэль вызначэння спікераў (Налады › Расшыфроўка › Спампоўванне мадэляў: «Аўтаматычна»)."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "বক্তা শনাক্তকরণ মডেলটি আগে ডাউনলোড করা হয়েছে (সেটিংস › প্রতিলিপি › মডেল ডাউনলোড: স্বয়ংক্রিয়)।"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Model pro rozpoznání mluvčích byl nejdřív stažen (Nastavení › Přepis › Stahování modelů: Automaticky)."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Das Modell zur Sprechererkennung wurde zuerst heruntergeladen (Einstellungen › Transkription › Modell-Downloads: Automatisch)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Primero se ha descargado el modelo de identificación de hablantes (Ajustes › Transcripción › Descargas de modelos: Automático)."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Primero se descargó el modelo de identificación de hablantes (Configuración › Transcripción › Descargas de modelos: Automático)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le modèle d’identification des locuteurs a d’abord été téléchargé (Réglages › Transcription › Téléchargement des modèles : Automatique)."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "स्पीकर पहचान मॉडल पहले डाउनलोड किया गया (सेटिंग › ट्रांसक्रिप्शन › मॉडल डाउनलोड: स्वचालित)।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Model identifikasi pembicara diunduh terlebih dahulu (Pengaturan › Transkripsi › Unduhan Model: Otomatis)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Il modello di identificazione dei parlanti è stato scaricato prima (Impostazioni › Trascrizione › Download dei modelli: Automatico)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "先に話者識別モデルをダウンロードしました（“設定”›“文字起こし”›“モデルのダウンロード”：“自動”）。"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Алдымен сөйлеушілерді анықтау моделі жүктеп алынды (Баптаулар › Мәтінге айналдыру › Модельдерді жүктеп алу: «Автоматты»)."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "화자 식별 모델을 먼저 다운로드했습니다(설정 › 전사 › 모델 다운로드: 자동)."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Het model voor sprekerherkenning is eerst gedownload (Instellingen › Transcriptie › Modeldownloads: Automatisch)."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Model rozpoznawania mówców został najpierw pobrany (Ustawienia › Transkrypcja › Pobieranie modeli: Automatycznie)."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "O modelo de identificação de falantes foi baixado primeiro (Ajustes › Transcrição › Downloads de Modelos: Automático)."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "O modelo de identificação de oradores foi descarregado primeiro (Definições › Transcrição › Descarregamento de modelos: Automático)."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Сначала была скачана модель определения спикеров (Настройки › Расшифровка › Загрузка моделей: «Автоматически»)."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Modellen för talaridentifiering hämtades först (Inställningar › Transkribering › Modellhämtningar: Automatiskt)."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ดาวน์โหลดโมเดลระบุผู้พูดก่อนแล้ว (การตั้งค่า › การถอดเสียง › การดาวน์โหลดโมเดล: อัตโนมัติ)"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Konuşmacı tanıma modeli önce indirildi (Ayarlar › Metne Dökme › Model İndirmeleri: Otomatik)."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Спершу завантажено модель визначення спікерів (Параметри › Транскрибування › Завантаження моделей: «Автоматично»)."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "اسپیکر کی شناخت کا ماڈل پہلے ڈاؤن لوڈ کیا گیا (ترتیبات › ٹرانسکرپشن › ماڈل ڈاؤن لوڈز: خودکار)۔"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Avval soʻzlovchilarni aniqlash modeli yuklab olindi (Sozlamalar › Matnga aylantirish › Modellarni yuklab olish: “Avtomatik”)."
+          }
+        },
+        "uz-Cyrl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Аввал сўзловчиларни аниқлаш модели юклаб олинди (Созламалар › Матнга айлантириш › Моделларни юклаб олиш: “Автоматик”)."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mô hình nhận dạng người nói đã được tải về trước (Cài đặt › Chép lời › Tải về mô hình: Tự động)."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "已先下载说话人识别模型（“设置” › “转录” › “模型下载”：“自动”）。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "已先下載說話者辨識模型（「設定」›「轉錄」›「模型下載」：「自動」）。"
+          }
+        }
+      }
+    },
     "The “%@” transcription model isn't downloaded. Download it in Settings › Transcription or the Transcribe options." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -94535,6 +98283,184 @@
         }
       }
     },
+    "Transcriptions with speaker labels need it again; it can be downloaded again." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ستحتاج عمليات التفريغ النصي التي تتضمن تسميات المتحدثين إليه مجددًا؛ ويمكن تنزيله مرة أخرى."
+          }
+        },
+        "be" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Яна спатрэбіцца для расшыфровак з меткамі спікераў; яе можна будзе спампаваць зноў."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "বক্তা লেবেলসহ প্রতিলিপির জন্য এটি আবার লাগবে; এটি আবার ডাউনলোড করা যায়।"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přepisy s označením mluvčích ho budou znovu potřebovat; lze ho stáhnout znovu."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für Transkriptionen mit Sprecherbezeichnungen wird es wieder benötigt; es kann erneut heruntergeladen werden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las transcripciones con etiquetas de hablante volverán a necesitarlo; se puede volver a descargar."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las transcripciones con etiquetas de hablante volverán a necesitarlo; se puede volver a descargar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les transcriptions avec étiquettes de locuteur en auront de nouveau besoin ; il pourra être téléchargé à nouveau."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "स्पीकर लेबल वाले ट्रांसक्रिप्शन के लिए इसकी फिर ज़रूरत होगी; इसे फिर से डाउनलोड किया जा सकता है।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transkripsi dengan label pembicara akan memerlukannya lagi; model ini dapat diunduh lagi."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le trascrizioni con etichette dei parlanti ne avranno di nuovo bisogno; si può scaricare di nuovo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "話者ラベル付きの文字起こしには再びこのモデルが必要になります。モデルは再ダウンロードできます。"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ол сөйлеуші белгілері бар мәтінге айналдыру үшін қайта керек болады; оны қайта жүктеп алуға болады."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "화자 레이블이 있는 전사에는 이 모델이 다시 필요하며, 다시 다운로드할 수 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transcripties met sprekerlabels hebben het weer nodig; je kunt het opnieuw downloaden."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transkrypcje z etykietami mówców będą go znów potrzebować; można go pobrać ponownie."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transcrições com rótulos de falante vão precisar dele de novo; ele pode ser baixado de novo."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As transcrições com etiquetas de orador voltam a precisar dele; pode ser descarregado de novo."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Она понадобится для расшифровок с метками спикеров; её можно будет скачать снова."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transkriberingar med talaretiketter behöver den igen; den kan hämtas igen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การถอดเสียงที่มีป้ายกำกับผู้พูดจะต้องใช้โมเดลนี้อีกครั้ง และสามารถดาวน์โหลดใหม่ได้"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konuşmacı etiketli metne dökme işlemleri için yeniden gerekir; yeniden indirilebilir."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вона знадобиться для транскрибування з позначками спікерів; її можна буде завантажити знову."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اسپیکر لیبل والی ٹرانسکرپشنز کو اس کی دوبارہ ضرورت ہو گی؛ اسے دوبارہ ڈاؤن لوڈ کیا جا سکتا ہے۔"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soʻzlovchi belgilari bor matnga aylantirish uchun u yana kerak boʻladi; uni qayta yuklab olish mumkin."
+          }
+        },
+        "uz-Cyrl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сўзловчи белгилари бор матнга айлантириш учун у яна керак бўлади; уни қайта юклаб олиш мумкин."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Các bản chép lời có nhãn người nói sẽ cần lại mô hình này; có thể tải về lại."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要说话人标签的转录将再次用到此模型；可以重新下载。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要說話者標籤的轉錄將再次用到此模型；可重新下載。"
+          }
+        }
+      }
+    },
     "Transferred" : {
       "localizations" : {
         "ar" : {
@@ -97380,6 +101306,184 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "詞彙"
+          }
+        }
+      }
+    },
+    "Voices are told apart on this Mac, within each recording only. Nothing about a voice is kept or compared across recordings." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "يجري التمييز بين الأصوات على جهاز Mac هذا، داخل كل تسجيل فقط. لا يُحتفظ بأي شيء عن أي صوت ولا تُجرى مقارنة بين التسجيلات."
+          }
+        },
+        "be" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Галасы адрозніваюцца на гэтым Mac і толькі ў межах кожнага запісу. Ніякія даныя пра голас не захоўваюцца і не параўноўваюцца паміж запісамі."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "কণ্ঠস্বর এই Mac-এ, শুধু প্রতিটি রেকর্ডিংয়ের মধ্যেই আলাদা করা হয়। কোনো কণ্ঠস্বর সম্পর্কে কিছুই রাখা হয় না বা বিভিন্ন রেকর্ডিংয়ের মধ্যে তুলনা করা হয় না।"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Hlasy se rozlišují na tomto Macu a jen v rámci každé nahrávky. Nic o hlasu se neuchovává ani neporovnává mezi nahrávkami."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Stimmen werden auf diesem Mac unterschieden, nur innerhalb jeder Aufnahme. Über eine Stimme wird nichts gespeichert oder zwischen Aufnahmen verglichen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Las voces se distinguen en este Mac, solo dentro de cada grabación. No se guarda nada de ninguna voz ni se compara entre grabaciones."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Las voces se distinguen en esta Mac, solo dentro de cada grabación. No se guarda nada de ninguna voz ni se compara entre grabaciones."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Les voix sont distinguées sur ce Mac, au sein de chaque enregistrement uniquement. Aucune information sur une voix n’est conservée ni comparée d’un enregistrement à l’autre."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "आवाज़ें इसी Mac पर, और सिर्फ़ हर रिकॉर्डिंग के भीतर अलग पहचानी जाती हैं। किसी आवाज़ के बारे में न कुछ रखा जाता है, न अलग-अलग रिकॉर्डिंग में उसकी तुलना की जाती है।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Suara dibedakan di Mac ini, hanya dalam setiap rekaman. Tidak ada informasi tentang suara yang disimpan atau dibandingkan antarrekaman."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le voci vengono distinte su questo Mac, solo all’interno di ciascuna registrazione. Nulla di una voce viene conservato o confrontato tra registrazioni diverse."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "声の区別はこのMac上で、録音ごとにのみ行われます。声に関する情報が保持されたり、録音をまたいで比較されたりすることはありません。"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Дауыстар осы Mac-та және әр жазбаның ішінде ғана ажыратылады. Дауыс туралы ештеңе сақталмайды және жазбалар арасында салыстырылмайды."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "목소리는 이 Mac에서 각 녹음 안에서만 구분됩니다. 목소리에 관한 정보는 보관되지 않으며 녹음 간에 비교되지도 않습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Stemmen worden op deze Mac onderscheiden, alleen binnen elke opname. Er wordt niets over een stem bewaard of tussen opnames vergeleken."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Głosy są rozróżniane na tym Macu, tylko w obrębie każdego nagrania. Nic o głosie nie jest przechowywane ani porównywane między nagraniami."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "As vozes são diferenciadas neste Mac, só dentro de cada gravação. Nada sobre uma voz é guardado nem comparado entre gravações."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "As vozes são distinguidas neste Mac, apenas dentro de cada gravação. Nada sobre uma voz é guardado nem comparado entre gravações."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Голоса различаются на этом Mac и только в пределах каждой записи. Никакие данные о голосе не сохраняются и не сравниваются между записями."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Röster särskiljs på den här datorn, bara inom varje inspelning. Inget om en röst sparas eller jämförs mellan inspelningar."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "เสียงพูดจะถูกแยกแยะบน Mac เครื่องนี้ ภายในแต่ละการบันทึกเท่านั้น ไม่มีการเก็บข้อมูลใดๆ เกี่ยวกับเสียง หรือเปรียบเทียบข้ามการบันทึก"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sesler bu Mac’te ve yalnızca her kaydın kendi içinde ayırt edilir. Bir sesle ilgili hiçbir şey saklanmaz veya kayıtlar arasında karşılaştırılmaz."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Голоси розрізняються на цьому Mac і лише в межах кожного запису. Жодні дані про голос не зберігаються й не порівнюються між записами."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "آوازیں اسی Mac پر، صرف ہر ریکارڈنگ کے اندر الگ پہچانی جاتی ہیں۔ کسی آواز کے بارے میں نہ کچھ رکھا جاتا ہے، نہ مختلف ریکارڈنگز میں اس کا موازنہ کیا جاتا ہے۔"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ovozlar shu Mac kompyuterida va faqat har bir yozuv ichida ajratiladi. Ovoz haqida hech narsa saqlanmaydi va yozuvlar oʻrtasida solishtirilmaydi."
+          }
+        },
+        "uz-Cyrl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Овозлар шу Mac компьютерида ва фақат ҳар бир ёзув ичида ажратилади. Овоз ҳақида ҳеч нарса сақланмайди ва ёзувлар ўртасида солиштирилмайди."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Giọng nói được phân biệt trên máy Mac này, chỉ trong từng bản ghi âm. Không có thông tin nào về giọng nói được lưu giữ hoặc so sánh giữa các bản ghi âm."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "声音仅在此 Mac 上、且仅在每段录音内加以区分。不会保留任何声音信息，也不会跨录音进行比较。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "聲音只會在此 Mac 上、且僅在每段錄音內加以區分。不會保留任何聲音資訊，也不會跨錄音比較。"
           }
         }
       }
