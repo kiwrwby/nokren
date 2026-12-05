@@ -9,7 +9,7 @@ When the client has the Nokren MCP server connected (tools named `nokren_*`, oft
 | Download | `nokren_download_media` | `url`, `audio_only`, `audio_format`, `max_height` (one video per call) |
 | Image | `nokren_convert_image` | `path`, `format`, `quality`, `max_size` |
 | Audio / video | `nokren_convert_media` | `path`, `target` audio or video, `format`, `codec`, `max_height` |
-| Transcript | `nokren_transcribe` | `path`, `model` (or `auto`), `language` (a code from `transcription_languages`), `formats`, `translate_to_english`, `vocabulary`, `allow_model_download` (ask first; only under the user's `ask` policy, capped by `model_download_limit_mb`; `offline` refuses it) |
+| Transcript | `nokren_transcribe` | `path`, `model` (or `auto`), `language` (a code from `transcription_languages`), `formats`, `translate_to_english`, `vocabulary`, `identify_speakers` with optional `speaker_count` and `speaker_names` (the speaker model is a ~12 MB second download, see `speaker_model`), `allow_model_download` (ask first; only under the user's `ask` policy, capped by `model_download_limit_mb`; `offline` refuses it) |
 | PDF to files | `nokren_convert_document` | `path`, `preset` |
 | PDF overview and sections | `nokren_document_sections` | `path`, `offset`, `limit` |
 | Read part of a PDF | `nokren_document_read` | `path` and one of `chunk`, `section`, `pages` |

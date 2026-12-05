@@ -7,7 +7,7 @@ Inventory of what a release build contains and what it only uses at runtime. Che
 | Component | Version | Source | License | In which binary | How it's built |
 |---|---|---|---|---|---|
 | libwebp (with sharpyuv) | 1.6.0 (upstream tag v1.6.0, via SDWebImage/libwebp-Xcode 1.6.0) | `Vendored/libwebp`, `libwebp/src` and `libwebp/sharpyuv` only | BSD-3-Clause, plus Google's patent grant (`PATENTS`) | `Contents/MacOS/Nokren`, `Contents/Helpers/nokren` | SwiftPM path package, static, C at `-O3` in every configuration, both architectures; no changes to the sources |
-| WhisperKit | argmax-oss-swift 1.1.1 (revision 1bbc57cb7fe6410248a685b1c5a3c6d56adc2ed4) | github.com/argmaxinc/argmax-oss-swift | MIT | `Nokren`, `nokren` | SwiftPM, static; product `WhisperKit` only (SpeakerKit, TTSKit and ArgmaxCLI aren't linked) |
+| WhisperKit, SpeakerKit | argmax-oss-swift 1.1.1 (revision 1bbc57cb7fe6410248a685b1c5a3c6d56adc2ed4) | github.com/argmaxinc/argmax-oss-swift | MIT | `Nokren`, `nokren` | SwiftPM, static; products `WhisperKit` and `SpeakerKit` (TTSKit and ArgmaxCLI aren't linked) |
 | ArgmaxCore (Hub and Tokenizers derived from huggingface/swift-transformers 1.1.6, modified by Argmax) | same package | `Sources/ArgmaxCore/External` | MIT for Argmax's code; Apache-2.0 for the derived files (package `NOTICES`) | `Nokren`, `nokren` | linked as WhisperKit's dependency |
 
 `Contents/Helpers/nokren-browser-host` contains only Nokren's own code and Apple's frameworks. No third-party dynamic library or framework is in the bundle (`otool -L` lists only `/System` and `/usr/lib`).
@@ -30,6 +30,7 @@ Inventory of what a release build contains and what it only uses at runtime. Che
 | Deno, Node or Bun | Found on the system | MIT | yt-dlp's JavaScript runtime for YouTube |
 | Whisper Core ML models (`argmaxinc/whisperkit-coreml`) | Downloaded on request into the model folder | MIT (repository); OpenAI's Whisper weights Apache-2.0 | Custom models from other repositories carry their own terms, shown by their repository, not by Nokren |
 | Whisper tokenizers (`openai/whisper-*`) | Downloaded with the model | Apache-2.0 | |
+| SpeakerKit pyannote models (`argmaxinc/speakerkit-coreml`, commit 556fc52) | Downloaded on request (speaker identification) into `speakerkit-pyannote-v3` in the model folder | Repository CC BY 4.0. Core ML conversions by Argmax of pyannote/segmentation-3.0 (MIT), the WeSpeaker ResNet34 VoxCeleb embedding as packaged by pyannote (CC BY 4.0) and the VBx PLDA (Apache-2.0) | CC BY 4.0 asks for attribution, a license link and a note of changes when redistributed. Nokren doesn't redistribute the files; the attribution is in Settings › Transcription and in `ThirdPartyNotices.txt` all the same |
 
 Apple frameworks (SwiftUI, AppKit, PDFKit, Vision, Core ML, AVFoundation, CryptoKit, App Intents) and SF Symbols are used under the Xcode and SDK license.
 

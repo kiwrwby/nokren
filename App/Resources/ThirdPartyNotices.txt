@@ -64,7 +64,7 @@ for these implementations of WebM shall terminate as of the date such
 litigation is filed.
 
 ================================================================================
-argmax-oss-swift 1.1.1 (WhisperKit, ArgmaxCore), https://github.com/argmaxinc/argmax-oss-swift
+argmax-oss-swift 1.1.1 (WhisperKit, SpeakerKit, ArgmaxCore), https://github.com/argmaxinc/argmax-oss-swift
 ================================================================================
 
 MIT License
@@ -301,3 +301,17 @@ The full text of the Apache License, Version 2.0 follows.
       of your accepting any such warranty or additional liability.
 
    END OF TERMS AND CONDITIONS
+
+================================================================================
+Speaker identification models (downloaded on request, not in this bundle)
+================================================================================
+
+SpeakerKit Core ML models, https://huggingface.co/argmaxinc/speakerkit-coreml
+(commit 556fc52a13327837688f02289457cded017802e9), by Argmax, Inc., licensed under
+CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). They are Core ML
+conversions of:
+- the pyannote segmentation-3.0 model (MIT)
+- the WeSpeaker ResNet34 VoxCeleb speaker embedding as packaged by pyannote
+  (CC BY 4.0)
+- the VBx PLDA used by pyannote (Apache-2.0)
+Nokren uses them unchanged.

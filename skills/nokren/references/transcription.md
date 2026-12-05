@@ -3,8 +3,9 @@
 ```
 nokren transcribe [--model auto|tiny|base|base.en|small|small.en|large-v3-turbo|large-v3|NAME] [--language auto|CODE]
                   [--translate] [--vocabulary TEXT] [--format txt,srt,vtt,json] [--json]
+                  [--speakers auto|N [--speaker-names NAME,NAME...]]
                   [--download-model [--max-download-mb N]] [--to DIR] FILE...
-nokren models [--json]          (installed models, download sizes, the download policy)
+nokren models [--json]          (installed models and the speaker model, download sizes, the download policy)
 nokren languages [--model NAME] (every language code the model takes)
 ```
 
@@ -21,7 +22,9 @@ nokren transcribe --model small --language en --format txt,json --to ./out speec
 | `--language` | `auto` | A Whisper code (`en`, `ru`, `uz`, … see `nokren languages`) or `auto` to detect. Set it when you know the language: detection on short clips can guess wrong, and a recording that switches language inside 30 s comes out in one language. |
 | `--translate` | off | English translation instead of the original language |
 | `--vocabulary` | none | Names and terms to expect |
-| `--json` | off | One JSON line per file: outputs, notes, `language`, `language_confidence` |
+| `--json` | off | One JSON line per file: outputs, notes, `language`, `language_confidence`, `speakers` |
+| `--speakers` | off | `auto` or the exact count (1–20): label who speaks. TXT gets `Speaker 1: …` paragraphs, SRT a name prefix, VTT `<v Speaker 1>`, JSON a `speaker` per segment and a `speakers` list |
+| `--speaker-names` | none | Comma list of names in the order people first speak; the rest stay `Speaker N` |
 | `--format` | `txt,srt` | Comma list of `txt`, `srt`, `vtt`, `json` (timed segments) |
 | `--download-model` | off | Fetch the model if it isn't on this Mac |
 | `--max-download-mb` | none | Refuse the download if the model is larger (checked before any byte moves) |
@@ -32,6 +35,12 @@ Models:
 - A model must be downloaded once from huggingface.co. Under the default policy (Always Ask) a missing model exits 2 with `the Small model isn't downloaded; add --download-model to fetch it (~489 MB from huggingface.co)`. The user can set Automatic (downloads without the flag) or Offline Only (never downloads, the flag doesn't help) in the app; `nokren models` shows which.
 - Downloading is a large network transfer: ask the user before adding `--download-model`, and say which model and how big.
 - Models live in the folder `nokren models` prints (default `~/Library/Application Support/Nokren/models/`), shared with the Nokren app. `nokren models delete NAME`, `nokren models import FOLDER` and `nokren models download --repo OWNER/NAME --folder PATH [--revision REV]` manage them; ask before deleting or downloading.
+
+Speakers:
+
+- `--speakers` needs the speaker model (`speakers` in `nokren models`, ~12 MB, CC BY 4.0) under the same download policy: with Always Ask add `--download-model`, or fetch it with `nokren models download speakers`.
+- Voices are compared within one recording only; nothing about a voice is kept.
+- Pass the count when you know it: on short recordings `auto` can merge two similar voices. Overlapping speech goes to one speaker. Measured on a 17.5-minute four-person meeting (AMI ES2004a, `base`, release build, Apple M5): 16 s with `auto` versus 15 s without speakers, peak memory 1.1 GB versus 0.5 GB, speaker confusion under 1% of speech.
 
 Behaviour:
 

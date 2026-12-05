@@ -29,12 +29,12 @@ Observed on 2026-11-23 with a logging stub: Claude Code 2.1.316 sends `server/di
 
 | Tool | Does | Returns |
 |---|---|---|
-| `nokren_capabilities` | Roots, installed yt-dlp/ffmpeg/JS runtime/sandbox, downloaded models, `transcription_available` (false inside a sandbox without IOSurface), `model_download_limit_mb`, writable image formats, limits | immediately |
+| `nokren_capabilities` | Roots, installed yt-dlp/ffmpeg/JS runtime/sandbox, downloaded models and the speaker model, `transcription_available` (false inside a sandbox without IOSurface), `model_download_limit_mb`, writable image formats, limits | immediately |
 | `nokren_clean_link` | `LinkCleaner` on 1–100 links, optional host exceptions and extra parameters | immediately |
 | `nokren_download_media` | `JobSpec.download`, confined like browser links, one item per call (`--playlist-items 1:1`: `--no-playlist` alone still fetches every entry of a link that is only a playlist) | job |
 | `nokren_convert_image` | `JobSpec.convertImage` | job |
 | `nokren_convert_media` | `JobSpec.convertMedia`, `target` audio or video | job |
-| `nokren_transcribe` | `JobSpec.transcribe`; a missing model as the user's policy allows (`ask`: only with `allow_model_download`; `automatic`: without it; `offline`: never). Languages from `TranscriptionLanguages`; `translate_to_english`, `vocabulary`; the finished status carries `language` and, when detected, `language_confidence`. The finished status carries the first 4,000 characters of the `.txt` (`text`, `text_bytes`, `text_truncated`, `text_next_offset`), since a client limited to these tools can't open files | job |
+| `nokren_transcribe` | `JobSpec.transcribe`; a missing model as the user's policy allows (`ask`: only with `allow_model_download`; `automatic`: without it; `offline`: never). Languages from `TranscriptionLanguages`; `translate_to_english`, `vocabulary`; the finished status carries `language` and, when detected, `language_confidence`. `identify_speakers` (with optional `speaker_count` 1–20 and `speaker_names`) adds speaker labels and `speakers` to the status; the speaker model (`speaker_model` in `nokren_capabilities`) is a second download under the same policy and `allow_model_download`. The finished status carries the first 4,000 characters of the `.txt` (`text`, `text_bytes`, `text_truncated`, `text_next_offset`), since a client limited to these tools can't open files | job |
 | `nokren_convert_document` | `JobSpec.convertDocument`, preset fast/balanced/agent | job |
 | `nokren_document_sections` | Agent package from the cache (built on first use): pages, warnings, tokens, chunks and sections, 200 chunks per page | ready, or `status: preparing` |
 | `nokren_document_read` | `DocumentReader` on a chunk, section or page range, up to 20,000 estimated tokens | Markdown, or `preparing` |

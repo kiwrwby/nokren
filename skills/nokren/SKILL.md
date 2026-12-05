@@ -29,7 +29,7 @@ If `nokren_*` MCP tools are available (the Nokren MCP server is connected), use 
 | Convert images | `nokren convert --format webp --quality 80 --max-size 2048 --to DIR FILE...` | [images.md](references/images.md) |
 | Extract audio | `nokren audio --format mp3 --to DIR FILE...` | [audio-video.md](references/audio-video.md) |
 | Convert video | `nokren video --format mp4 --codec h264 --max-height 1080 --to DIR FILE...` | [audio-video.md](references/audio-video.md) |
-| Transcribe speech | `nokren transcribe --model small --language en --format txt,srt --to DIR FILE...` | [transcription.md](references/transcription.md) |
+| Transcribe speech (`--speakers auto` labels who speaks) | `nokren transcribe --model small --language en --format txt,srt --to DIR FILE...` | [transcription.md](references/transcription.md) |
 | PDF overview | `nokren doc inspect --json FILE.pdf` | [documents.md](references/documents.md) |
 | PDF sections | `nokren doc sections --json FILE.pdf` | [documents.md](references/documents.md) |
 | Read part of a PDF | `nokren doc read --section s0012 FILE.pdf`, `--chunk c0007`, `--pages 40-42` | [documents.md](references/documents.md) |
