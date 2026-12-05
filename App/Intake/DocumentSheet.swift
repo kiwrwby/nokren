@@ -22,7 +22,7 @@ struct DocumentSheet: View {
                     Picker("Preset", selection: $store.settings.document.preset) {
                         ForEach(DocumentOptions.Preset.allCases) { Text($0.displayName).tag($0) }
                     }
-                    .pickerStyle(.segmented)
+                    .segmentedIfFits()
                     .labelsHidden()
                     Text(options.preset.summary)
                         .font(.callout)

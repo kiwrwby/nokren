@@ -33,7 +33,7 @@ struct MediaSheet: View {
                     Text("Convert Video").tag(Mode.video.rawValue)
                     Text("Transcribe").tag(Mode.transcribe.rawValue)
                 }
-                .pickerStyle(.segmented)
+                .segmentedIfFits()
                 .labelsHidden()
 
                 switch Mode(rawValue: mode) ?? .audio {
@@ -42,7 +42,7 @@ struct MediaSheet: View {
                         Picker("Format", selection: $store.settings.media.audioFormat) {
                             ForEach(MediaConversionOptions.AudioFormat.allCases) { Text($0.fileExtension.uppercased()).tag($0) }
                         }
-                        .pickerStyle(.segmented)
+                        .segmentedIfFits()
                         .labelsHidden()
                         if !options.audioFormat.isLossless {
                             LabeledContent("Quality") {
@@ -64,7 +64,7 @@ struct MediaSheet: View {
                         Picker("Container", selection: $store.settings.media.container) {
                             ForEach(MediaConversionOptions.VideoContainer.allCases) { Text($0.rawValue.uppercased()).tag($0) }
                         }
-                        .pickerStyle(.segmented)
+                        .segmentedIfFits()
                         .labelsHidden()
                         Picker("Codec", selection: $store.settings.media.codec) {
                             ForEach(codecChoices, id: \.self) { Text($0.displayName).tag($0) }
@@ -72,7 +72,7 @@ struct MediaSheet: View {
                         Picker("Quality", selection: $store.settings.media.videoQuality) {
                             ForEach(MediaConversionOptions.VideoQuality.allCases, id: \.self) { Text($0.displayName).tag($0) }
                         }
-                        .pickerStyle(.segmented)
+                        .segmentedIfFits()
                         .labelsHidden()
                         Picker("Size", selection: $store.settings.media.maxHeight) {
                             Text("Original").tag(Int?.none)

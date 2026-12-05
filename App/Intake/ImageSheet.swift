@@ -23,7 +23,7 @@ struct ImageSheet: View {
                     Picker("Format", selection: $store.settings.image.format) {
                         ForEach(ImageFormat.allCases.filter(\.isAvailable)) { Text($0.displayName).tag($0) }
                     }
-                    .pickerStyle(.segmented)
+                    .segmentedIfFits()
                     .labelsHidden()
                     if options.usesQualitySlider {
                         LabeledContent("Quality") {

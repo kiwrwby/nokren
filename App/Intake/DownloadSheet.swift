@@ -37,7 +37,7 @@ struct DownloadSheet: View {
                         Text("Video").tag(DownloadOptions.Mode.video)
                         Text("Audio Only").tag(DownloadOptions.Mode.audio)
                     }
-                    .pickerStyle(.segmented)
+                    .segmentedIfFits()
                     if options.mode == .video {
                         Picker("Quality", selection: $store.settings.download.maxHeight) {
                             Text("Best Available").tag(Int?.none)
