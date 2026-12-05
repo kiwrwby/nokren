@@ -16,6 +16,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         browserBridge.stop()
     }
 
+    /// SwiftUI quits an app whose only `Window` closes; Nokren keeps running for its jobs, the menu bar extra, Finder
+    /// services and the browser bridge. The Dock icon or Open Nokren brings the window back.
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+
     /// SwiftUI's onOpenURL only delivers the first of several files.
     func application(_ application: NSApplication, open urls: [URL]) {
         model.receive(urls)
