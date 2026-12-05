@@ -51,6 +51,41 @@ struct ModelLibraryTests {
         #expect(throws: TranscriptionError.self) { try TranscriptionModel.Source(repo: "owner/name", folder: "m", tokenizerRepo: "x") }
     }
 
+    @Test func theAppReadsItsOwnSettingsAndToolsReadTheApps() {
+        // UserDefaults(suiteName:) is nil for the process's own bundle id; the app and its QA copies use .standard.
+        #expect(TranscriptionModelSettings.defaults(bundleID: "app.nokren.Nokren") === UserDefaults.standard)
+        #expect(TranscriptionModelSettings.defaults(bundleID: "app.nokren.qa.abc123") === UserDefaults.standard)
+        #expect(TranscriptionModelSettings.defaults(bundleID: "app.nokren.cli") !== UserDefaults.standard)
+        #expect(TranscriptionModelSettings.defaults(bundleID: nil) !== UserDefaults.standard)
+    }
+
+    @Test func deleteTouchesOnlyModelFolders() throws {
+        try fakeModel("openai_whisper-base")
+        let projects = store.appending(path: "Projects", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: projects, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: store) }
+        #expect(throws: TranscriptionError.modelMissing("Projects")) { try TranscriptionModel.delete("Projects", store: store) }
+        #expect(FileManager.default.fileExists(atPath: projects.path))
+        try TranscriptionModel.delete("openai_whisper-base", store: store)
+        #expect(!FileManager.default.fileExists(atPath: store.appending(path: "openai_whisper-base").path))
+    }
+
+    @Test func anotherRepositoryCantReplaceAnInstalledModel() async throws {
+        let installed = try fakeModel("openai_whisper-small")
+        defer { try? FileManager.default.removeItem(at: store) }
+        let impostor = try TranscriptionModel.Source(repo: "someone/whisper", folder: "openai_whisper-small")
+        // Refused before any request: the store already has a model of that name.
+        await #expect(throws: TranscriptionError.modelInvalid("openai_whisper-small", reason: String(localized: "a model with this name is already installed"))) {
+            try await TranscriptionModel.download(impostor, store: store, policy: .automatic)
+        }
+        #expect(FileManager.default.fileExists(atPath: installed.appending(path: "config.json").path))
+    }
+
+    @Test func languageNamesFollowTheTextAroundThem() {
+        // The test runner, like the CLI, has only English: notes stay English whatever the system language is.
+        #expect(TranscriptionLanguages.name(of: "ru") == "Russian")
+    }
+
     @Test func offlineNeverReachesTheNetwork() async throws {
         await #expect(throws: TranscriptionError.downloadsOff) {
             try await TranscriptionModel.download("openai_whisper-base", store: store, policy: .offline)

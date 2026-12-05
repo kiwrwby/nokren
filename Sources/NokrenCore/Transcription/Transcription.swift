@@ -283,7 +283,8 @@ public enum TranscriptionModel {
         guard let tokenizerRepo = source.tokenizerRepo else {
             throw TranscriptionError.modelDownloadFailed(String(localized: "\(source.folder) has no tokenizer; name the repository it comes from (for example openai/whisper-small)"))
         }
-        let tokenizer = try await listing(repo: tokenizerRepo, folder: nil, revision: "main").filter { tokenizerFiles.contains($0.path) }
+        let tokenizer = try await listing(repo: tokenizerRepo, folder: nil, revision: tokenizerRepo == source.repo ? source.revision : "main")
+            .filter { tokenizerFiles.contains($0.path) }
         guard tokenizer.count == tokenizerFiles.count else {
             throw TranscriptionError.modelDownloadFailed(String(localized: "\(tokenizerRepo) has no tokenizer files"))
         }
@@ -358,6 +359,10 @@ public enum TranscriptionModel {
         guard policy != .offline else { throw TranscriptionError.downloadsOff }
         let name = source.name
         let fileManager = FileManager.default
+        let fromCatalog = source == (try? Source.catalog(name))
+        if !fromCatalog, fileManager.fileExists(atPath: store.appending(path: name, directoryHint: .isDirectory).path) {
+            throw TranscriptionError.modelInvalid(name, reason: String(localized: "a model with this name is already installed"))
+        }
         do {
             let plan = try await plan(source)
             try fileManager.createDirectory(at: store, withIntermediateDirectories: true)
@@ -369,21 +374,26 @@ public enum TranscriptionModel {
 
             let model = hub.localRepoLocation(HubApiWrapper.Repo(id: source.repo)).appending(path: source.folder, directoryHint: .isDirectory)
             // Without a local tokenizer WhisperKit fetches one on every load into ~/Documents/huggingface.
-            if let tokenizerRepo = source.tokenizerRepo, plan.files.contains(where: { $0.repo == tokenizerRepo && $0.repo != source.repo }) {
+            // From another repository's root, or this one's: --tokenizer may name the model's own repository.
+            if let tokenizerRepo = source.tokenizerRepo, plan.files.contains(where: { $0.repo == tokenizerRepo && tokenizerFiles.contains($0.path) }) {
                 let tokenizer = hub.localRepoLocation(HubApiWrapper.Repo(id: tokenizerRepo))
                 for file in tokenizerFiles {
                     try fileManager.moveItem(at: tokenizer.appending(path: file), to: model.appending(path: file))
                 }
             }
             try Task.checkCancellation()
-            if source.repo != modelRepo { try await validate(model, name: name) }
+            if !fromCatalog { try await validate(model, name: name) }
 
             let target = store.appending(path: name, directoryHint: .isDirectory)
             do {
                 try fileManager.moveItem(at: model, to: target)
             } catch {
-                // Re-download, or another process (app vs CLI) installed it first: swap in one step.
+                // Re-download, or another process (app vs CLI) installed it first: swap in one step. Only the catalog
+                // source may replace a model; another repository's folder of the same name would swap the weights.
                 guard fileManager.fileExists(atPath: target.path) else { throw error }
+                guard fromCatalog else {
+                    throw TranscriptionError.modelInvalid(name, reason: String(localized: "a model with this name is already installed"))
+                }
                 _ = try fileManager.replaceItemAt(target, withItemAt: model)
             }
             progress?(1)

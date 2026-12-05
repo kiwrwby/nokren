@@ -32,12 +32,17 @@ public struct TranscriptionModelSettings: Codable, Sendable, Equatable {
 
     /// The app's saved settings, read fresh: they can change while a CLI or MCP process runs.
     public static var current: TranscriptionModelSettings {
-        let id = Bundle.main.bundleIdentifier
-        // QA copies of the app have their own domain; the CLI and tools read the installed app's.
-        let domain = id.map { $0.hasPrefix("app.nokren.") && $0 != "app.nokren.cli" } == true ? id! : "app.nokren.Nokren"
-        guard let data = UserDefaults(suiteName: domain)?.data(forKey: SettingsStore.key),
+        guard let data = defaults(bundleID: Bundle.main.bundleIdentifier)?.data(forKey: SettingsStore.key),
               let settings = try? JSONDecoder().decode(NokrenSettings.self, from: data) else { return TranscriptionModelSettings() }
         return settings.transcriptionModels
+    }
+
+    /// The app (or a QA copy, which has its own domain) reads its own defaults; the CLI and tools read the installed
+    /// app's. `UserDefaults(suiteName:)` returns nil for the process's own bundle identifier, so inside the app that
+    /// lookup always fell back to the defaults: Automatic, Offline Only and a chosen folder were ignored by its jobs.
+    static func defaults(bundleID: String?) -> UserDefaults? {
+        guard let bundleID, bundleID.hasPrefix("app.nokren."), bundleID != "app.nokren.cli" else { return UserDefaults(suiteName: "app.nokren.Nokren") }
+        return .standard
     }
 }
 
@@ -51,8 +56,10 @@ public enum TranscriptionLanguages {
     /// `codes` for a multilingual model; an English-only model decodes English only.
     public static func supported(multilingual: Bool) -> [String] { multilingual ? codes : ["en"] }
 
-    /// The language's name in `locale`, falling back to Whisper's English name.
-    public static func name(of code: String, locale: Locale = .current) -> String {
+    /// The language's name in `locale`, falling back to Whisper's English name. By default the language the
+    /// surrounding text is in: the app's, or English in the CLI and the MCP server, whose notes must not switch to
+    /// the system's language inside an English sentence.
+    public static func name(of code: String, locale: Locale = Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en")) -> String {
         // Russian and others name languages in lower case ("узбекский"); a list or a label starts with a capital.
         if let name = locale.localizedString(forLanguageCode: code), name != code { return name.prefix(1).uppercased(with: locale) + name.dropFirst() }
         return Constants.languages.first { $0.value == code }?.key.capitalized ?? code
@@ -111,13 +118,13 @@ public extension TranscriptionModel {
         return preference.first { name in usable.contains { $0.name == name } } ?? usable.first?.name
     }
 
-    /// Removes an installed model. Only folders inside the store with a valid name; a model loaded by a running
+    /// Removes an installed model. Only model folders inside the store with a valid name; a model loaded by a running
     /// transcription stays in memory until it's unloaded.
     static func delete(_ name: String, store: URL = modelsDirectory) throws {
         guard isValidName(name) else { throw TranscriptionError.modelInvalid(name, reason: "that isn't a model name") }
-        let folder = store.appending(path: name, directoryHint: .isDirectory)
-        guard FileManager.default.fileExists(atPath: folder.path) else { throw TranscriptionError.modelMissing(name) }
-        try FileManager.default.removeItem(at: folder)
+        // Only a folder that holds a model: with the store set to a shared folder, any other folder there is the user's.
+        guard isDownloaded(name, store: store) else { throw TranscriptionError.modelMissing(name) }
+        try FileManager.default.removeItem(at: store.appending(path: name, directoryHint: .isDirectory))
     }
 
     /// The files a WhisperKit model folder must have. Anything else in a downloaded or imported folder is dropped.

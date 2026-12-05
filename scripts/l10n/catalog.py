@@ -82,6 +82,12 @@ def kinds(text):
     return sorted(re.sub(r"\d+\$", "", p) for p in PLACEHOLDER.findall(text.replace("%%", "")))
 
 
+def argument_kinds(text):
+    """{argument number: kind} of a format string, numbered as `%2$@` says or else by position."""
+    found = re.findall(r"%(?:(\d+)\$)?(lld|ld|d|u|lu|llu|@|lf|f|\.\d+f)", text.replace("%%", ""))
+    return {int(index) if index else position: kind for position, (index, kind) in enumerate(found, 1)}
+
+
 def load(name):
     return json.loads((RESOURCES / name).read_text())
 
@@ -185,6 +191,14 @@ def problems_for(tag):
                 positional = re.findall(r"%(\d+)\$", text)
                 if positional and len(positional) != len(PLACEHOLDER.findall(text.replace("%%", ""))):
                     problems.append(f"{where}: mixes positional and sequential placeholders")
+                # %2$@ takes the second argument, which must be the same kind as English's second placeholder:
+                # a String bound to %lld crashes or prints garbage, and the sorted kinds above can't see it.
+                order = argument_kinds(english)
+                for index, kind in argument_kinds(text).items():
+                    if index not in order:
+                        problems.append(f"{where}: %{index}$ points past English's {len(order)} placeholders")
+                    elif order[index] != kind:
+                        problems.append(f"{where}: %{index}${kind} is %{order[index]} in English")
             if english.endswith("…") != text.endswith(("…", "⋯")):
                 problems.append(f"{where}: ellipsis differs from English")
             if "\u200e" in text or "\u200f" in text:
@@ -328,6 +342,9 @@ def selftest():
             with_ellipsis = next(k for k, e in strings.items() if k.endswith("…") and "stringUnit" in e.get("localizations", {}).get(tag, {}))
             strings[with_ellipsis]["localizations"][tag]["stringUnit"]["value"] = "x"
             strings["Stop"]["localizations"][tag] = strings["Remove from List"]["localizations"][tag]
+            mixed = next(k for k, e in strings.items() if re.fullmatch(r"[^%]*%@[^%]*%lld[^%]*", k) and "stringUnit" in e.get("localizations", {}).get(tag, {})
+                         and k not in (with_placeholder, with_ellipsis))
+            strings[mixed]["localizations"][tag]["stringUnit"]["value"] = "%2$@ %1$lld"
             plural = next(k for k, e in strings.items() if "variations" in e.get("localizations", {}).get(tag, {}))
             del strings[plural]["localizations"][tag]["variations"]["plural"]["few"]
             untranslated = next(k for k, e in strings.items() if k and translatable(e) and tag in e.get("localizations", {}) and k not in (with_placeholder, with_ellipsis, plural, "Stop"))
@@ -337,7 +354,7 @@ def selftest():
             messages["copiedValue"]["message"] = "Скопировано"
             (EXTENSION / "ru/messages.json").write_text(json.dumps(messages, ensure_ascii=False))
             report = "\n".join(problems_for(tag))
-            for expected in ("placeholders", "ellipsis", "destructive labels", "plural categories", "not translated", "substitutions"):
+            for expected in ("placeholders", "ellipsis", "destructive labels", "plural categories", "not translated", "substitutions", "is %lld in English"):
                 assert expected in report, f"check missed {expected}"
             assert not problems_for("ar"), "selftest needs a passing ar"
             catalog = load("Localizable.xcstrings")
@@ -352,7 +369,7 @@ def selftest():
                 assert expected in report, f"check missed {expected}"
         finally:
             RESOURCES, EXTENSION = original
-    print("selftest: placeholder, ellipsis, destructive label, plural, coverage, extension, directional mark, RTL arrow, bare RTL flag and width defects reported")
+    print("selftest: placeholder, positional type, ellipsis, destructive label, plural, coverage, extension, directional mark, RTL arrow, bare RTL flag and width defects reported")
 
 
 if __name__ == "__main__":
