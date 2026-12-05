@@ -111,6 +111,34 @@ final class TranscriptionTests: XCTestCase {
         XCTAssertLessThanOrEqual(previousEnd, 60, "timestamps ran past the audio")
     }
 
+    func testSegmentStartsFollowSpeechAfterLeadingSilence() async throws {
+        // Short back-and-forth lines after 6.7 s of silence, like pyannote's sample.wav. WhisperKit prefills every
+        // window with <|0.00|>; from timestamp tokens alone this came back as 0-1 s, 1-2 s, 2-3 s cues.
+        let lines = ["Hello?", "Oh, hello.", "I didn't know you were there.", "Neither did I.", "Okay, I heard a beep.",
+                     "This is Diane in New Jersey.", "I'm Sheila in Texas, originally from Chicago.", "Oh, I'm originally from Chicago also."]
+        var inputs: [String] = []
+        for (index, line) in lines.enumerated() {
+            let url = try say(line, voice: index.isMultiple(of: 2) ? "Daniel" : "Samantha", name: "line\(index).aiff")
+            inputs += ["-i", url.path]
+        }
+        let dialog = scratch.appending(path: "dialog.wav")
+        let ffmpeg = try XCTUnwrap(Toolchain.discover().ffmpeg)
+        let mix = try await ProcessRunner.run(ffmpeg, arguments: ["-hide_banner", "-y"] + inputs + [
+            "-filter_complex", "concat=n=\(lines.count):v=0:a=1,adelay=6700,apad=pad_dur=3", "-ar", "16000", "-ac", "1", dialog.path,
+        ])
+        XCTAssertEqual(mix.exitCode, 0, "fixture failed: \(mix.stderrTail)")
+        var json = options
+        json.language = "en"
+        json.exports = [.json]
+        let outcome = try await transcriber.run(TranscriptionRequest(source: dialog, destinationDirectory: scratch, options: json)) { _ in }
+        struct Export: Codable { struct Segment: Codable { let start: Double; let text: String }; let segments: [Segment] }
+        let segments = try JSONDecoder().decode(Export.self, from: Data(contentsOf: XCTUnwrap(outcome.outputs.first))).segments
+        XCTAssertGreaterThan(segments.count, 2)
+        XCTAssertEqual(try XCTUnwrap(segments.first).start, 6.7, accuracy: 0.4, "first cue must start with the speech: \(segments)")
+        let wholeSeconds = segments.filter { $0.start == $0.start.rounded() }
+        XCTAssertLessThan(wholeSeconds.count, segments.count / 2, "segment starts sit on whole seconds: \(segments.map(\.start))")
+    }
+
     func testContinuousSpeechLosesNoChunk() async throws {
         // ~100 s of speech without pauses: VAD has to cut chunks mid-sentence. With WhisperKit's default
         // first-token threshold such chunks came back empty and 25+ s of speech vanished from the result.

@@ -195,8 +195,12 @@ actor WhisperKitStore {
             concurrentWorkerCount: 4,
             chunkingStrategy: .vad
         )
-        // Speaker changes fall between words, so speaker labels need each word's time.
-        options.wordTimestamps = transcription.identifiesSpeakers
+        // WhisperKit 1.1.1 prefills every window with <|0.00|> (its TimestampRulesFilter has a TODO to let the
+        // model pick the first timestamp), so a window that opens on silence gets timestamp tokens anchored at
+        // 0: pyannote's sample.wav came back as 0-1 s, 1-2 s, 2-3 s cues for speech that starts at 6.7 s. Word
+        // alignment re-derives segment bounds from cross-attention; the decoder computes the alignment weights
+        // anyway. Speaker labels need each word's time too.
+        options.wordTimestamps = true
         // WhisperKit-only check (not in OpenAI Whisper): a VAD chunk that starts mid-sentence has an
         // unlikely first token, the fallback climbs to temperature 1.0 and samples <|endoftext|>, and the
         // whole ~30 s chunk comes back empty (51 s of speech lost in one 14-min lecture). The no-speech,
