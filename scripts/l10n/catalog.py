@@ -6,7 +6,8 @@
   scripts/l10n/catalog.py todo TAG               print untranslated, stale-source and needs-review rows as an overlay to fill in
   scripts/l10n/catalog.py apply TAG FILE [--reviewed]
                                                  merge an overlay into every resource; --reviewed marks the rows translated
-  scripts/l10n/catalog.py check [TAG...]         coverage, placeholders, ellipses, CLDR plural categories, destructive labels
+  scripts/l10n/catalog.py check [TAG...]         coverage, placeholders, ellipses, CLDR plural categories, destructive labels,
+                                                 widths of fixed-width labels (needs swift)
   scripts/l10n/catalog.py selftest               injects defects into copies and expects check to report each one
 
 An overlay is JSON: {"Localizable": {key: value}, "AppShortcuts": {...}, "ServicesMenu": {...}, "Extension": {name: value}}.
@@ -19,6 +20,7 @@ from pathlib import Path
 import json
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 
@@ -55,6 +57,21 @@ SHARED = {frozenset({"Remove", "Remove from List"}), frozenset({"Cancel", "Stop"
 PLACEHOLDER = re.compile(r"%(?:\d+\$)?(?:lld|ld|d|u|lu|llu|@|lf|f|\.\d+f)|\$\{\w+\}")
 INTEGER = re.compile(r"%(?:\d+\$)?(?:lld|ld|d|u|lu|llu)")
 SUBSTITUTION = re.compile(r"\$(\d)")
+# Text that has to fit a fixed width, in points of 13 pt system text (measured in the app; past the limit it clips).
+# Table headers at their default column width: 46 pt fits Saved, 49 pt is cut off. The media sheet's mode segments
+# together: 367 pt fits the 520 pt sheet, 462 pt makes the form wider than the sheet and clips it on both sides.
+WIDTHS = {("transfer.column.size",): 61, ("Speed",): 61, ("ETA",): 45, ("Saved",): 47, ("Extract Audio", "Convert Video", "Transcribe"): 400}
+measured = {}
+
+
+def widths(texts):
+    """Points per text, from AppKit; one swift run for everything not measured yet."""
+    missing = sorted(set(texts) - set(measured))
+    if missing:
+        output = subprocess.run(["swift", str(ROOT / "scripts/l10n/textwidth.swift")], input=json.dumps(missing).encode(),
+                                capture_output=True, check=True).stdout
+        measured.update(zip(missing, json.loads(output)))
+    return [measured[t] for t in texts]
 
 
 def categories(tag):
@@ -143,7 +160,7 @@ def rows(tag):
 
 
 def problems_for(tag):
-    problems, shown = [], {}
+    problems, shown, fitted = [], {}, {}
     for table, key, source, forms, state in rows(tag):
         where = f"{tag} {table} {key[:60]!r}"
         english = next(iter(source.values()))
@@ -176,6 +193,8 @@ def problems_for(tag):
                 problems.append(f"{where}: → doesn't mirror in right-to-left text; use ← (› and > mirror on their own)")
             if tag in RTL and BARE_FLAG.search(ISOLATED.sub("", text)):
                 problems.append(f"{where}: command-line flag outside an isolate; wrap it (or the whole command) in U+2066 … U+2069")
+        if table == "Localizable" and "" in forms and any(key in keys for keys in WIDTHS):
+            fitted[key] = forms[""]
         if table == "Localizable" and key in DISTINCT and "" in forms:
             shown[key] = re.sub(r"[\s_…⋯]", "", forms[""]).casefold()
     for i, a in enumerate(DISTINCT):
@@ -184,6 +203,9 @@ def problems_for(tag):
                 if {a, b} == {"Remove", "Delete"} and shown.get("Remove from List") != shown.get("Delete"):
                     continue
                 problems.append(f"{tag}: destructive labels {a!r} and {b!r} are the same text")
+    for keys, limit in WIDTHS.items():
+        if all(k in fitted for k in keys) and (width := sum(widths([fitted[k] for k in keys]))) > limit:
+            problems.append(f"{tag}: {' + '.join(keys)} take {width} pt, over the {limit} pt they have")
     return problems
 
 
@@ -272,6 +294,8 @@ def apply(tag, overlay_path, reviewed=False):
 
 def check(tags):
     failures = 0
+    texts = [f[""] for t in tags or list(LOCALES) for table, key, _, f, _ in rows(t) if f and "" in f and any(key in k for k in WIDTHS)]
+    widths(texts)
     for tag in tags or list(LOCALES):
         problems = problems_for(tag)
         all_rows = rows(tag)
@@ -321,13 +345,14 @@ def selftest():
             catalog["strings"][arabic[0]]["localizations"]["ar"]["stringUnit"]["value"] += " \u200f"
             catalog["strings"][arabic[1]]["localizations"]["ar"]["stringUnit"]["value"] += " →"
             catalog["strings"][arabic[2]]["localizations"]["ar"]["stringUnit"]["value"] += " --ocr"
+            catalog["strings"]["Saved"]["localizations"]["ar"]["stringUnit"]["value"] = "تم التوفير في المجموع"
             save("Localizable.xcstrings", catalog)
             report = "\n".join(problems_for("ar"))
-            for expected in ("directional mark", "doesn't mirror", "flag outside an isolate"):
+            for expected in ("directional mark", "doesn't mirror", "flag outside an isolate", "over the 47 pt"):
                 assert expected in report, f"check missed {expected}"
         finally:
             RESOURCES, EXTENSION = original
-    print("selftest: placeholder, ellipsis, destructive label, plural, coverage, extension, directional mark, RTL arrow and bare RTL flag defects reported")
+    print("selftest: placeholder, ellipsis, destructive label, plural, coverage, extension, directional mark, RTL arrow, bare RTL flag and width defects reported")
 
 
 if __name__ == "__main__":

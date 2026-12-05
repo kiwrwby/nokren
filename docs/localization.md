@@ -47,7 +47,7 @@ Measured on 2026-12-03 with a stub extension carrying all 30 `_locales` director
 - File names, paths, commands and other technical tokens inside Arabic and Urdu text are wrapped in Unicode isolates (FSI U+2068 or LRI U+2066 … PDI U+2069), never in U+200E/U+200F marks; `check` rejects the marks, and a command-line flag (`--ocr`) left outside an isolate, which shows as `ocr--`. Text that mixes a sign or unit with a number in a view (`−95%`) gets a left-to-right isolate in code. Settings paths in Arabic and Urdu use ←: `→` doesn't mirror in right-to-left text (`›` does), and `check` rejects it there.
 - AppKit's standard menus (File, Edit, Window) come from macOS. In be, kk, uz, bn and ur macOS has no localization, so those menus stay English while the app's own items are translated.
 - Destructive actions keep distinct labels from their cancel button in every language (`DISTINCT` in the tool).
-- Narrow table headers (Size, Speed, ETA, Saved) must fit their default column width at 13 pt: about 61, 61, 45 and 47 pt of text (measured: 46 pt fits Saved, 49 pt is cut off).
+- Text with a fixed width has a budget in `WIDTHS`, in points of 13 pt system text: the table headers Size (`transfer.column.size`, apart from the "Size" of image and video dimensions), Speed, ETA and Saved at their default column width (61, 61, 45 and 47 pt; measured: 46 pt fits Saved, 49 pt is cut off), and the media sheet's three mode segments together (400 pt; 367 pt fits, 462 pt makes the form wider than the 520 pt sheet and clips it on both sides). `check` measures them with AppKit through `scripts/l10n/textwidth.swift`, so it needs `swift`.
 - Strings about deletion, privacy, permissions, model downloads or file handling match `SENSITIVE` and stay `needs_review` until a native speaker confirms them.
 
 ## Workflow
@@ -80,8 +80,8 @@ python3 scripts/l10n/catalog.py check          # every language; exits non-zero 
 python3 scripts/l10n/catalog.py selftest       # the checker still catches injected defects
 ```
 
-`check` covers coverage, placeholder sets and order-independent counts, plural categories (CLDR 48), ellipses, isolates, destructive labels and the extension's `$n` substitutions. It does not judge meaning or length outside the narrow headers; look at the language in the app (see QA below) after a large change.
+`check` covers coverage, placeholder sets and order-independent counts, plural categories (CLDR 48), ellipses, isolates, destructive labels, the `WIDTHS` budgets and the extension's `$n` substitutions. It does not judge meaning or length elsewhere; look at the language in the app (see QA below) after a large change.
 
 ## QA
 
-Run a translated build only through `scripts/qa/isolated-app.sh`, which uses a separate bundle id and data folder. Launch it in a language with `-AppleLanguages '(de)'` on the command line. Check the transfer table at the default window size (narrow headers), Settings at its minimum width, sheets, the inspector and the menu bar panel; for Arabic and Urdu add `QA_RTL=1`, since a per-app language alone leaves the window left-to-right, and check that file names with Latin script stay in one piece and that playback-style controls are not mirrored.
+Run a translated build only through `scripts/qa/isolated-app.sh`, which uses a separate bundle id and data folder. Launch it in a language with `-AppleLanguages '(de)'` on the command line. Check the transfer table at the default window size (narrow headers), Settings at its minimum width, sheets, the inspector and the menu bar panel; `QA_PSEUDO=1` doubles every string to find layouts that break before a language does; for Arabic and Urdu add `QA_RTL=1`, since a per-app language alone leaves the window left-to-right, and check that file names with Latin script stay in one piece and that playback-style controls are not mirrored.

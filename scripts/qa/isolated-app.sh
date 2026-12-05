@@ -8,7 +8,7 @@
 # "pid PID home HOME" and waits; when the app quits or the script is interrupted, the domain, the LaunchServices
 # record and the copy are removed. QA_HOME keeps a prepared home (history, models) instead of an empty one;
 # QA_LAUNCH=open launches through LaunchServices with the FILEs, like opening them from Finder.
-# QA_LANG=ru runs the copy in that language, whatever the system uses. QA_RTL=1 also mirrors the layout, as for Arabic or Urdu. QA_HIDE_TOOLS=1 hides Homebrew and /usr/local from the app, as on a Mac without developer tools; =ffmpeg hides only ffmpeg.
+# QA_LANG=ru runs the copy in that language, whatever the system uses. QA_RTL=1 also mirrors the layout, as for Arabic or Urdu. QA_PSEUDO=1 doubles every localized string. QA_HIDE_TOOLS=1 hides Homebrew and /usr/local from the app, as on a Mac without developer tools; =ffmpeg hides only ffmpeg.
 set -euo pipefail
 app=${1:?usage: isolated-app.sh APP [FILE...]}
 shift
@@ -44,6 +44,8 @@ defaults write $id notifiesOnBackground -bool NO
 [[ -n ${QA_LANG:-} ]] && defaults write $id AppleLanguages -array $QA_LANG
 # AppKit mirrors the layout only with AppleTextDirection; AppleLanguages alone (the per-app setting) keeps it left-to-right.
 [[ -n ${QA_RTL:-} ]] && defaults write $id AppleTextDirection -bool YES
+# Foundation's pseudolocalization: every localized string twice, for room the longest translations would need.
+[[ -n ${QA_PSEUDO:-} ]] && defaults write $id NSDoubleLocalizedStrings -bool YES
 
 if [[ ${QA_LAUNCH:-} == open ]]; then
   # Through LaunchServices with the FILEs in the launch event, as a double-click in Finder does.
