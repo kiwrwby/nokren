@@ -45,9 +45,12 @@ struct MenuBarPanel: View {
 
     private var quickAdd: some View {
         VStack(spacing: Theme.Space.small) {
+            // The field has the panel's whole width: beside the buttons it had about 200 pt, and the prompt runs to
+            // 240 pt in Ukrainian and Belarusian.
+            TextField("Paste a link to download", text: $quickLink)
+                .onSubmit(addQuickLink)
             HStack(spacing: Theme.Space.small) {
-                TextField("Paste a link to download", text: $quickLink)
-                    .onSubmit(addQuickLink)
+                Spacer()
                 cleanButton
                 quickActions
             }

@@ -31,7 +31,9 @@ enum Formatting {
 
     static func outcome(_ outcome: JobOutcome) -> String {
         if let input = outcome.inputBytes, let output = outcome.outputBytes {
-            return "\(bytes(input)) → \(bytes(output))"
+            // Right to left, "A → B" shows as "B → A": the arrow has to point the way the text reads.
+            let arrow = Locale.current.language.characterDirection == .rightToLeft ? "←" : "→"
+            return "\(bytes(input)) \(arrow) \(bytes(output))"
         }
         let kinds = Set(outcome.outputs.map { $0.pathExtension.uppercased() }).filter { !$0.isEmpty }.sorted()
         return ([outcome.outputBytes.map(bytes)] + [kinds.isEmpty ? nil : kinds.joined(separator: ", ")])

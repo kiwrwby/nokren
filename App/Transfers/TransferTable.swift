@@ -21,8 +21,13 @@ struct TransferTable: View {
     }
 
     private enum Width {
-        static let name: CGFloat = 180, size: CGFloat = 56, progress: CGFloat = 90, status: CGFloat = 110
-        static let speed: CGFloat = 56, eta: CGFloat = 40, saved: CGFloat = 44, added: CGFloat = 80
+        static let name: CGFloat = 180, progress: CGFloat = 90, status: CGFloat = 110
+        /// The widest sizes in the user's language: Arabic spells out kilobytes ("812 كيلوبايت", 70 pt) where English
+        /// needs 43 pt, and a fixed 56 pt minimum clipped it.
+        static let size: CGFloat = max(56, [999, 999_000, 999_000_000].map {
+            (Formatting.bytes($0) as NSString).size(withAttributes: [.font: NSFont.monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)]).width.rounded(.up) + 2
+        }.max()!)
+        static let speed: CGFloat = size + 12, eta: CGFloat = 40, saved: CGFloat = 44, added: CGFloat = 80
     }
 
     enum ColumnTier: Comparable {
@@ -43,7 +48,7 @@ struct TransferTable: View {
                     Text(transfer.sizeBytes.map(Formatting.bytes) ?? "—")
                         .foregroundStyle(.secondary)
                 }
-                .width(min: Width.size, ideal: 76)
+                .width(min: Width.size, ideal: max(76, Width.size))
                 .alignment(.trailing)
                 .customizationID("size")
             }
@@ -75,8 +80,15 @@ struct TransferTable: View {
                     .alignment(.trailing)
                     .customizationID("saved")
                 TableColumn("Added", value: \.date) { transfer in
-                    Text(transfer.date, format: .dateTime.day().month(.abbreviated).hour().minute())
-                        .foregroundStyle(.secondary)
+                    // Long month names and 12-hour times don't fit the default width in every language: the time goes
+                    // first, then the month turns numeric. The tooltip keeps the whole date.
+                    ViewThatFits(in: .horizontal) {
+                        Text(transfer.date, format: .dateTime.day().month(.abbreviated).hour().minute())
+                        Text(transfer.date, format: .dateTime.day().month(.abbreviated))
+                        Text(transfer.date, format: .dateTime.day().month(.twoDigits))
+                    }
+                    .foregroundStyle(.secondary)
+                    .help(transfer.date.formatted(date: .long, time: .shortened))
                 }
                 .width(min: Width.added, ideal: 116)
                 .customizationID("added")
