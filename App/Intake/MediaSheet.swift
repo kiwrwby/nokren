@@ -238,7 +238,9 @@ struct MediaSheet: View {
             model.settings.settings.media.purpose = .convertVideo
             model.startMediaJobs(files)
         case .transcribe:
-            model.startTranscriptions(files, speakerNames: speakerNames.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) })
+            // Chinese, Japanese and Arabic keyboards type their own commas.
+            let names = speakerNames.split { ",，、،".contains($0) }.map { $0.trimmingCharacters(in: .whitespaces) }
+            model.startTranscriptions(files, speakerNames: names)
         }
     }
 }
