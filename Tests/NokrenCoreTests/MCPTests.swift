@@ -448,6 +448,48 @@ struct NokrenToolsTests {
         tree.remove()
     }
 
+    /// The speaker model is a second download under the same policy; speaker options pass through to the job.
+    @Test func speakerIdentificationFollowsTheDownloadPolicy() async throws {
+        try Data("x".utf8).write(to: URL(filePath: tree.root + "/talk.m4a"))
+        // An installed transcription model, so only the speaker model is missing.
+        let model = tree.base.appending(path: "models/openai_whisper-base", directoryHint: .isDirectory)
+        for part in ["AudioEncoder.mlmodelc", "TextDecoder.mlmodelc", "MelSpectrogram.mlmodelc"] {
+            try FileManager.default.createDirectory(at: model.appending(path: part), withIntermediateDirectories: true)
+            try Data([0]).write(to: model.appending(path: part).appending(path: "coremldata.bin"))
+        }
+        for file in ["config.json", "tokenizer.json", "tokenizer_config.json"] { try Data("{}".utf8).write(to: model.appending(path: file)) }
+        func server(_ policy: ModelDownloadPolicy) throws -> NokrenTools {
+            NokrenTools(policy: try AccessPolicy(roots: [tree.root], home: tree.home),
+                        documentCache: tree.base.appending(path: "cache", directoryHint: .isDirectory), modelSettings: tree.models(policy), runner: gate.runner)
+        }
+        let speakers: [String: JSONValue] = ["path": "talk.m4a", "model": "base", "identify_speakers": true, "wait_seconds": 0]
+        let offline = try server(.offline)
+        let refused = await offline.call("nokren_transcribe", arguments: speakers)!
+        #expect(refused.isError && text(refused).contains("speaker model") && text(refused).contains("Offline Only"), "\(text(refused))")
+        let ask = try server(.ask)
+        let asked = await ask.call("nokren_transcribe", arguments: speakers)!
+        #expect(asked.isError && text(asked).contains("allow_model_download"), "\(text(asked))")
+        #expect(offline.queue.jobs.isEmpty && ask.queue.jobs.isEmpty)
+        #expect(await ask.call("nokren_capabilities", arguments: [:])!.structuredContent?["speaker_model"]?["downloaded"] == false)
+
+        var agreed = speakers
+        agreed["allow_model_download"] = true
+        agreed["speaker_count"] = 3
+        agreed["speaker_names"] = ["Ana", "Bo"]
+        let started = await ask.call("nokren_transcribe", arguments: agreed)!
+        #expect(!started.isError, "\(text(started))")
+        if case .transcribe(let request) = ask.queue.jobs.first?.spec {
+            #expect(request.options.identifiesSpeakers && request.options.speakerCount == 3 && request.options.speakerNames == ["Ana", "Bo"])
+        }
+        let stray = await ask.call("nokren_transcribe", arguments: ["path": "talk.m4a", "model": "base", "speaker_count": 2, "wait_seconds": 0])!
+        #expect(stray.isError && text(stray).contains("identify_speakers"))
+        let tooMany = await ask.call("nokren_transcribe", arguments: ["path": "talk.m4a", "identify_speakers": true, "speaker_count": .int(Int64(SpeakerModel.maxSpeakerCount + 1))])!
+        #expect(tooMany.isError && text(tooMany).contains("at most \(SpeakerModel.maxSpeakerCount)"))
+        await offline.shutdown()
+        await ask.shutdown()
+        tree.remove()
+    }
+
     @Test func modelDownloadsOverTheServerLimitAreRefusedBeforeAnyJob() async throws {
         try Data("x".utf8).write(to: URL(filePath: tree.root + "/talk.m4a"))
         let arguments: [String: JSONValue] = ["path": "talk.m4a", "model": "large-v3", "allow_model_download": true, "wait_seconds": 0]

@@ -72,6 +72,13 @@ public final class NokrenTools: MCPToolHandler {
                     progress(JobProgress(fraction: fraction, phase: "Downloading model"))
                 }
             }
+            if case .transcribe(let request) = spec, request.options.identifiesSpeakers, !SpeakerModel.isDownloaded(store: store) {
+                guard approved.contains(SpeakerModel.name) else { throw TranscriptionError.speakerModelMissing }
+                progress(JobProgress(phase: "Downloading model"))
+                try await SpeakerModel.download(store: store, policy: models.policy) { fraction in
+                    progress(JobProgress(fraction: fraction, phase: "Downloading model"))
+                }
+            }
             return try await engine.run(spec, progress: progress)
         })
         queue.onFinish = { [weak self] job in self?.wake(job.id.uuidString) }
@@ -145,6 +152,8 @@ public final class NokrenTools: MCPToolHandler {
             "transcription_models": .array(models),
             "transcription_languages": .array(TranscriptionLanguages.codes.map(JSONValue.string)),
             "transcription_download_policy": .string(settings.policy.rawValue),
+            "speaker_model": ["downloaded": .bool(SpeakerModel.isDownloaded(store: store)), "megabytes": .int(Int64(SpeakerModel.megabytes)),
+                              "max_speakers": .int(Int64(SpeakerModel.maxSpeakerCount))],
             "transcription_available": .bool(SandboxProbe.canCreateIOSurface),
             "model_download_limit_mb": .int(modelDownloadLimit / 1_000_000),
             "limits": [
@@ -307,6 +316,33 @@ public final class NokrenTools: MCPToolHandler {
                     + "--max-model-download-mb \(item.megabytes + 100).")
             }
             approvedModels.insert(options.model)
+        }
+        let count = try args.int("speaker_count")
+        let names = try args.strings("speaker_names") ?? []
+        if try args.bool("identify_speakers") == true {
+            options.identifiesSpeakers = true
+            options.speakerCount = count
+            options.speakerNames = names
+            if !SpeakerModel.isDownloaded(store: store) {
+                switch models.policy {
+                case .offline:
+                    throw ToolError("The speaker model isn't on this Mac and model downloads are off in Nokren's settings (Offline Only). "
+                        + "Transcribe without identify_speakers; only the user can change the policy in the app.")
+                case .ask:
+                    guard try args.bool("allow_model_download") == true else {
+                        throw ToolError("The speaker model isn't on this Mac. Downloading it fetches about \(SpeakerModel.megabytes) MB from huggingface.co: "
+                            + "ask the user, then call again with allow_model_download: true, or transcribe without identify_speakers.")
+                    }
+                case .automatic:
+                    break
+                }
+                guard Int64(SpeakerModel.megabytes) * 1_000_000 <= modelDownloadLimit else {
+                    throw ToolError("The speaker model is about \(SpeakerModel.megabytes) MB, over this server's model download limit of \(modelDownloadLimit / 1_000_000) MB.")
+                }
+                approvedModels.insert(SpeakerModel.name)
+            }
+        } else if count != nil || !names.isEmpty {
+            throw ToolError("speaker_count and speaker_names take effect only with identify_speakers: true.")
         }
         let destination = try policy.outputDirectory(try args.string("output_dir"), fallback: source.deletingLastPathComponent())
         return try await start(.transcribe(TranscriptionRequest(source: source, destinationDirectory: destination, options: options)), args)
@@ -589,6 +625,7 @@ public final class NokrenTools: MCPToolHandler {
             if let bytes = outcome.outputBytes { fields["output_bytes"] = .int(bytes) }
             if let language = outcome.language { fields["language"] = .string(language) }
             if let confidence = outcome.languageConfidence { fields["language_confidence"] = .double((confidence * 1000).rounded() / 1000) }
+            if let speakers = outcome.speakers { fields["speakers"] = .int(Int64(speakers)) }
             // Only the head is read: status is polled, and a long transcript shouldn't be loaded each time.
             if preview, case .transcribe = job.spec, let file = outcome.outputs.first(where: { $0.pathExtension == "txt" }),
                let handle = try? Self.openOutput(file) {
