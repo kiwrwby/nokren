@@ -76,6 +76,8 @@ struct TranscriptionSettings: View {
         .confirmationDialog(deleting.map { String(localized: "Delete \($0.catalogItem?.displayName ?? $0.name)?") } ?? "",
                             isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), presenting: deleting) { local in
             Button("Delete", role: .destructive) { model.deleteTranscriptionModel(local.name) }
+            // Ours, not the system's: AppKit has no Kazakh, Uzbek, Bengali or Urdu and would show "Cancel".
+            Button("Cancel", role: .cancel) {}
         } message: { local in
             Text("This frees \(Formatting.bytes(local.bytes)). Catalog models can be downloaded again; an imported model needs its folder again.")
         }
