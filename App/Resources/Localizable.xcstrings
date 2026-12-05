@@ -26504,13 +26504,13 @@
         "uz" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Videoni konvertatsiya qilish"
+            "value" : "Video konvertatsiyasi"
           }
         },
         "uz-Cyrl" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Видеони конвертация қилиш"
+            "value" : "Видео конвертацияси"
           }
         },
         "vi" : {
@@ -39529,13 +39529,13 @@
         "uz" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Audioni ajratib olish"
+            "value" : "Audio ajratish"
           }
         },
         "uz-Cyrl" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Аудиони ажратиб олиш"
+            "value" : "Аудио ажратиш"
           }
         },
         "vi" : {
