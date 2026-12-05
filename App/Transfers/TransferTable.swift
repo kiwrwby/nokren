@@ -37,7 +37,9 @@ struct TransferTable: View {
                 .customizationID("name")
                 .disabledCustomizationBehavior(.visibility)
             if tier >= .medium {
-                TableColumn("Size", value: \.sortSize) { transfer in
+                // Its own key: "Size" also labels image and video dimensions, and the header has less room than they do.
+                TableColumn(String(localized: "transfer.column.size", defaultValue: "Size", comment: "Transfer table header: file size"),
+                            value: \.sortSize) { transfer in
                     Text(transfer.sizeBytes.map(Formatting.bytes) ?? "—")
                         .foregroundStyle(.secondary)
                 }
