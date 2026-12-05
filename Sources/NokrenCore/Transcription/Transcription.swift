@@ -250,6 +250,9 @@ public enum TranscriptionModel {
             public let repo: String
             public let path: String
             public let bytes: Int64
+            /// The listing's hash: SHA-256 of the content for Git LFS files, else Git's blob SHA-1.
+            var sha256: String? = nil
+            var blobID: String? = nil
         }
         public let files: [File]
         public var totalBytes: Int64 { files.reduce(0) { $0 + $1.bytes } }
@@ -288,12 +291,15 @@ public enum TranscriptionModel {
     }
 
     private struct TreeEntry: Decodable {
+        struct LFS: Decodable { let oid: String }
         let type: String
         let path: String
         let size: Int64
+        let oid: String?
+        let lfs: LFS?
     }
 
-    private static func listing(repo: String, folder: String?, revision: String) async throws -> [DownloadPlan.File] {
+    static func listing(repo: String, folder: String?, revision: String) async throws -> [DownloadPlan.File] {
         var url = hubEndpoint.appending(path: "api/models/\(repo)/tree/\(revision)")
         if let folder { url = url.appending(path: folder).appending(queryItems: [URLQueryItem(name: "recursive", value: "true")]) }
         let (data, response): (Data, URLResponse)
@@ -312,7 +318,9 @@ public enum TranscriptionModel {
             throw TranscriptionError.modelDownloadFailed(String(localized: "\(repo) lists more files than Nokren expects"))
         }
         let entries = try JSONDecoder().decode([TreeEntry].self, from: data)
-        return entries.filter { $0.type == "file" }.map { DownloadPlan.File(repo: repo, path: $0.path, bytes: $0.size) }
+        return entries.filter { $0.type == "file" }.map {
+            DownloadPlan.File(repo: repo, path: $0.path, bytes: $0.size, sha256: $0.lfs?.oid, blobID: $0.lfs == nil ? $0.oid : nil)
+        }
     }
 
     static func unreachable(_ error: any Error) -> String {
@@ -357,32 +365,7 @@ public enum TranscriptionModel {
             let staging = try fileManager.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: store, create: true)
             defer { try? fileManager.removeItem(at: staging) }
 
-            let reported = Mutex(-1)
-            let total = Double(max(plan.totalBytes, 1))
-            let report: @Sendable (Int64) -> Void = { received in
-                let fraction = min(0.99, Double(received) / total)
-                let percent = Int(fraction * 100)
-                if reported.withLock({ last in defer { last = max(last, percent) }; return percent > last }) {
-                    progress?(fraction)
-                }
-            }
-            let hub = HubApiWrapper(downloadBase: staging, hfToken: nil, endpoint: hubEndpoint.absoluteString)
-            var received: Int64 = 0
-            for file in plan.files {
-                let repo = HubApiWrapper.Repo(id: file.repo)
-                // One file per snapshot: its progress is that file's bytes, so the sum is byte-accurate.
-                let done = received
-                let revision = file.repo == source.repo ? source.revision : "main"
-                let snapshot = try await hub.snapshot(from: repo, revision: revision, matching: [globEscaped(file.path)]) {
-                    report(done + Int64(Double(file.bytes) * $0.fractionCompleted))
-                }
-                let local = snapshot.appending(path: file.path)
-                guard OutputFile.size(of: local) == file.bytes else {
-                    throw TranscriptionError.modelDownloadFailed(String(localized: "\(file.path) arrived incomplete"))
-                }
-                received += file.bytes
-                report(received)
-            }
+            let hub = try await fetch(plan, revision: { $0 == source.repo ? source.revision : "main" }, into: staging, progress: progress)
 
             let model = hub.localRepoLocation(HubApiWrapper.Repo(id: source.repo)).appending(path: source.folder, directoryHint: .isDirectory)
             // Without a local tokenizer WhisperKit fetches one on every load into ~/Documents/huggingface.
@@ -416,6 +399,41 @@ public enum TranscriptionModel {
             if Task.isCancelled { throw CancellationError() }
             throw TranscriptionError.modelDownloadFailed(error.localizedDescription)
         }
+    }
+
+    /// Downloads every planned file into `staging`, one snapshot per file so progress is byte-accurate, and checks each
+    /// against the listing's size and hash: a truncated, swapped or corrupted file never reaches the store.
+    static func fetch(_ plan: DownloadPlan, revision: (String) -> String, into staging: URL,
+                      progress: (@Sendable (Double) -> Void)?) async throws -> HubApiWrapper {
+        let reported = Mutex(-1)
+        let total = Double(max(plan.totalBytes, 1))
+        let report: @Sendable (Int64) -> Void = { received in
+            let fraction = min(0.99, Double(received) / total)
+            let percent = Int(fraction * 100)
+            if reported.withLock({ last in defer { last = max(last, percent) }; return percent > last }) {
+                progress?(fraction)
+            }
+        }
+        let hub = HubApiWrapper(downloadBase: staging, hfToken: nil, endpoint: hubEndpoint.absoluteString)
+        var received: Int64 = 0
+        for file in plan.files {
+            let done = received
+            let snapshot = try await hub.snapshot(from: HubApiWrapper.Repo(id: file.repo), revision: revision(file.repo),
+                                                  matching: [globEscaped(file.path)]) {
+                report(done + Int64(Double(file.bytes) * $0.fractionCompleted))
+            }
+            let local = snapshot.appending(path: file.path)
+            guard OutputFile.size(of: local) == file.bytes else {
+                throw TranscriptionError.modelDownloadFailed(String(localized: "\(file.path) arrived incomplete"))
+            }
+            try Task.checkCancellation()
+            guard try FileDigest.matches(local, sha256: file.sha256, blobID: file.blobID, bytes: file.bytes) else {
+                throw TranscriptionError.modelDownloadFailed(String(localized: "\(file.path) doesn't match its checksum on huggingface.co"))
+            }
+            received += file.bytes
+            report(received)
+        }
+        return hub
     }
 
     /// The Hub matches with fnmatch(3) and no flags, so a backslash escapes the pattern characters.
