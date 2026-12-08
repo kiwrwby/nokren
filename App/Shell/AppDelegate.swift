@@ -2,11 +2,28 @@ import AppKit
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    let model = AppModel()
+    let model: AppModel
     private(set) lazy var browserBridge = BrowserBridge(model: model)
     private var statusItem: StatusItemController?
 
     static let launchedInBackground = ProcessInfo.processInfo.arguments.contains("--background")
+
+    override init() {
+        Self.yieldToRunningInstance()
+        model = AppModel()
+        super.init()
+    }
+
+    /// Two copies with one bundle identifier (another path, `open -n`) would share history, settings and the bridge
+    /// socket, and the last to quit would lose the other's history and unlink its socket. The one already running
+    /// stays; this one leaves before it reads or writes anything.
+    private static func yieldToRunningInstance() {
+        guard let id = Bundle.main.bundleIdentifier,
+              let running = NSRunningApplication.runningApplications(withBundleIdentifier: id).first(where: { $0 != .current })
+        else { return }
+        if !launchedInBackground { running.activate() }
+        exit(0)
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Until the window has appeared once (a background or Finder launch) there is no openWindow action to call;
