@@ -6,6 +6,7 @@ import XCTest
 /// Opt-in, because they need the network once and several seconds of Neural Engine time. The model is downloaded
 /// into the home folder, so the run must have its own:
 /// `CFFIXED_USER_HOME=$(mktemp -d) NOKREN_TRANSCRIBE=1 swift test --filter TranscriptionTests`
+/// `NOKREN_TRANSCRIBE_STRESS=1` adds `testRepetitiveMonologueStress`, which fails at random by design.
 final class TranscriptionTests: XCTestCase {
     private var scratch: URL!
     private var transcriber: Transcriber!
@@ -141,21 +142,101 @@ final class TranscriptionTests: XCTestCase {
 
     func testContinuousSpeechLosesNoChunk() async throws {
         // ~100 s of speech without pauses: VAD has to cut chunks mid-sentence. With WhisperKit's default
-        // first-token threshold such chunks came back empty and 25+ s of speech vanished from the result.
+        // first-token threshold such chunks came back empty and 25+ s of speech vanished from the result; its
+        // temperature fallback sampler dropped them too. Thirty different sentences, synthesized one by one and
+        // joined end to end, so each one's place in the file is known. They decode at temperature 0: this is the
+        // deterministic gate; the repeated phrase is `testRepetitiveMonologueStress`.
+        let sentences = [
+            "Утром мы проверили отчёт о продажах за прошлый квартал.",
+            "Выручка выросла почти на восемь процентов, но расходы на доставку тоже увеличились.",
+            "Поэтому финансовый отдел предложил пересмотреть договор с перевозчиком.",
+            "Новый склад в Казани начнёт работать в конце марта.",
+            "До этого нужно закупить стеллажи, погрузчики и систему учёта.",
+            "Анна подготовит смету и отправит её директору до пятницы.",
+            "Потом обсудили жалобы клиентов на долгие ответы службы поддержки.",
+            "Среднее время ожидания сейчас составляет около двадцати минут.",
+            "Мы хотим сократить его вдвое к лету.",
+            "Для этого наймём ещё трёх операторов и обновим базу готовых ответов.",
+            "Отдельно поговорили о мобильном приложении.",
+            "В последней версии пользователи часто не могут найти историю заказов.",
+            "Дизайнеры перенесут этот раздел на главный экран.",
+            "Тестирование займёт примерно две недели.",
+            "Если всё пройдёт спокойно, обновление выйдет в середине апреля.",
+            "Маркетинг попросил бюджет на весеннюю рекламную кампанию.",
+            "Основной упор сделаем на видео и рассылки постоянным покупателям.",
+            "Сергей напомнил, что в прошлом году такие письма открывали чаще, чем баннеры.",
+            "Ещё одна тема касалась обучения новых сотрудников.",
+            "Сейчас стажёры три дня читают инструкции и почти не работают с реальными задачами.",
+            "Предлагается сразу закреплять за каждым наставника.",
+            "Наставник будет проверять первые заказы и отвечать на вопросы.",
+            "В конце встречи коротко обсудили офисный переезд.",
+            "Новое помещение просторнее, но до метро придётся идти минут десять.",
+            "Часть команды попросила оставить возможность работать из дома два дня в неделю.",
+            "Руководство согласилось попробовать такой график до конца года.",
+            "Следующую встречу назначили на вторник, на десять утра.",
+            "К ней каждый отдел подготовит короткий план на квартал.",
+            "Протокол разошлют всем участникам сегодня вечером.",
+            "Вопросы можно задавать в общем чате или лично руководителю проекта.",
+        ]
+        let ffmpeg = try XCTUnwrap(Toolchain.discover().ffmpeg)
+        let ffprobe = MediaConverter.ffprobeNextTo(ffmpeg)
+        var inputs: [String] = []
+        var bounds: [(start: Double, end: Double)] = []
+        for (index, sentence) in sentences.enumerated() {
+            let url = try say(sentence, voice: "Milena", rate: 210, name: "sentence\(index).aiff")
+            let probe = try await MediaConverter.probe(url, ffprobe: ffprobe)
+            let length = try XCTUnwrap(probe.duration)
+            let start = bounds.last?.end ?? 0
+            bounds.append((start, start + length))
+            inputs += ["-i", url.path]
+        }
+        let speech = scratch.appending(path: "monologue.wav")
+        let join = try await ProcessRunner.run(ffmpeg, arguments: ["-hide_banner", "-y"] + inputs + [
+            "-filter_complex", "concat=n=\(sentences.count):v=0:a=1", "-ar", "16000", "-ac", "1", speech.path,
+        ])
+        XCTAssertEqual(join.exitCode, 0, "fixture failed: \(join.stderrTail)")
+        let segments = try await continuousSpeechSegments(speech)
+        let duration = try XCTUnwrap(bounds.last?.end)
+        XCTAssertGreaterThan(duration, 80, "fixture too short to cross VAD chunks")
+        for (index, sentence) in bounds.enumerated() {
+            let covered = segments.map { max(0, min($0.end, sentence.end) - max($0.start, sentence.start)) }.reduce(0, +)
+            XCTAssertGreaterThan(covered, (sentence.end - sentence.start) / 2, "sentence \(index) at \(sentence) is missing")
+        }
+        try assertNoChunkLost(segments, duration: duration)
+    }
+
+    func testRepetitiveMonologueStress() async throws {
+        // One phrase ten times. Each window's faithful transcript fails the compression-ratio check (2.55-2.69
+        // against 2.4), so every window is sampled at a higher temperature, and the samples that pass are the ones
+        // that drop a repetition: a 7.5 s hole in about 2 of 32 runs with base (docs/architecture.md). A model
+        // quality limit rather than a pipeline defect, so it runs on its own flag and fails on its own.
+        guard ProcessInfo.processInfo.environment["NOKREN_TRANSCRIBE_STRESS"] == "1" else {
+            throw XCTSkip("Set NOKREN_TRANSCRIBE_STRESS=1 to run the stochastic repeated-speech stress test")
+        }
         let phrase = "и вот мы снова обсуждаем как правильно настроить канал чтобы видео набирали просмотры а зрители возвращались каждый день потому что алгоритм любит регулярность и понятную тему без лишних отвлечений"
         let speech = try say(Array(repeating: phrase, count: 10).joined(separator: " "), voice: "Milena", rate: 210, name: "flow.aiff")
+        let segments = try await continuousSpeechSegments(speech)
+        let ffmpeg = try XCTUnwrap(Toolchain.discover().ffmpeg)
+        let probe = try await MediaConverter.probe(speech, ffprobe: MediaConverter.ffprobeNextTo(ffmpeg))
+        try assertNoChunkLost(segments, duration: XCTUnwrap(probe.duration))
+    }
+
+    private struct TimedSegment: Codable { let start: Double; let end: Double }
+
+    private func continuousSpeechSegments(_ speech: URL) async throws -> [TimedSegment] {
         var russian = options
         russian.language = "ru"
         russian.exports = [.json]
         let outcome = try await transcriber.run(TranscriptionRequest(source: speech, destinationDirectory: scratch, options: russian)) { _ in }
-        struct Export: Codable { struct Segment: Codable { let start: Double; let end: Double }; let segments: [Segment] }
-        let segments = try JSONDecoder().decode(Export.self, from: Data(contentsOf: XCTUnwrap(outcome.outputs.first))).segments
-        let ffmpeg = try XCTUnwrap(Toolchain.discover().ffmpeg)
-        let probe = try await MediaConverter.probe(speech, ffprobe: MediaConverter.ffprobeNextTo(ffmpeg))
-        let duration = try XCTUnwrap(probe.duration)
+        struct Export: Codable { let segments: [TimedSegment] }
+        return try JSONDecoder().decode(Export.self, from: Data(contentsOf: XCTUnwrap(outcome.outputs.first))).segments
+    }
+
+    private func assertNoChunkLost(_ segments: [TimedSegment], duration: Double, file: StaticString = #filePath, line: UInt = #line) throws {
         let gaps = zip(segments, segments.dropFirst()).map { $1.start - $0.end }
-        XCTAssertLessThan(gaps.max() ?? 0, 5, "a chunk of continuous speech is missing")
-        XCTAssertGreaterThan(segments.map { $0.end - $0.start }.reduce(0, +), duration * 0.9, "transcript covers too little of \(duration) s")
+        XCTAssertLessThan(gaps.max() ?? 0, 5, "a chunk of continuous speech is missing", file: file, line: line)
+        XCTAssertGreaterThan(segments.map { $0.end - $0.start }.reduce(0, +), duration * 0.9, "transcript covers too little of \(duration) s",
+                             file: file, line: line)
     }
 
     func testCancellationLeavesNoFiles() async throws {
@@ -262,6 +343,58 @@ final class TranscriptionTextFilterTests: XCTestCase {
         // Real speech that merely mentions the words stays.
         XCTAssertEqual(WhisperKitStore.visibleText("Корректор А.Егорова сказала, что всё готово."), "Корректор А.Егорова сказала, что всё готово.")
         XCTAssertEqual(WhisperKitStore.visibleText("Наш корректор уже в отпуске."), "Наш корректор уже в отпуске.")
+    }
+}
+
+/// Temperature-fallback sampling: no model, always run.
+final class FallbackSamplingTests: XCTestCase {
+    func testDominantTokenWinsAtLowTemperature() {
+        // WhisperKit 1.1.1's own sampler returned the third token here on every draw, at a log probability of −37.5.
+        let sampler = TopKSampler(temperature: 0.2, eotToken: 0, topK: 5)
+        let logits: [Float] = [-.infinity, 12, 5, 4.5, 4, 3.5]
+        for random in stride(from: Float(0), to: 1, by: 0.05) {
+            let pick = sampler.sample(logits, random: random)
+            XCTAssertEqual(pick.token, 1, "draw \(random)")
+            XCTAssertEqual(pick.logProb, 0, accuracy: 1e-6)
+        }
+    }
+
+    func testDrawFollowsTopKProbabilities() {
+        // Within the top two, 0.75 and 0.25; the third token is outside top k.
+        let sampler = TopKSampler(temperature: 1, eotToken: 0, topK: 2)
+        let logits: [Float] = [log(3), 0, -1]
+        XCTAssertEqual(sampler.sample(logits, random: 0).token, 0)
+        XCTAssertEqual(sampler.sample(logits, random: 0.74).token, 0)
+        XCTAssertEqual(sampler.sample(logits, random: 0.76).token, 1)
+        XCTAssertEqual(sampler.sample(logits, random: 0.999).token, 1)
+    }
+
+    func testSpecialTokensOtherThanEndOfTextAreNeverSampled() {
+        // Ids 2..<5 stand for the special tokens, 2 for <|endoftext|>; 5 is a timestamp. A dominant <|transcribe|>
+        // (3) must not be drawn, and the rest renormalize without it.
+        var sampler = TopKSampler(temperature: 1, eotToken: 2, topK: 5)
+        sampler.suppressed = 2..<5
+        let logits: [Float] = [0, -.infinity, 0, 30, 0, 0]
+        for random in stride(from: Float(0), to: 1, by: 0.05) {
+            let (token, logProb) = sampler.sample(logits, random: random)
+            XCTAssertTrue([0, 2, 5].contains(token), "drew \(token)")
+            XCTAssertEqual(logProb, log(1 / 3), accuracy: 1e-5)
+        }
+        // Everything masked: the sample ends instead of drawing token 0.
+        let ended = sampler.sample([-.infinity, -.infinity, -.infinity, 30, 30, -.infinity], random: 0.5)
+        XCTAssertEqual(ended.token, 2)
+        XCTAssertEqual(ended.logProb, -.infinity)
+    }
+
+    func testFallbackAverageCountsSampledTokensOnly() {
+        // Four forced prompt tokens and the unrecorded <|endoftext|> at 0. Counted in, the two-token sample (−0.26)
+        // outranked the transcript (−0.31) and an immediate end of text scored 0.
+        let short: [[Int: Float]] = [[1: 0], [2: 0], [3: 0], [4: 0], [5: -0.9], [6: -0.9], [0: 0]]
+        let full: [[Int: Float]] = [[1: 0], [2: 0], [3: 0], [4: 0]] + Array(repeating: [7: -0.35], count: 40) + [[0: 0]]
+        let empty: [[Int: Float]] = [[1: 0], [2: 0], [3: 0], [4: 0], [0: 0]]
+        XCTAssertEqual(FallbackSamplingDecoder.sampledLogProb(short, forced: 4), -0.9, accuracy: 1e-6)
+        XCTAssertEqual(FallbackSamplingDecoder.sampledLogProb(full, forced: 4), -0.35, accuracy: 1e-6)
+        XCTAssertEqual(FallbackSamplingDecoder.sampledLogProb(empty, forced: 4), -.infinity)
     }
 }
 

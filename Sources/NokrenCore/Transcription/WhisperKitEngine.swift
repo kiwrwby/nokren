@@ -159,7 +159,7 @@ actor WhisperKitStore {
         }
         progress(JobProgress(phase: "Loading Model"))
         // download: false and a local tokenizer: loading never touches the network.
-        let config = WhisperKitConfig(model: folder.lastPathComponent, modelFolder: folder.path, tokenizerFolder: folder, download: false)
+        let config = WhisperKitConfig(model: folder.lastPathComponent, modelFolder: folder.path, tokenizerFolder: folder, textDecoder: FallbackSamplingDecoder(), download: false)
         let engine = try await WhisperKit(config)
         loaded = (model, engine)
         return engine
