@@ -38,12 +38,16 @@ targets:
         NSHumanReadableCopyright: ""
         # "Support Development" destination; empty (the default) hides every support action. See docs/distribution.md.
         NokrenSupportURL: $(NOKREN_SUPPORT_URL)
-        # "Open With → Nokren" for images, without becoming the default app.
+        # "Open With → Nokren" and drops on its Dock or Finder toolbar icon, without becoming the default app.
         CFBundleDocumentTypes:
           - CFBundleTypeName: Image
             CFBundleTypeRole: Viewer
             LSHandlerRank: Alternate
             LSItemContentTypes: [public.image]
+          - CFBundleTypeName: Audio and Video
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [public.audiovisual-content]
           - CFBundleTypeName: PDF Document
             CFBundleTypeRole: Viewer
             LSHandlerRank: Alternate
