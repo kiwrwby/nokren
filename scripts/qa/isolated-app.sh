@@ -49,7 +49,9 @@ defaults write $id notifiesOnBackground -bool NO
 
 if [[ ${QA_LAUNCH:-} == open ]]; then
   # Through LaunchServices with the FILEs in the launch event, as a double-click in Finder does.
-  open -n -g --env CFFIXED_USER_HOME=$home -a $copy "$@"
+  # NOKREN_QA_TRAY (Debug builds): colon-separated paths put in the menu bar tray, standing in for a drop on the icon.
+  extra=(); [[ -n ${NOKREN_QA_TRAY:-} ]] && extra=(--env NOKREN_QA_TRAY=$NOKREN_QA_TRAY)
+  open -n -g --env CFFIXED_USER_HOME=$home $extra -a $copy "$@"
   for _ in {1..50}; do pid=$(pgrep -f "^$copy/Contents/MacOS/Nokren" | head -1); [[ -n $pid ]] && break; sleep 0.1; done
   echo "pid $pid home $home"
   while kill -0 $pid 2>/dev/null; do sleep 0.5; done

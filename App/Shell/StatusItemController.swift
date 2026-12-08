@@ -40,6 +40,12 @@ final class StatusItemController: NSObject, NSPopoverDelegate, NSWindowDelegate,
             Task { @MainActor in self?.setVisible(visible) }
         }
         followActiveJobs()
+        #if DEBUG
+        // GUI checks can't drag onto the icon without the user's mouse; scripts/qa puts files in the tray this way.
+        if let paths = ProcessInfo.processInfo.environment["NOKREN_QA_TRAY"] {
+            tray.add(paths.split(separator: ":").map { URL(filePath: String($0)) })
+        }
+        #endif
     }
 
     private func setVisible(_ visible: Bool) {
