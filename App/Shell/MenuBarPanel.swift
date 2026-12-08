@@ -341,10 +341,11 @@ struct MenuBarPanel: View {
     }
 
     private func statusSymbol(_ transfer: Transfer) -> some View {
-        let (symbol, style, label): (String, AnyShapeStyle, LocalizedStringKey) = switch transfer.status {
-        case .failed: ("exclamationmark.triangle.fill", AnyShapeStyle(Theme.failure), "Failed")
-        case .cancelled: ("stop.circle.fill", AnyShapeStyle(.secondary), "Stopped")
-        default: ("checkmark.circle.fill", AnyShapeStyle(Color.green), "Done")
+        let (symbol, style, label): (String, AnyShapeStyle, String) = switch transfer.status {
+        case .failed: ("exclamationmark.triangle.fill", AnyShapeStyle(Theme.failure), String(localized: "Failed"))
+        // The table's key for one stopped transfer, not the sidebar filter's "Stopped".
+        case .cancelled: ("stop.circle.fill", AnyShapeStyle(.secondary), String(localized: "transfer.status.stopped", defaultValue: "Stopped"))
+        default: ("checkmark.circle.fill", AnyShapeStyle(Color.green), String(localized: "Done"))
         }
         return Image(systemName: symbol)
             .foregroundStyle(style)
