@@ -25,6 +25,8 @@ struct TranscriptionSettings: View {
                     FolderMenu(folder: store.settings.transcriptionModels.folder, placeholder: "Application Support", allowsPlaceholder: true) {
                         store.settings.transcriptionModels.folder = $0
                     }
+                    .disabled(model.modelStoreBusy)
+                    .help(model.modelStoreBusy ? String(localized: "Available when no transcription, model download or import is in progress.") : "")
                 }
                 LabeledContent("On Disk", value: Formatting.bytes(installed.reduce(SpeakerModel.diskUsage(store: folder)) { $0 + $1.bytes }))
             } footer: {
@@ -59,7 +61,8 @@ struct TranscriptionSettings: View {
                          size: speakers ? SpeakerModel.diskUsage(store: folder) : Int64(SpeakerModel.megabytes) * 1_000_000, installed: speakers) {
                     if speakers {
                         Button("Delete…") { deletingSpeakers = true }
-                            .disabled(transcribing)
+                            .disabled(model.modelInUse(SpeakerModel.name))
+                            .help(model.modelInUse(SpeakerModel.name) ? String(localized: "A queued or running job needs this model.") : "")
                     } else {
                         ModelDownloadRow(name: SpeakerModel.name, title: "")
                             .labelsHidden()
@@ -111,16 +114,10 @@ struct TranscriptionSettings: View {
         .sheet(isPresented: $addsFromHub) { HubModelSheet() }
     }
 
-    private var transcribing: Bool {
-        model.queue.jobs.contains { job in
-            if case .transcribe = job.spec { return job.state.isRunning }
-            return false
-        }
-    }
-
     private func deleteButton(_ local: TranscriptionModel.Installed) -> some View {
         Button("Delete…") { deleting = local }
-            .disabled(transcribing)
+            .disabled(model.modelInUse(local.name))
+            .help(model.modelInUse(local.name) ? String(localized: "A queued or running job needs this model.") : "")
     }
 
     private func policyExplanation(_ policy: ModelDownloadPolicy) -> String {

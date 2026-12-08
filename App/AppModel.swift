@@ -230,9 +230,39 @@ final class AppModel {
     /// Bumped after anything changes the model store, so views that list installed models look again.
     private(set) var modelStoreRevision = 0
     private(set) var modelImportFailure: String?
-    private(set) var isImportingModel = false
+    private(set) var importingModel: String?
+    var isImportingModel: Bool { importingModel != nil }
+
+    /// A queued or running job will load `name`, or it is being downloaded or imported: deleting it would fail them.
+    func modelInUse(_ name: String) -> Bool {
+        if modelDownloads[name] != nil || importingModel == name { return true }
+        return queue.jobs.contains { job in
+            guard !job.state.isFinished else { return false }
+            return pendingTranscriptions(of: job).contains { options in
+                if name == SpeakerModel.name { return options.identifiesSpeakers }
+                return options.model == name
+                    || (options.model == TranscriptionModel.automatic && TranscriptionModel.automaticChoice(language: options.language) == name)
+            }
+        }
+    }
+
+    /// Moving the model folder while anything reads or writes the store would load or install from the wrong place.
+    var modelStoreBusy: Bool {
+        !modelDownloads.isEmpty || importingModel != nil
+            || queue.jobs.contains { !$0.state.isFinished && !pendingTranscriptions(of: $0).isEmpty }
+    }
+
+    /// The transcription this job runs, and those a preset chain will start from its outputs.
+    private func pendingTranscriptions(of job: Job) -> [TranscriptionOptions] {
+        var options: [TranscriptionOptions] = []
+        if case .transcribe(let request) = job.spec { options.append(request.options) }
+        for case .transcribe(let next) in chainSteps[job.id] ?? [] { options.append(next) }
+        return options
+    }
 
     func deleteTranscriptionModel(_ name: String) {
+        // Settings disables Delete for these; this keeps any other caller from failing a queued job.
+        guard !modelInUse(name) else { return }
         do {
             try name == SpeakerModel.name ? SpeakerModel.delete() : TranscriptionModel.delete(name)
         } catch {
@@ -242,16 +272,22 @@ final class AppModel {
     }
 
     func importTranscriptionModel(from folder: URL) {
-        guard !isImportingModel else { return }
-        isImportingModel = true
+        let name = folder.lastPathComponent
+        guard importingModel == nil else { return }
         modelImportFailure = nil
+        // A catalog download of the same name would replace the imported folder when it finishes.
+        guard modelDownloads[name] == nil else {
+            modelImportFailure = String(localized: "“\(name)” is being downloaded. Import it after the download finishes.")
+            return
+        }
+        importingModel = name
         Task {
             do {
                 try await TranscriptionModel.importModel(from: folder)
             } catch {
                 modelImportFailure = error.localizedDescription
             }
-            isImportingModel = false
+            importingModel = nil
             modelStoreRevision += 1
         }
     }
@@ -270,7 +306,7 @@ final class AppModel {
     }
 
     private func download(_ name: String, _ fetch: @escaping (@escaping @Sendable (Double) -> Void) async throws -> URL) {
-        guard modelDownloads[name] == nil else { return }
+        guard modelDownloads[name] == nil, importingModel != name else { return }
         modelDownloadFailures[name] = nil
         let download = ModelDownload()
         modelDownloads[name] = download
