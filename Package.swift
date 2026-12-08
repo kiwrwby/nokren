@@ -13,7 +13,9 @@ let package = Package(
     dependencies: [
         // Local path dependency: see Vendored/libwebp/Package.swift for why it is vendored.
         .package(path: "Vendored/libwebp"),
-        .package(url: "https://github.com/argmaxinc/argmax-oss-swift", from: "1.1.1"),
+        // Exact: FallbackSamplingDecoder replaces WhisperKit 1.1.1's fallback sampler and mirrors its decoding loop.
+        // Update only together with that decoder and its measurements (docs/architecture.md, Transcription).
+        .package(url: "https://github.com/argmaxinc/argmax-oss-swift", exact: "1.1.1"),
     ],
     targets: [
         // C shim: re-exports the CGPDF content-stream scanner API that the CoreGraphics Swift
