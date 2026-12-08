@@ -19,18 +19,7 @@ struct DocumentSheet: View {
             }
             Form {
                 Section {
-                    Picker("Preset", selection: $store.settings.document.preset) {
-                        ForEach(DocumentOptions.Preset.allCases) { Text($0.displayName).tag($0) }
-                    }
-                    .segmentedIfFits()
-                    .labelsHidden()
-                    Text(options.preset.summary)
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if options.preset == .fast {
-                        Toggle("Read Scanned Pages with OCR", isOn: $store.settings.document.ocr)
-                    }
+                    DocumentOptionsControls(options: $store.settings.document)
                 } header: {
                     Text("Markdown")
                 }
@@ -50,7 +39,9 @@ struct DocumentSheet: View {
             .scrollDisabled(true)
 
             SheetFooter(primaryTitle: files.count == 1 ? String(localized: "Convert") : String(localized: "Convert \(files.count)"),
-                        onCancel: model.dismissIntake, onPrimary: { model.startDocumentConversions(files) })
+                        onCancel: model.dismissIntake, onPrimary: { model.startDocumentConversions(files) }) {
+                SheetPresetMenu(model: model, inputs: files)
+            }
         }
         .frame(width: 520)
         .animation(Theme.motion(reduceMotion), value: options.preset)

@@ -29,6 +29,12 @@ struct ResultMenu: View {
                     Button(Self.title(operation, inputs), systemImage: Self.symbol(operation)) { model.process(operation, inputs) }
                 }
             }
+            let inputs = usable.map(\.url)
+            if !model.presets(for: inputs).isEmpty {
+                Menu("Apply Preset", systemImage: "square.stack") {
+                    PresetMenuItems(model: model, inputs: inputs)
+                }
+            }
         }
     }
 

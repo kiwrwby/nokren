@@ -75,7 +75,9 @@ struct DownloadSheet: View {
 
             SheetFooter(primaryTitle: links.count > 1 ? String(localized: "Download \(links.count)") : String(localized: "Download"),
                         isPrimaryEnabled: ready && !links.isEmpty,
-                        onCancel: model.dismissIntake, onPrimary: start)
+                        onCancel: model.dismissIntake, onPrimary: start) {
+                if ready { SheetPresetMenu(model: model, inputs: links) }
+            }
         }
         .frame(width: 500)
     }

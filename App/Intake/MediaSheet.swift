@@ -17,7 +17,6 @@ struct MediaSheet: View {
 
     var body: some View {
         @Bindable var store = model.settings
-        let options = store.settings.media
 
         VStack(spacing: 0) {
             SheetHeader(title: title, subtitle: subtitle) {
@@ -39,47 +38,11 @@ struct MediaSheet: View {
                 switch Mode(rawValue: mode) ?? .audio {
                 case .audio:
                     Section("Audio") {
-                        Picker("Format", selection: $store.settings.media.audioFormat) {
-                            ForEach(MediaConversionOptions.AudioFormat.allCases) { Text($0.fileExtension.uppercased()).tag($0) }
-                        }
-                        .segmentedIfFits()
-                        .labelsHidden()
-                        if !options.audioFormat.isLossless {
-                            LabeledContent("Quality") {
-                                HStack {
-                                    Slider(value: $store.settings.media.audioKilobitsPerSecond, in: 96...320, step: 32)
-                                        .accessibilityValue("\(Int(options.audioKilobitsPerSecond)) kb/s")
-                                    Text("\(Int(options.audioKilobitsPerSecond)) kb/s")
-                                        .monospacedDigit()
-                                        .foregroundStyle(.secondary)
-                                        .frame(width: 64, alignment: .trailing)
-                                        .accessibilityHidden(true)
-                                }
-                            }
-                        }
-                        Toggle("Copy Without Re-encoding", isOn: $store.settings.media.copyAudioWhenPossible)
+                        AudioOptionsControls(options: $store.settings.media)
                     }
                 case .video:
                     Section("Video") {
-                        Picker("Container", selection: $store.settings.media.container) {
-                            ForEach(MediaConversionOptions.VideoContainer.allCases) { Text($0.rawValue.uppercased()).tag($0) }
-                        }
-                        .segmentedIfFits()
-                        .labelsHidden()
-                        Picker("Codec", selection: $store.settings.media.codec) {
-                            ForEach(codecChoices, id: \.self) { Text($0.displayName).tag($0) }
-                        }
-                        Picker("Quality", selection: $store.settings.media.videoQuality) {
-                            ForEach(MediaConversionOptions.VideoQuality.allCases, id: \.self) { Text($0.displayName).tag($0) }
-                        }
-                        .segmentedIfFits()
-                        .labelsHidden()
-                        Picker("Size", selection: $store.settings.media.maxHeight) {
-                            Text("Original").tag(Int?.none)
-                            ForEach([2160, 1440, 1080, 720, 480], id: \.self) { Text("\($0)p").tag(Int?.some($0)) }
-                        }
-                        Toggle("Copy Video Without Re-encoding", isOn: $store.settings.media.copyVideoWhenPossible)
-                            .disabled(options.maxHeight != nil)
+                        VideoOptionsControls(options: $store.settings.media)
                     }
                 case .transcribe:
                     Section("Transcription") {
@@ -160,7 +123,9 @@ struct MediaSheet: View {
 
             SheetFooter(primaryTitle: primaryTitle,
                         isPrimaryEnabled: primaryEnabled,
-                        onCancel: model.dismissIntake, onPrimary: start)
+                        onCancel: model.dismissIntake, onPrimary: start) {
+                SheetPresetMenu(model: model, inputs: files)
+            }
         }
         .frame(width: 520)
         .onChange(of: preferredMode, initial: true) { if let preferredMode { mode = preferredMode.rawValue } }
@@ -204,11 +169,6 @@ struct MediaSheet: View {
                 }
             }
         )
-    }
-
-    /// WebM only carries VP8/VP9/AV1, so the codec picker follows the container.
-    private var codecChoices: [MediaConversionOptions.VideoCodec] {
-        MediaConversionOptions.VideoCodec.allCases.filter { $0.containers.contains(model.settings.settings.media.container) }
     }
 
     private var title: String {

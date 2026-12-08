@@ -17,6 +17,7 @@ public struct NokrenSettings: Codable, Sendable, Equatable {
     public var links = LinkSettings()
     /// On by default: the registration does nothing until the extension is installed.
     public var browserExtension = true
+    public var presets = OperationPreset.defaults
     /// Which changes of defaults saved settings already went through. 2: Prefer MP4 on (2026-11).
     var defaultsRevision = 2
 
@@ -43,6 +44,7 @@ public struct NokrenSettings: Codable, Sendable, Equatable {
         documentOutputFolder = try container.decodeIfPresent(URL.self, forKey: .documentOutputFolder)
         links = try container.decodeIfPresent(LinkSettings.self, forKey: .links) ?? fallback.links
         browserExtension = try container.decodeIfPresent(Bool.self, forKey: .browserExtension) ?? fallback.browserExtension
+        presets = (try? container.decodeIfPresent(LossyPresets.self, forKey: .presets))?.presets ?? fallback.presets
         // Settings saved before revision 2 say Prefer MP4 off because that was the default, not a choice.
         if try container.decodeIfPresent(Int.self, forKey: .defaultsRevision) ?? 1 < 2 {
             download.preferCompatible = true

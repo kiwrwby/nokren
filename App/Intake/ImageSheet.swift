@@ -16,38 +16,10 @@ struct ImageSheet: View {
             }
             Form {
                 Section("Format") {
-                    Picker("Preset", selection: $store.settings.image.preset) {
-                        Text("Custom").tag(ImagePreset?.none)
-                        ForEach(ImagePreset.builtIn) { Text(Self.describe($0)).tag(ImagePreset?.some($0)) }
-                    }
-                    Picker("Format", selection: $store.settings.image.format) {
-                        ForEach(ImageFormat.allCases.filter(\.isAvailable)) { Text($0.displayName).tag($0) }
-                    }
-                    .segmentedIfFits()
-                    .labelsHidden()
-                    if options.usesQualitySlider {
-                        LabeledContent("Quality") {
-                            HStack {
-                                Slider(value: $store.settings.image.quality, in: 0.1...1, step: 0.01)
-                                    .accessibilityValue(Formatting.percent(options.quality))
-                                Text(Formatting.percent(options.quality))
-                                    .monospacedDigit()
-                                    .foregroundStyle(.secondary)
-                                    .frame(width: 40, alignment: .trailing)
-                                    .accessibilityHidden(true)
-                            }
-                        }
-                    }
-                    if options.format.hasLosslessOption {
-                        Toggle("Lossless", isOn: $store.settings.image.lossless)
-                    }
+                    ImageFormatControls(options: $store.settings.image)
                 }
                 Section {
-                    Picker("Size", selection: $store.settings.image.maxPixelSize) {
-                        Text("Original").tag(Int?.none)
-                        ForEach([4096, 2560, 2048, 1600, 1080, 640], id: \.self) { Text("Longest Side \($0) px").tag(Int?.some($0)) }
-                    }
-                    Toggle("Remove Location & Camera Info", isOn: $store.settings.image.stripsMetadata)
+                    ImageSizeControls(options: $store.settings.image)
                     LabeledContent("Save To") {
                         FolderMenu(folder: store.settings.imageOutputFolder, placeholder: "Next to Originals", allowsPlaceholder: true) {
                             store.settings.imageOutputFolder = $0
@@ -63,7 +35,9 @@ struct ImageSheet: View {
             .scrollDisabled(true)
 
             SheetFooter(primaryTitle: images.count == 1 ? String(localized: "Convert") : String(localized: "Convert \(images.count)"),
-                        onCancel: model.dismissIntake, onPrimary: start)
+                        onCancel: model.dismissIntake, onPrimary: start) {
+                SheetPresetMenu(model: model, inputs: images)
+            }
         }
         .frame(width: 520)
         .animation(Theme.motion(reduceMotion), value: options.usesQualitySlider)

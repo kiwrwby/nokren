@@ -36,7 +36,8 @@ final class AppModel {
         queue.onFinish = { [history, weak self] job in
             history.record(job)
             self?.refreshResults([job.id])
-            self?.finishBackground(job)
+            let continues = self?.continueChain(after: job) ?? false
+            self?.finishBackground(job, continues: continues)
             self?.countForSupport(job)
             // Cache cleanup walks every package folder: never on the main thread.
             if job.spec.isDocumentConversion, let self {
@@ -343,6 +344,117 @@ final class AppModel {
         )), origin: origin(of: image))
     }
 
+    // MARK: Presets
+
+    /// The steps a preset still has to run on each job's outputs. Runtime only: a chain doesn't survive a relaunch, and
+    /// a failed or stopped step keeps its entry so Retry continues the chain.
+    @ObservationIgnored private var chainSteps: [Job.ID: [OperationPreset.Step]] = [:]
+    /// The jobs a chain step started from each job's outputs, for callers that wait for a whole chain.
+    @ObservationIgnored private var chainChildren: [Job.ID: [Job]] = [:]
+
+    var presets: [OperationPreset] { settings.settings.presets.filter(\.isValid) }
+
+    /// The presets whose first step takes at least one of `inputs` (links count as downloads).
+    func presets(for inputs: [URL]) -> [OperationPreset] {
+        let kinds = Set(inputs.filter(\.isFileURL).flatMap(expandFolder).map(InputClassifier.kind(of:)))
+        let hasLinks = inputs.contains { !$0.isFileURL }
+        return presets.filter { preset in (hasLinks && preset.acceptsLinks) || kinds.contains(where: preset.accepts) }
+    }
+
+    /// Files go to the first step, links are downloaded first; inputs the preset can't take are skipped.
+    @discardableResult
+    func apply(_ preset: OperationPreset, to inputs: [URL], background: Bool) -> [Job] {
+        guard preset.isValid else { return [] }
+        var jobs = inputs.filter(\.isFileURL).flatMap(expandFolder)
+            .filter { preset.accepts(InputClassifier.kind(of: $0)) }
+            .map { enqueue(preset.steps[0], file: $0, origin: origin(of: $0), remaining: Array(preset.steps.dropFirst())) }
+        if preset.acceptsLinks {
+            let links = inputs.filter { !$0.isFileURL }
+            for link in InputClassifier.links(in: links.map(\.absoluteString).joined(separator: " ")) {
+                let job = enqueueDownload(link)
+                chainSteps[job.id] = preset.steps
+                jobs.append(job)
+            }
+        }
+        if background { jobs.forEach(markBackground) }
+        return jobs
+    }
+
+    /// An operation with the options saved by its sheet, as a one-step preset.
+    func savedStep(_ operation: ResultOperation) -> OperationPreset.Step {
+        let current = settings.settings
+        var media = current.media
+        switch operation {
+        case .convertImage: return .convertImage(current.image)
+        case .extractAudio:
+            media.purpose = .extractAudio
+            return .convertMedia(media)
+        case .convertVideo:
+            media.purpose = .convertVideo
+            return .convertMedia(media)
+        case .transcribe: return .transcribe(current.transcription)
+        case .convertToMarkdown: return .convertDocument(current.document)
+        }
+    }
+
+    /// Menu bar quick actions: the saved options, no sheet.
+    @discardableResult
+    func startQuick(_ operation: ResultOperation, _ inputs: [URL]) -> [Job] {
+        apply(OperationPreset(name: "", steps: [savedStep(operation)]), to: inputs, background: true)
+    }
+
+    private func enqueue(_ step: OperationPreset.Step, file: URL, origin: Transfer.ID?, remaining: [OperationPreset.Step]) -> Job {
+        let current = settings.settings
+        let spec: JobSpec = switch step {
+        case .convertImage(let options):
+            .convertImage(ImageConversionRequest(source: file, destinationDirectory: current.imageDestination(for: file), options: options))
+        case .convertMedia(let options):
+            .convertMedia(MediaConversionRequest(source: file, destinationDirectory: current.mediaDestination(for: file), options: options))
+        case .transcribe(let options):
+            .transcribe(TranscriptionRequest(source: file, destinationDirectory: current.transcriptionOutputFolder ?? file.deletingLastPathComponent(), options: options))
+        case .convertDocument(let options):
+            .convertDocument(DocumentConversionRequest(source: file, destinationDirectory: current.documentOutputFolder ?? file.deletingLastPathComponent(), options: options))
+        }
+        let job = queue.enqueue(spec, origin: origin)
+        if !remaining.isEmpty { chainSteps[job.id] = remaining }
+        return job
+    }
+
+    /// Runs from `onFinish`, before waiters wake, so `chainOutputs` sees the next step's jobs. Intermediate files stay
+    /// where their step wrote them, like any result.
+    private func continueChain(after job: Job) -> Bool {
+        guard case .succeeded(let outcome) = job.state, let steps = chainSteps.removeValue(forKey: job.id), let next = steps.first else { return false }
+        let inputs = outcome.outputs.filter { next.accepts(InputClassifier.kind(of: $0)) }
+        guard !inputs.isEmpty else {
+            Notifier.notify(title: String(localized: "Preset stopped"),
+                            body: String(localized: "“\(job.title)” produced no file the next step can use."))
+            return false
+        }
+        let children = inputs.map { enqueue(next, file: $0, origin: job.id, remaining: Array(steps.dropFirst())) }
+        if backgroundJobs.contains(job.id) { children.forEach(markBackground) }
+        chainChildren[job.id] = children
+        return true
+    }
+
+    /// The files of the last step of every branch, once all have finished; a failed or stopped step throws.
+    func chainOutputs(of jobs: [Job]) async throws -> [URL] {
+        var level = jobs
+        var files: [URL] = []
+        while !level.isEmpty {
+            _ = try await outputs(of: level)
+            var next: [Job] = []
+            for job in level {
+                if let children = chainChildren[job.id] {
+                    next += children
+                } else if case .succeeded(let outcome) = job.state {
+                    files += outcome.outputs
+                }
+            }
+            level = next
+        }
+        return files
+    }
+
     // MARK: Background intake (menu bar, Finder services)
 
     @discardableResult
@@ -423,8 +535,9 @@ final class AppModel {
         Notifier.requestAuthorizationIfNeeded()
     }
 
-    private func finishBackground(_ job: Job) {
-        guard backgroundJobs.remove(job.id) != nil else { return }
+    /// A step of a chain that goes on reports nothing: the last step's banner, or a failure's, is the one that counts.
+    private func finishBackground(_ job: Job, continues: Bool) {
+        guard backgroundJobs.remove(job.id) != nil, !continues else { return }
         switch job.state {
         case .succeeded(let outcome):
             if case .download = job.spec {
@@ -500,6 +613,10 @@ final class AppModel {
 
     /// Files on disk are never touched.
     func remove(_ ids: Set<Transfer.ID>) {
+        for id in ids {
+            chainSteps[id] = nil
+            chainChildren[id] = nil
+        }
         queue.remove(ids)
         history.remove(ids)
     }
