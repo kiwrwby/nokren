@@ -4,10 +4,19 @@ import AppKit
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let model = AppModel()
     private(set) lazy var browserBridge = BrowserBridge(model: model)
+    private var statusItem: StatusItemController?
 
     static let launchedInBackground = ProcessInfo.processInfo.arguments.contains("--background")
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // Until the window has appeared once (a background or Finder launch) there is no openWindow action to call;
+        // opening the app again makes SwiftUI show its window, as a click on the Dock icon does.
+        if model.openMainWindow == nil {
+            model.openMainWindow = {
+                NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: NSWorkspace.OpenConfiguration())
+            }
+        }
+        statusItem = StatusItemController(model: model)
         NSApp.servicesProvider = ServiceProvider(model: model)
         browserBridge.apply(enabled: model.settings.settings.browserExtension)
     }
