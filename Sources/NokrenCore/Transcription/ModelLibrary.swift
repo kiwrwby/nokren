@@ -177,17 +177,24 @@ public extension TranscriptionModel {
         guard !fileManager.fileExists(atPath: target.path) else {
             throw TranscriptionError.modelInvalid(name, reason: String(localized: "a model with this name is already installed"))
         }
+        let items = (requiredFiles + requiredModels + ["generation_config.json"]).map { source.appending(path: $0) }
+            .filter { fileManager.fileExists(atPath: $0.path) }
+        // Before copying: a folder with extra gigabytes inside a .mlmodelc would otherwise fill the volume first.
+        try check(bytes: items.reduce(0) { $0 + diskUsage(of: $1) }, name: name, maxBytes: customModelLimit, availableBytes: availableBytes(at: store))
         let staging = try fileManager.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: store, create: true)
         defer { try? fileManager.removeItem(at: staging) }
         let copy = staging.appending(path: name, directoryHint: .isDirectory)
         try fileManager.createDirectory(at: copy, withIntermediateDirectories: true)
-        for item in requiredFiles + requiredModels + ["generation_config.json"] {
-            let from = source.appending(path: item)
-            guard fileManager.fileExists(atPath: from.path) else { continue }
-            try fileManager.copyItem(at: from, to: copy.appending(path: item))
+        for item in items {
+            try fileManager.copyItem(at: item, to: copy.appending(path: item.lastPathComponent))
         }
         try await validate(copy, name: name)
-        try fileManager.moveItem(at: copy, to: target)
+        do {
+            try fileManager.moveItem(at: copy, to: target)
+        } catch where fileManager.fileExists(atPath: target.path) {
+            // Another import or a download of the same name (app or CLI) finished first; moveItem never replaces it.
+            throw TranscriptionError.modelInvalid(name, reason: String(localized: "a model with this name is already installed"))
+        }
         return name
     }
 }

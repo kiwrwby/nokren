@@ -15,11 +15,13 @@ public struct WhisperKitEngine: TranscriptionEngine {
     public func transcribe(audioFile: URL, options: TranscriptionOptions,
                            progress: @escaping @Sendable (JobProgress) -> Void) async throws -> SpeechTranscript {
         try checkAvailability()
+        // Read once: the folder setting can change while this job runs.
+        let store = TranscriptionModel.modelsDirectory
         // The name comes from saved settings, history or an agent; only an installed model's folder name may become a path.
-        guard TranscriptionModel.isValidName(options.model), TranscriptionModel.isDownloaded(options.model) else {
+        guard TranscriptionModel.isValidName(options.model), TranscriptionModel.isDownloaded(options.model, store: store) else {
             throw TranscriptionError.modelMissing(options.model)
         }
-        let multilingual = TranscriptionModel.isMultilingual(options.model)
+        let multilingual = TranscriptionModel.isMultilingual(options.model, store: store)
         let language = options.language == TranscriptionLanguages.automatic ? nil : options.language
         if let language, !TranscriptionLanguages.supported(multilingual: multilingual).contains(language) {
             throw TranscriptionError.languageUnsupported(language, model: options.model)
@@ -28,11 +30,12 @@ public struct WhisperKitEngine: TranscriptionEngine {
             if let count = options.speakerCount, !(1...SpeakerModel.maxSpeakerCount).contains(count) {
                 throw TranscriptionError.speakerCountInvalid(count)
             }
-            guard SpeakerModel.isDownloaded() else { throw TranscriptionError.speakerModelMissing }
+            guard SpeakerModel.isDownloaded(store: store) else { throw TranscriptionError.speakerModelMissing }
         }
         return try await WhisperKitStore.shared.transcribe(
             model: options.model,
-            folder: TranscriptionModel.folder(for: options.model),
+            folder: TranscriptionModel.folder(for: options.model, store: store),
+            speakerFolder: SpeakerModel.folder(store: store),
             audioFile: audioFile,
             // An English-only model has no language tokens to detect with.
             language: multilingual ? language : "en",
@@ -55,7 +58,7 @@ actor WhisperKitStore {
     private var waiters: [(id: UUID, continuation: CheckedContinuation<Void, any Error>)] = []
     private var idleUnloadTask: Task<Void, Never>?
 
-    func transcribe(model: String, folder: URL, audioFile: URL, language: String?, options: TranscriptionOptions,
+    func transcribe(model: String, folder: URL, speakerFolder: URL, audioFile: URL, language: String?, options: TranscriptionOptions,
                     progress: @escaping @Sendable (JobProgress) -> Void) async throws -> SpeechTranscript {
         try await acquire(progress: progress)
         defer { release() }
@@ -64,7 +67,7 @@ actor WhisperKitStore {
             let engine = try await engine(named: model, folder: folder, progress: progress)
             // Loading has no cancellation points; a large model can take a while to load cold.
             try Task.checkCancellation()
-            return try await run(engine: engine, audioFile: audioFile, language: language, options: options, progress: progress)
+            return try await run(engine: engine, audioFile: audioFile, speakerFolder: speakerFolder, language: language, options: options, progress: progress)
         } catch let error as TranscriptionError {
             throw error
         } catch {
@@ -113,30 +116,43 @@ actor WhisperKitStore {
         }
     }
 
+    /// Both are cleared before the first suspension: a job that acquires the slot during an unload must not find a
+    /// kit that is being unloaded.
     private func unloadIfIdle() async {
         guard !busy else { return }
-        if let current = loaded {
-            loaded = nil
-            await current.kit.unloadModels()
-        }
-        if let speakers = speakerKit {
-            speakerKit = nil
-            await speakers.kit.unloadModels()
-        }
+        let current = loaded
+        let speakers = speakerKit
+        loaded = nil
+        speakerKit = nil
+        await current?.kit.unloadModels()
+        await speakers?.kit.unloadModels()
+    }
+
+    /// Path plus inode: a model deleted and installed again under the same name (or replaced by a re-download) is a
+    /// new folder, so a cached kit with the old weights is never reused.
+    static func identity(of folder: URL) -> String? {
+        var info = stat()
+        guard stat(folder.path, &info) == 0 else { return nil }
+        return "\(folder.path)#\(info.st_dev):\(info.st_ino)"
     }
 
     private func speakers(folder: URL, progress: @Sendable (JobProgress) -> Void) async throws -> SpeakerKit {
-        if let speakerKit, speakerKit.folder == folder.path { return speakerKit.kit }
+        guard let identity = Self.identity(of: folder) else { throw TranscriptionError.speakerModelMissing }
+        if let speakerKit, speakerKit.folder == identity { return speakerKit.kit }
+        if let previous = speakerKit {
+            speakerKit = nil
+            await previous.kit.unloadModels()
+        }
         progress(JobProgress(phase: "Loading Model"))
         // download: false and a local folder: loading never touches the network.
         let kit = try await SpeakerKit(PyannoteConfig(modelFolder: folder.path, download: false, load: true, verbose: false, logLevel: .none))
-        speakerKit = (folder.path, kit)
+        speakerKit = (identity, kit)
         return kit
     }
 
     /// Who speaks when. Overlapping speech comes back as one turn per speaker.
-    private func diarize(_ audio: [Float], count: Int?, progress: @escaping @Sendable (JobProgress) -> Void) async throws -> [SpeakerTurn] {
-        let kit = try await speakers(folder: SpeakerModel.folder(), progress: progress)
+    private func diarize(_ audio: [Float], folder: URL, count: Int?, progress: @escaping @Sendable (JobProgress) -> Void) async throws -> [SpeakerTurn] {
+        let kit = try await speakers(folder: folder, progress: progress)
         try Task.checkCancellation()
         progress(JobProgress(fraction: 0, phase: "Identifying Speakers"))
         let highest = Highest()
@@ -150,9 +166,11 @@ actor WhisperKitStore {
     }
 
     private func engine(named model: String, folder: URL, progress: @escaping @Sendable (JobProgress) -> Void) async throws -> WhisperKit {
-        // Keyed by path: the same name in a different store (Settings › Transcription › folder) is a different model.
-        let model = folder.path
-        if let loaded, loaded.model == model { return loaded.kit }
+        // Checked again here: the job may have waited for the slot while the model was deleted (app, CLI or agent).
+        guard let identity = Self.identity(of: folder), TranscriptionModel.isDownloaded(model, store: folder.deletingLastPathComponent()) else {
+            throw TranscriptionError.modelMissing(model)
+        }
+        if let loaded, loaded.model == identity { return loaded.kit }
         if let previous = loaded {
             loaded = nil
             await previous.kit.unloadModels()
@@ -161,11 +179,11 @@ actor WhisperKitStore {
         // download: false and a local tokenizer: loading never touches the network.
         let config = WhisperKitConfig(model: folder.lastPathComponent, modelFolder: folder.path, tokenizerFolder: folder, textDecoder: FallbackSamplingDecoder(), download: false)
         let engine = try await WhisperKit(config)
-        loaded = (model, engine)
+        loaded = (identity, engine)
         return engine
     }
 
-    private func run(engine: WhisperKit, audioFile: URL, language: String?, options transcription: TranscriptionOptions,
+    private func run(engine: WhisperKit, audioFile: URL, speakerFolder: URL, language: String?, options transcription: TranscriptionOptions,
                      progress: @escaping @Sendable (JobProgress) -> Void) async throws -> SpeechTranscript {
         // The detection decoding uses per chunk has no probability; this pass over the first 30 s has one.
         var confidence: Double?
@@ -246,7 +264,7 @@ actor WhisperKitStore {
         var speakers: Int?
         if transcription.identifiesSpeakers {
             let audio = try padded ?? AudioProcessor.loadAudioAsFloatArray(fromPath: audioFile.path)
-            let turns = try await diarize(audio, count: transcription.speakerCount, progress: progress)
+            let turns = try await diarize(audio, folder: speakerFolder, count: transcription.speakerCount, progress: progress)
             segments = SpeakerAlignment.label(lines, turns: turns)
             speakers = Set(segments.compactMap(\.speaker)).count
         }

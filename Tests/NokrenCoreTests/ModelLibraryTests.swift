@@ -141,6 +141,41 @@ struct ModelLibraryTests {
         #expect(TranscriptionModel.installed(store: target).isEmpty)
     }
 
+    @Test func aModelInstalledAgainUnderItsNameIsANewIdentity() throws {
+        defer { try? FileManager.default.removeItem(at: store) }
+        let first = try fakeModel("same-name")
+        let before = try #require(WhisperKitStore.identity(of: first))
+        try FileManager.default.removeItem(at: first)
+        #expect(WhisperKitStore.identity(of: first) == nil)
+        // APFS never reuses an object ID, so the same path is a different folder.
+        let second = try fakeModel("same-name")
+        #expect(try #require(WhisperKitStore.identity(of: second)) != before)
+    }
+
+    @Test func importChecksSizeBeforeCopying() async throws {
+        let sources = store.appending(path: "sources", directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: store) }
+        let target = store.appending(path: "installed", directoryHint: .isDirectory)
+        let huge = try fakeModel("huge", in: sources)
+        // Sparse: 5 GB of logical size without using the disk.
+        let filler = huge.appending(path: "AudioEncoder.mlmodelc/weights/extra.bin")
+        try FileManager.default.createDirectory(at: filler.deletingLastPathComponent(), withIntermediateDirectories: true)
+        FileManager.default.createFile(atPath: filler.path, contents: nil)
+        let handle = try FileHandle(forWritingTo: filler)
+        try handle.truncate(atOffset: 5_000_000_000)
+        try handle.close()
+        #expect(TranscriptionModel.diskUsage(of: filler) == 5_000_000_000)
+
+        do {
+            try await TranscriptionModel.importModel(from: huge, store: target)
+            Issue.record("a 5 GB folder was imported")
+        } catch let TranscriptionError.modelTooLarge(_, bytes, limit) {
+            #expect(bytes > 5_000_000_000 && limit == TranscriptionModel.customModelLimit)
+        }
+        let leftovers = (try? FileManager.default.contentsOfDirectory(atPath: target.path)) ?? []
+        #expect(leftovers.isEmpty)
+    }
+
     private struct Echo: TranscriptionEngine {
         func transcribe(audioFile: URL, options: TranscriptionOptions,
                         progress: @escaping @Sendable (JobProgress) -> Void) async throws -> SpeechTranscript {

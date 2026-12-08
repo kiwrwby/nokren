@@ -216,7 +216,10 @@ public enum TranscriptionModel {
         return names.isSuperset(of: requiredModels) && names.isSuperset(of: requiredFiles)
     }
 
+    /// A folder's files, or a single file's size.
     public static func diskUsage(of folder: URL = modelsDirectory) -> Int64 {
+        let values = try? folder.resourceValues(forKeys: [.isDirectoryKey, .fileSizeKey])
+        if values?.isDirectory == false { return Int64(values?.fileSize ?? 0) }
         guard let enumerator = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: [.fileSizeKey]) else { return 0 }
         var total: Int64 = 0
         for case let url as URL in enumerator {
@@ -354,14 +357,22 @@ public enum TranscriptionModel {
     }
 
     static func check(_ plan: DownloadPlan, name: String, maxBytes: Int64?, availableBytes: Int64?) throws {
+        try check(bytes: plan.totalBytes, name: name, maxBytes: maxBytes, availableBytes: availableBytes)
+    }
+
+    static func check(bytes: Int64, name: String, maxBytes: Int64?, availableBytes: Int64?) throws {
         let display = catalog.first { $0.name == name }?.displayName ?? name
-        if let maxBytes, plan.totalBytes > maxBytes {
-            throw TranscriptionError.modelTooLarge(display, bytes: plan.totalBytes, limit: maxBytes)
+        if let maxBytes, bytes > maxBytes {
+            throw TranscriptionError.modelTooLarge(display, bytes: bytes, limit: maxBytes)
         }
-        if let availableBytes, plan.totalBytes + diskHeadroom > availableBytes {
-            throw TranscriptionError.notEnoughSpace(display, needed: plan.totalBytes + diskHeadroom, available: availableBytes)
+        if let availableBytes, bytes + diskHeadroom > availableBytes {
+            throw TranscriptionError.notEnoughSpace(display, needed: bytes + diskHeadroom, available: availableBytes)
         }
     }
+
+    /// Models from other repositories and imported folders have no size the UI could show first. Large v3, the
+    /// largest catalog model, is 3.1 GB; a caller's own limit (`--max-download-mb`) replaces this one.
+    static let customModelLimit: Int64 = 4_000_000_000
 
     static func availableBytes(at folder: URL) -> Int64? {
         (try? folder.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]))?.volumeAvailableCapacityForImportantUsage
@@ -391,7 +402,7 @@ public enum TranscriptionModel {
         do {
             let plan = try await plan(source)
             try fileManager.createDirectory(at: store, withIntermediateDirectories: true)
-            try check(plan, name: name, maxBytes: maxBytes, availableBytes: availableBytes(at: store))
+            try check(plan, name: name, maxBytes: maxBytes ?? (fromCatalog ? nil : customModelLimit), availableBytes: availableBytes(at: store))
             let staging = try fileManager.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: store, create: true)
             defer { try? fileManager.removeItem(at: staging) }
 
