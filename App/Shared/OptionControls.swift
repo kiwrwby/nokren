@@ -86,6 +86,10 @@ struct VideoOptionsControls: View {
         Picker("Codec", selection: $options.codec) {
             ForEach(codecChoices, id: \.self) { Text($0.displayName).tag($0) }
         }
+        // The same choice `MediaConverter.effectiveCodec` makes; without it the picker shows nothing after WEBM.
+        .onChange(of: options.container, initial: true) {
+            if !options.codec.containers.contains(options.container), let first = codecChoices.first { options.codec = first }
+        }
         Picker("Quality", selection: $options.videoQuality) {
             ForEach(MediaConversionOptions.VideoQuality.allCases, id: \.self) { Text($0.displayName).tag($0) }
         }
