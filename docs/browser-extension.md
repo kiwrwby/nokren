@@ -1,6 +1,6 @@
 # Browser extension
 
-Firefox and Chromium: implemented and verified end to end (see Verification). Safari: not started.
+Firefox and Chromium: implemented and verified end to end (see Verification). Safari: deferred, see Not done.
 
 ## What it does
 
@@ -208,7 +208,13 @@ The manual checks these leave open (Chrome toolbar, shortcut and menus, VoiceOve
 
 ## Not done
 
-- Safari: a Safari Web Extension target, whose sandboxed handler must reach the socket. That likely means moving the socket into a team-prefixed app group container, which needs a signing team. Not started.
+- Safari: deferred, because the release model (GitHub Releases, ad-hoc signing, no Developer ID, no notarization) can't install or keep a Safari Web Extension. Checked against Apple's documentation and developer forum answers on 2026-12-10; no code was written.
+  - Safari ignores extensions that aren't signed with a team certificate unless the user turns on Settings › Developer › Allow unsigned extensions ("Show features for web developers" must be on first). That switch resets every time Safari quits, so an ad-hoc build disappears from Safari after each restart. This is development-only use, not an installation.
+  - Native messaging (`browser.runtime.sendNativeMessage`) goes only to the extension's own sandboxed `SafariWebExtensionHandler` appex; there is no native messaging host manifest, so the stdio relay used by Firefox and Chromium has no Safari equivalent.
+  - That handler would have to reach the app's socket. A sandboxed extension can share a container with the app only through an app group, and since macOS 15 an app group for extensions must be prefixed with the Team ID (or come from a provisioning profile), otherwise access is denied. Ad-hoc builds have no team. Making the socket reachable otherwise means a sandbox exception or a listener outside the peer-checked socket, both ruled out.
+  - A free Apple ID ("Personal Team") signing expires after 7 days, so it doesn't make a release either.
+  - What would unblock it: a Developer ID team (sign, notarize, team-prefixed app group for the socket, `SafariWebExtensionHandler` relaying to the existing peer-checked socket) or a Mac App Store build.
+  Sources: Apple, "Running your Safari web extension"; developer forum threads 700151, 659029, 758375; Michael Tsai, "Group Container Names in Sequoia" (2024-09-11).
 - Store ids and signed builds: Chrome Web Store and AMO listings, and a Developer ID build (the team requirement path is implemented but not exercised).
 - Articles: site furniture outside `<article>`/`<main>` conventions still leaks. On Wikipedia that is "Edit links", the protection badge and the category list. Images stay remote links. Pages that render their text only after scripts run are captured as rendered, which is what the browser shows.
 - PDFs downloaded to disk earlier aren't offered. That would need the `downloads` permission and a path-taking operation, both deliberately absent.
