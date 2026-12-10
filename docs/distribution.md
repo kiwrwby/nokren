@@ -12,17 +12,24 @@ NOKREN_SUPPORT_URL=https://… scripts/release/build.sh   # public build
 scripts/release/verify.sh --distribution build/release/Nokren.app
 ```
 
+`build.sh` writes to `build/release`, or to `NOKREN_RELEASE_DIR`. It stops if the `Nokren.app` it would replace is running or is the one browsers on this Mac start their helper from: an ad hoc rebuild has another cdhash, so the peer check would refuse that helper. `NOKREN_REPLACE_IN_USE=1` replaces it anyway. A build into another folder leaves no LaunchServices or Share menu registration behind, so a release can be checked on a Mac where Nokren is in daily use:
+
+```sh
+git clone . /path/to/clean && cd /path/to/clean
+NOKREN_RELEASE_DIR=/path/to/out scripts/release/build.sh
+```
+
 `build.sh`:
 
 1. Checks `App/Resources/ThirdPartyNotices.txt` is current (`scripts/release/notices.sh` regenerates it from libwebp's `COPYING`/`PATENTS` and argmax-oss-swift's `LICENSE`/`NOTICES`; BSD-3-Clause, MIT and Apache-2.0 require them in a binary distribution).
 2. `xcodegen generate`, then `xcodebuild` Release for `arm64 x86_64` (`NOKREN_ARCHS`), unsigned, with `NOKREN_SUPPORT_URL` written into Info.plist as `NokrenSupportURL`.
-3. Builds the `nokren` CLI with SwiftPM (release, same archs) into `Contents/Helpers/nokren`, and copies `skills/nokren` into `Contents/Resources/skills/nokren`.
-4. Signs inside-out with the hardened runtime: `nokren-browser-host` (identifier `app.nokren.browser-host`, which the app's peer check and team requirement name), `nokren` (identifier `app.nokren.cli`), then the app. With an identity it adds a secure timestamp. No entitlements: the app isn't sandboxed and needs none of the hardened-runtime exceptions (no JIT, no unsigned libraries, no DYLD variables).
+3. Builds the `nokren` CLI with SwiftPM (release, same archs) into `Contents/Helpers/nokren`, and copies `skills/nokren` into `Contents/Resources/skills/nokren` and `LICENSE` to `Contents/Resources/LICENSE.txt`.
+4. Signs inside-out with the hardened runtime: `nokren-browser-host` (identifier `app.nokren.browser-host`, which the app's peer check and team requirement name), `nokren` (identifier `app.nokren.cli`), the Share extension with its two sandbox entitlements, then the app. With an identity it adds a secure timestamp. No other entitlements: the app isn't sandboxed and needs none of the hardened-runtime exceptions (no JIT, no unsigned libraries, no DYLD variables).
 5. Runs `verify.sh`, zips with `ditto`, and with `NOKREN_NOTARY_PROFILE` submits the zip (`notarytool --wait`), staples the app and zips again.
 5a. Builds `Nokren-<version>.dmg` (APFS, ULFO) from the (stapled) app and a link to `/Applications` and checks it with `hdiutil verify`; with an identity it signs the image, with a notary profile it notarizes and staples it too. `Nokren-<version>.sha256` lists the SHA-256 of the zip and the DMG.
-6. Writes `build/release/BUILD_INFO.txt`: version, commit (and how many tracked files differed), toolchain, archs, signature, support URL, notarization.
+6. Writes `BUILD_INFO.txt`: version, commit (and how many tracked files differed), toolchain, archs, signature, support URL, notarization.
 
-`verify.sh` prints PASS, FAIL or BLOCKED for: universal archs, hardened runtime and no `get-task-allow` on every binary, no `/Users/…`, DerivedData or `.build` paths in any binary, helper identifiers, `codesign --verify --deep --strict`, a Developer ID authority and the same team on the helpers, a stapled ticket, `spctl` acceptance, version, the support URL (empty or https), bundled notices and skill, no native messaging manifest inside the bundle, and that the bundled CLI runs. BLOCKED means the build lacks a credential; it is never a pass, and `--distribution` makes it a failure.
+`verify.sh` prints PASS, FAIL or BLOCKED for: universal archs and the hardened runtime on every binary, only system libraries linked, macOS 26.0 as the minimum, no QA hooks (`NOKREN_QA…`, Debug only), no `/Users/…`, DerivedData or `.build` paths, no entitlements except the Share extension's two, every translation in the app and the extension, helper identifiers, `codesign --verify --deep --strict`, a Developer ID authority and the same team on the helpers, a stapled ticket, `spctl` acceptance, version, the support URL (empty or https), bundled license, notices and skill, no native messaging manifest inside the bundle, and that the bundled CLI runs. BLOCKED means the build lacks a credential; it is never a pass, and `--distribution` makes it a failure.
 
 ## What is verified and what isn't
 

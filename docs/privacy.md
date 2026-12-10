@@ -22,7 +22,9 @@ Transcription, image, audio, video and PDF conversion, OCR, link cleaning and th
 | What | Where | Removed by |
 |---|---|---|
 | Settings | `UserDefaults` of `app.nokren.Nokren`, key `settings.v1` | Deleting the app's preferences |
-| Job history (titles, output paths, failure messages, the job's options) | `~/Library/Application Support/Nokren/history.json`, latest 300 | Remove in the app; deleting the file |
+| Job history (titles, output paths, failure messages, the job's options) | `~/Library/Application Support/Nokren/history.json`, latest 300 finished and 1,000 interrupted jobs | Remove in the app; deleting the file |
+| Jobs that haven't finished (titles, sources, options), to list them after a crash | `~/Library/Application Support/Nokren/unfinished.json` | Moves into the history at the next launch; removing the jobs |
+| Where unfinished outputs are (folder path, volume, creation time), to clean them up after a crash | `~/Library/Application Support/Nokren/temporary/` | Each record goes with its folder, at the latest after 180 days |
 | Support reminder counts (date of first use, active days, number of finished jobs, recent job ids, when the note was shown or dismissed) | `~/Library/Application Support/Nokren/support.json` | Deleting the file (the note may then appear again later) |
 | Transcription models and the speaker model | `~/Library/Application Support/Nokren/models/` (the speaker model in `speakerkit-pyannote-v3/`) | Deleting the folder, or Delete in Settings → Transcription |
 | yt-dlp | `~/Library/Application Support/Nokren/bin/` | Deleting the folder |
@@ -30,6 +32,8 @@ Transcription, image, audio, video and PDF conversion, OCR, link cleaning and th
 | Document cache (converted PDFs) | `~/Library/Caches/Nokren/documents/` | Settings → General → clear, or its size limit |
 | Download and browser staging | `~/Library/Caches/Nokren/downloads/`, `…/browser/` | Removed when the job ends or at the next launch |
 | Native messaging host manifests | `NativeMessagingHosts/app.nokren.browser.json` in each installed browser's folder under `~/Library/Application Support` | Settings → Browser Extension off |
+
+Passwords of PDFs are never written anywhere; the app holds them in memory until the conversion ends. The converted text of a protected PDF is in the output and in the document cache, unencrypted.
 
 Speaker identification keeps nothing about a voice: SpeakerKit's embeddings live in memory for one recording and are dropped with it, so the same person in two recordings isn't linked. Speaker names typed for a transcription are part of that job's options in the history and in the outputs.
 
