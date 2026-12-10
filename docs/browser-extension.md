@@ -94,10 +94,12 @@ A real YouTube download works under this profile; it was verified with the token
 ### Remaining security limitations
 
 - `sandbox-exec` is the only process confinement.
-  - Apple has deprecated it (it still enforces profiles on macOS 27.2.1, verified 2026-11-22). No supported replacement exists for confining a child process of a non-sandboxed app.
+  - Apple has deprecated it (it still enforces profiles on macOS 27.2.1, verified 2026-11-22 and again 2026-12-10 with `BrowserDownloadSandboxTests` against a real yt-dlp). No supported replacement exists for confining a child process of a non-sandboxed app.
   - If a macOS release removes it, browser downloads are refused (`BrowserDownloadSandbox.isAvailable`) rather than run unconfined.
   - If a release keeps the binary but stops enforcing a rule, nothing in the app notices. `BrowserDownloadSandboxTests` would, so run them on every new macOS.
-  - Moving the guard and the extractor restriction to a separate XPC service with its own sandbox entitlements is the supported route, but it means bundling yt-dlp's runtime differently. Not started.
+  - The supported alternatives were evaluated on 2026-12-10 and none is as strict, so `sandbox-exec` stays:
+    - An XPC service with App Sandbox entitlements: children of a sandboxed process inherit its sandbox, but App Sandbox can't limit the network to one port. yt-dlp needs TCP to reach the guard, and `com.apple.security.network.client` allows every outbound connection, so a library that ignores the proxy, DNS and ffmpeg's own protocols could reach the network directly again. The guard would become advisory.
+    - A Network Extension content filter or Endpoint Security client could enforce per-process rules, but both need entitlements granted to a Developer ID team and the user's approval of a system extension; neither is available to ad-hoc builds.
 - Developer ID signing is unverified.
   - Builds so far are ad-hoc, so the peer check pins the bundled helper's cdhash.
   - The team path (team id + identifier `app.nokren.browser-host`), the helper's own hardened-runtime signature after embedding with `codeSign: false`, notarization of the nested helper, and Gatekeeper's view of the app are all untested.

@@ -8,6 +8,11 @@
 // Extension → Set Up, or `nokren-browser-host --install`), network access. Results land in the app's
 // configured folders (Downloads by default) and are listed at the end.
 //
+// NOKREN_E2E_HOME=<folder> runs against a copy of Nokren started with CFFIXED_USER_HOME=<folder>
+// (scripts/qa/isolated-app.sh): the browser gets the same home, so it reads the host manifests,
+// and the helper finds the socket, inside it; staging and Downloads are read from it, and the
+// clean-link check doesn't touch the clipboard.
+//
 // The one thing not exercised is the toolbar click: headless browsers can't open the popup, so the
 // popup page is opened as a tab aimed at the page under test (`popup.html?tab=<id>`) and the test
 // profile is given host access in place of the activeTab grant a click would give.
@@ -20,7 +25,10 @@ import { Marionette } from "./marionette.mjs";
 const repo = path.resolve(import.meta.dirname, "../..");
 const extensionSource = path.join(repo, "Extension");
 const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "nokren-e2e-"));
-const staging = path.join(os.homedir(), "Library/Caches/Nokren/browser");
+const isolatedHome = process.env.NOKREN_E2E_HOME;
+const home = isolatedHome ?? os.homedir();
+const browserEnv = isolatedHome ? { CFFIXED_USER_HOME: isolatedHome } : {};
+const staging = path.join(home, "Library/Caches/Nokren/browser");
 const browserName = process.argv[2] ?? "firefox";
 const results = [];
 const outputs = [];
@@ -59,7 +67,7 @@ class FirefoxDriver {
       `user_pref("marionette.port", 2829);`,
     ].join("\n"));
     this.process = spawn("/Applications/Firefox.app/Contents/MacOS/firefox", ["-headless", "-marionette", "-no-remote", "-profile", profile],
-      { env: { ...process.env, MOZ_REMOTE_ALLOW_SYSTEM_ACCESS: "1" }, stdio: "ignore" });
+      { env: { ...process.env, ...browserEnv, MOZ_REMOTE_ALLOW_SYSTEM_ACCESS: "1" }, stdio: "ignore" });
     this.m = await Marionette.connect(2829);
     await this.m.send("WebDriver:NewSession", { capabilities: {} });
     await this.m.send("Addon:Install", { path: extensionSource, temporary: true });
@@ -126,11 +134,11 @@ class ChromiumDriver {
     const profile = path.join(scratch, "chromium-profile");
     // With --user-data-dir, Chromium looks for user-level hosts in <profile>/NativeMessagingHosts.
     fs.mkdirSync(path.join(profile, "NativeMessagingHosts"), { recursive: true });
-    const installed = path.join(os.homedir(), "Library/Application Support/Google/Chrome for Testing/NativeMessagingHosts/app.nokren.browser.json");
+    const installed = path.join(home, "Library/Application Support/Google/Chrome for Testing/NativeMessagingHosts/app.nokren.browser.json");
     fs.copyFileSync(installed, path.join(profile, "NativeMessagingHosts/app.nokren.browser.json"));
     const binary = path.join(this.app, "Contents/MacOS/Google Chrome for Testing");
     this.process = spawn(binary, ["--headless=new", `--user-data-dir=${profile}`, "--remote-debugging-port=9334", `--load-extension=${extension}`,
-      `--disable-extensions-except=${extension}`, "--no-first-run", "--no-default-browser-check", "about:blank"], { stdio: "ignore" });
+      `--disable-extensions-except=${extension}`, "--no-first-run", "--no-default-browser-check", "about:blank"], { env: { ...process.env, ...browserEnv }, stdio: "ignore" });
     let version;
     for (let attempt = 0; attempt < 100 && !version; attempt++) {
       try { version = await (await fetch("http://127.0.0.1:9334/json/version")).json(); } catch { await sleep(200); }
@@ -221,7 +229,7 @@ async function statusAfterAction(driver) {
 }
 
 function downloads(name) {
-  const folder = path.join(os.homedir(), "Downloads");
+  const folder = path.join(home, "Downloads");
   return path.join(folder, name);
 }
 
@@ -233,7 +241,12 @@ async function scenario(driver) {
     return `app ${hello.app}, protocol ${hello.version}`;
   });
 
-  await check("copy clean link (popup button → clipboard)", async () => {
+  if (isolatedHome) await check("clean link without copying", async () => {
+    const result = await driver.eval(`return await Nokren.request("link.clean", { links: ["https://example.com/?utm_source=nokren-e2e&id=7"], copy: false });`);
+    assert(result.links?.[0]?.cleaned === "https://example.com/?id=7", JSON.stringify(result));
+    return result.links[0].status;
+  });
+  else await check("copy clean link (popup button → clipboard)", async () => {
     execFileSync("pbcopy", { input: "before" });
     await clickAction(driver, "action-clean");
     const status = await statusAfterAction(driver);
