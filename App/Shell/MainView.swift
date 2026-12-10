@@ -50,7 +50,7 @@ struct MainView: View {
             TransferInspector(selection: selection, select: select)
                 .frame(minWidth: 460, idealWidth: 520, minHeight: 380, idealHeight: 480)
         }
-        .sheet(item: $model.intake) { IntakeSheet(intake: $0) }
+        .sheet(item: $model.intake, onDismiss: model.intakeDismissed) { IntakeSheet(intake: $0) }
         .overlay {
             if isDropTargeted {
                 DropOverlay()

@@ -137,44 +137,48 @@ final class AppModel {
 
     // MARK: Intake
 
-    /// Files opened one by one from Finder accumulate into one batch.
+    /// Inputs of another kind than the open sheet's, shown once that sheet closes (`intakeDismissed`).
+    @ObservationIgnored private var queuedInputs: [URL] = []
+
+    /// Files opened one by one from Finder accumulate into one batch. One sheet shows one kind; files of other kinds
+    /// wait for it to close instead of replacing it or being dropped.
     func receive(_ urls: [URL]) {
         let files = urls.filter(\.isFileURL)
         let links = InputClassifier.links(in: urls.filter { !$0.isFileURL }.map(\.absoluteString).joined(separator: " "))
-        if !links.isEmpty {
-            if case .links(let existing) = intake {
-                intake = .links(existing + links.filter { !existing.contains($0) })
-            } else {
-                intake = .links(links)
-            }
-            return
-        }
-        guard !files.isEmpty else { return }
         let expanded = files.flatMap(expandFolder)
         let images = expanded.filter { InputClassifier.kind(of: $0) == .image }
         let media = expanded.filter { kind in [.video, .audio].contains(InputClassifier.kind(of: kind)) }
         let documents = expanded.filter { InputClassifier.kind(of: $0) == .document }
-        if !images.isEmpty {
-            if case .images(let existing) = intake {
-                intake = .images(existing + images.filter { !existing.contains($0) })
-            } else {
-                intake = .images(images)
-            }
-        } else if !documents.isEmpty, media.isEmpty || documents.count >= media.count {
-            if case .documents(let existing) = intake {
-                intake = .documents(existing + documents.filter { !existing.contains($0) })
-            } else {
-                intake = .documents(documents)
-            }
-        } else if !media.isEmpty {
-            if case .media(let existing, let mode) = intake {
-                intake = .media(existing + media.filter { !existing.contains($0) }, mode: mode)
-            } else {
-                intake = .media(media)
-            }
-        } else {
-            intake = .unsupported(files)
+        var batches: [Intake] = []
+        if !links.isEmpty { batches.append(.links(links)) }
+        if !images.isEmpty { batches.append(.images(images)) }
+        let mediaBatch: [Intake] = media.isEmpty ? [] : [.media(media)]
+        let documentBatch: [Intake] = documents.isEmpty ? [] : [.documents(documents)]
+        batches += documents.count >= media.count ? documentBatch + mediaBatch : mediaBatch + documentBatch
+        if batches.isEmpty, !files.isEmpty { batches = [.unsupported(files)] }
+        for batch in batches where !merge(batch) {
+            queuedInputs += batch.inputs.filter { !queuedInputs.contains($0) }
         }
+    }
+
+    /// Adds `batch` to the open sheet of its kind, or opens it when no sheet is open.
+    private func merge(_ batch: Intake) -> Bool {
+        func union(_ existing: [URL], _ new: [URL]) -> [URL] { existing + new.filter { !existing.contains($0) } }
+        switch (intake, batch) {
+        case (nil, _): intake = batch
+        case (.links(let existing), .links(let new)): intake = .links(union(existing, new))
+        case (.images(let existing), .images(let new)): intake = .images(union(existing, new))
+        case (.documents(let existing), .documents(let new)): intake = .documents(union(existing, new))
+        case (.media(let existing, let mode), .media(let new, _)): intake = .media(union(existing, new), mode: mode)
+        default: return false
+        }
+        return true
+    }
+
+    func intakeDismissed() {
+        let next = queuedInputs
+        queuedInputs = []
+        if !next.isEmpty { receive(next) }
     }
 
     func receive(text: String) {
