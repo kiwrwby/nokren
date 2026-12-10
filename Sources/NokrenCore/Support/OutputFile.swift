@@ -53,26 +53,11 @@ public enum OutputFile {
             let staging = try TemporaryFolder(in: directory)
             defer { staging.remove() }
             let temporary = staging.url.appending(path: "copy")
-            try copy(file, to: temporary)
+            try FileCopy.copy(file, to: temporary)
             let placed = try commit(temporary, directory: directory, baseName: base, fileExtension: ext)
             try? FileManager.default.removeItem(at: file)
             return placed
         }
-    }
-
-    /// `FileManager.copyItem` that stops when the task is cancelled. Links are copied as links.
-    static func copy(_ source: URL, to target: URL) throws {
-        let state = copyfile_state_alloc()
-        defer { copyfile_state_free(state) }
-        let callback: copyfile_callback_t = { _, _, _, _, _, _ in Task.isCancelled ? COPYFILE_QUIT : COPYFILE_CONTINUE }
-        copyfile_state_set(state, UInt32(COPYFILE_STATE_STATUS_CB), unsafeBitCast(callback, to: UnsafeRawPointer.self))
-        let flags = copyfile_flags_t(COPYFILE_ALL | COPYFILE_RECURSIVE | COPYFILE_NOFOLLOW | COPYFILE_EXCL)
-        guard copyfile(source.path, target.path, state, flags) != 0 else { return }
-        let failure = errno
-        try Task.checkCancellation()
-        // CocoaError has a localized description, POSIXError an English one.
-        if failure == ENOSPC || failure == EDQUOT { throw CocoaError(.fileWriteOutOfSpace, userInfo: [NSFilePathErrorKey: target.path]) }
-        throw POSIXError(POSIXErrorCode(rawValue: failure) ?? .EIO, userInfo: [NSFilePathErrorKey: target.path])
     }
 
     public static func size(of url: URL) -> Int64? {

@@ -8,6 +8,7 @@
 # "pid PID home HOME" and waits; when the app quits or the script is interrupted, the domain, the LaunchServices
 # record and the copy are removed. QA_HOME keeps a prepared home (history, models) instead of an empty one;
 # QA_LAUNCH=open launches through LaunchServices with the FILEs, like opening them from Finder.
+# QA_HEADLESS=1 (Debug builds) launches without a window and logs what the copy receives, for runs without a second display.
 # QA_LANG=ru runs the copy in that language, whatever the system uses. QA_RTL=1 also mirrors the layout, as for Arabic or Urdu. QA_PSEUDO=1 doubles every localized string. QA_HIDE_TOOLS=1 hides Homebrew and /usr/local from the app, as on a Mac without developer tools; =ffmpeg hides only ffmpeg.
 set -euo pipefail
 app=${1:?usage: isolated-app.sh APP [FILE...]}
@@ -78,7 +79,8 @@ elif [[ -n ${QA_HIDE_TOOLS:-} ]]; then
   echo "pid $pid home $home"
   wait $pid
 else
-  CFFIXED_USER_HOME=$home $copy/Contents/MacOS/Nokren -ApplePersistenceIgnoreState YES >/dev/null 2>$root/stderr.log &
+  extra=(); [[ -n ${QA_HEADLESS:-} ]] && { extra=(--background); export NOKREN_QA_HEADLESS=1; }
+  CFFIXED_USER_HOME=$home $copy/Contents/MacOS/Nokren $extra -ApplePersistenceIgnoreState YES >/dev/null 2>$root/stderr.log &
   pid=$!
   echo "pid $pid home $home"
   (( $# )) && { sleep 2; open -g -a $copy "$@"; }

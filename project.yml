@@ -137,6 +137,11 @@ targets:
     platform: macOS
     sources:
       - ShareExtension
+      # Shared with the app, which takes what the extension staged; NokrenCore itself would bring WhisperKit and the rest.
+      - path: Sources/NokrenCore/Support/SharedStaging.swift
+        group: ShareExtension
+      - path: Sources/NokrenCore/Support/FileCopy.swift
+        group: ShareExtension
     info:
       path: ShareExtension/Info.plist
       properties:
