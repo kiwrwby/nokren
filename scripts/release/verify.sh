@@ -37,8 +37,18 @@ for binary in "${binaries[@]}"; do
   details=$(codesign -dv --verbose=4 "$binary" 2>&1)
   [[ $details =~ 'flags=0x[0-9a-f]+\([^)]*runtime' ]] && pass "$name hardened runtime" || fail "$name hardened runtime" "no runtime flag"
   entitlements=$(codesign -d --entitlements - --xml "$binary" 2>/dev/null)
-  [[ $entitlements == *get-task-allow* ]] && fail "$name entitlements" "get-task-allow (debug) is set" || pass "$name has no debug entitlement"
+  # The Share extension's are compared below; nothing else has or needs any.
+  if [[ $binary != $share/* ]]; then
+    [[ -z $entitlements ]] && pass "$name has no entitlements" || fail "$name has no entitlements" "$entitlements"
+  fi
   # Absolute build paths leak the builder's user name and layout into a public binary.
+  foreign=$(otool -L "$binary" | sed -n 's/^\t\(.*\) (compat.*/\1/p' | grep -v -E '^(/System/Library/|/usr/lib/)' | sort -u)
+  [[ -z $foreign ]] && pass "$name links only system libraries" || fail "$name links only system libraries" "${foreign//$'\n'/, }"
+  minimum=$(vtool -show-build "$binary" | awk '$1 == "minos" { print $2 }' | sort -u | paste -sd, -)
+  [[ $minimum == 26.0 ]] && pass "$name runs on macOS 26.0 and later" || fail "$name minimum macOS" "$minimum"
+  # Debug builds read these from the environment to run without a window (scripts/qa).
+  hooks=$(strings -a "$binary" | grep -E -c 'NOKREN_QA|NokrenQA')
+  [[ $hooks == 0 ]] && pass "$name has no QA hooks" || fail "$name has no QA hooks" "$hooks strings"
   leaks=$(strings -a "$binary" | grep -E -c '/Users/[^/ ]+/|/DerivedData/|\.build/(debug|release|out)/')
   [[ $leaks == 0 ]] && pass "$name has no build paths" || fail "$name has no build paths" "$leaks strings name /Users/…, DerivedData or .build"
 done
@@ -82,6 +92,20 @@ elif [[ $support == https://* ]]; then pass "support URL $support"
 else fail "support URL" "'$support' is neither empty nor https"; fi
 
 [[ -s $app/Contents/Resources/ThirdPartyNotices.txt ]] && pass "third-party notices bundled" || fail "third-party notices bundled" "Resources/ThirdPartyNotices.txt missing"
+license=${0:A:h:h:h}/LICENSE
+cmp -s "$license" "$app/Contents/Resources/LICENSE.txt" && pass "license bundled" || fail "license bundled" "Resources/LICENSE.txt isn't the repository's LICENSE"
+# The languages of the string catalog, in the app and in the Share extension. English is the development region: the
+# keys are its text, so it may have no folder.
+languages=$(python3 -c 'import json, sys
+strings = json.load(open(sys.argv[1]))["strings"].values()
+print(*sorted({tag for entry in strings for tag in entry.get("localizations", {})} - {"en"}))' "${0:A:h:h:h}/App/Resources/Localizable.xcstrings")
+for bundle in "$app" "$share"; do
+  found=($bundle/Contents/Resources/*.lproj/Localizable.strings(N:h:t:r))
+  missing=(${${=languages}:|found})
+  region=$(/usr/libexec/PlistBuddy -c "Print :CFBundleDevelopmentRegion" "$bundle/Contents/Info.plist" 2>/dev/null)
+  if (( $#missing )) || [[ $region != en || -z $languages ]]; then fail "${bundle:t} languages" "missing: ${missing:-none}, development region: $region"
+  else pass "${bundle:t} has English and ${#${=languages}} translations"; fi
+done
 [[ -f $app/Contents/Resources/skills/nokren/SKILL.md ]] && pass "Agent Skill bundled" || fail "Agent Skill bundled" "Resources/skills/nokren missing"
 
 # Native messaging manifests are written per user at launch, never shipped; a bundled one would carry a

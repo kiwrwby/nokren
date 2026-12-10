@@ -11,9 +11,13 @@
 #                          zip to Apple's notary service and staples the ticket. Needs NOKREN_SIGN_IDENTITY.
 #   NOKREN_SUPPORT_URL     https destination of "Support Development". Empty: no support action anywhere.
 #   NOKREN_ARCHS           default "arm64 x86_64".
+#   NOKREN_RELEASE_DIR     where everything is written, default build/release. A build anywhere else also leaves no
+#                          LaunchServices or Share menu registration behind.
+#   NOKREN_REPLACE_IN_USE  1 replaces a Nokren.app that browsers on this Mac use or that is running; without it the
+#                          build stops before touching it.
 #
-# Output: build/release/Nokren.app, build/release/Nokren-<version>.zip, build/release/BUILD_INFO.txt,
-# build/release/nokren.dSYM (the app's and the browser host's dSYMs are in build/release/DerivedData)
+# Output there: Nokren.app, Nokren-<version>.zip, .dmg and .sha256, BUILD_INFO.txt, nokren.dSYM (the app's and the
+# browser host's dSYMs are in DerivedData)
 set -euo pipefail
 repo=${0:A:h:h:h}
 cd "$repo"
@@ -22,7 +26,7 @@ archs=${NOKREN_ARCHS:-"arm64 x86_64"}
 identity=${NOKREN_SIGN_IDENTITY:-}
 notary=${NOKREN_NOTARY_PROFILE:-}
 support=${NOKREN_SUPPORT_URL:-}
-out=build/release
+out=${${NOKREN_RELEASE_DIR:-build/release}:a}
 derived=$out/DerivedData
 
 if [[ -n $notary && -z $identity ]]; then
@@ -34,6 +38,19 @@ if [[ -n $support && $support != https://* ]]; then
   exit 2
 fi
 
+# Browsers start the helper inside this very app: an ad hoc rebuild changes its cdhash and breaks the extension.
+in_use=()
+for manifest in ~/Library/Application\ Support/{*,*/*}/NativeMessagingHosts/app.nokren.browser.json(N); do
+  [[ $(plutil -extract path raw "$manifest" 2>/dev/null) == "$out/Nokren.app/"* ]] && in_use+=("$manifest")
+done
+pgrep -qf "^$out/Nokren.app/Contents/" && in_use+=("a running copy")
+if (( $#in_use )) && [[ ${NOKREN_REPLACE_IN_USE:-} != 1 ]]; then
+  print -u2 "$out/Nokren.app is in use:"
+  print -u2 -l "  "$^in_use
+  print -u2 "Build elsewhere with NOKREN_RELEASE_DIR=DIR, or set NOKREN_REPLACE_IN_USE=1 to replace it."
+  exit 3
+fi
+
 dirty=$(git status --porcelain --untracked-files=no | wc -l | tr -d ' ')
 [[ $dirty == 0 ]] || echo "warning: $dirty tracked files differ from $(git rev-parse --short HEAD); the build records it" >&2
 
@@ -41,6 +58,19 @@ scripts/release/notices.sh --check
 
 rm -rf "$out/Nokren.app" "$out/nokren.dSYM" "$out"/Nokren-*.zip(N) "$out"/Nokren-*.dmg(N) "$out"/Nokren-*.sha256(N)
 mkdir -p "$out"
+
+stage=$(mktemp -d "${TMPDIR:-/tmp}/nokren-dmg.XXXXXX")
+cleanup() {
+  rm -rf "${stage:?}"
+  [[ $out == "$repo/build/release" ]] && return
+  # xcodebuild registers what it builds, under the identifiers of the person's own Nokren.
+  local lsregister=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister copy
+  for copy in "$derived/Build/Products/Release/Nokren.app" "$out/Nokren.app"; do
+    pluginkit -r "$copy/Contents/PlugIns/NokrenShare.appex" 2>/dev/null || true
+    $lsregister -u "$copy" 2>/dev/null || true
+  done
+}
+trap cleanup EXIT
 
 echo "==> app (Release, $archs)"
 xcodegen generate --quiet
@@ -63,6 +93,7 @@ strip -x "$app/Contents/Helpers/nokren"
 
 echo "==> Agent Skill"
 ditto skills/nokren "$app/Contents/Resources/skills/nokren"
+ditto LICENSE "$app/Contents/Resources/LICENSE.txt"
 
 echo "==> signing (${identity:-ad hoc})"
 sign=(codesign --force --options runtime --sign "${identity:--}")
@@ -104,8 +135,6 @@ else
 fi
 # The disk image people download: the (stapled) app and a link to Applications to drag it onto.
 dmg=$out/Nokren-$version.dmg
-stage=$(mktemp -d "${TMPDIR:-/tmp}/nokren-dmg.XXXXXX")
-trap 'rm -rf "${stage:?}"' EXIT
 ditto "$app" "$stage/Nokren.app"
 ln -s /Applications "$stage/Applications"
 rm -f "$dmg"
