@@ -216,6 +216,17 @@ struct SharedItemsTests {
         #expect(FileManager.default.fileExists(atPath: file.path))
     }
 
+    @Test func aFileThatCannotBeReadFailsTheCopy() throws {
+        let fixture = try Fixture()
+        let locked = try fixture.file("Album/a.png", "a")
+        _ = try fixture.file("Album/b.png", "b")
+        #expect(chmod(locked.path, 0) == 0)
+        let staging = SharedStaging(root: fixture.temporary)
+        #expect(throws: CocoaError.self) { try staging.copy(locked, named: "a.png") }
+        #expect(throws: CocoaError.self) { try staging.copy(locked.deletingLastPathComponent(), named: "Album") }
+        #expect(fixture.staged.isEmpty)
+    }
+
     @Test func failedAndCancelledItemsLeaveNothing() throws {
         let fixture = try Fixture()
         let staging = SharedStaging(root: fixture.temporary)
