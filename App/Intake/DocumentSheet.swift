@@ -25,11 +25,19 @@ struct DocumentSheet: View {
             Form {
                 if let first = locked.first {
                     Section {
-                        LabeledContent("Password for “\(first.lastPathComponent)”") {
-                            SecureField("Password for “\(first.lastPathComponent)”", text: $password, prompt: Text(verbatim: ""))
-                                .labelsHidden()
-                            Button("Unlock") { Task { await unlock() } }
-                                .disabled(password.isEmpty || isUnlocking)
+                        VStack(alignment: .leading) {
+                            Text("Password for “\(first.lastPathComponent)”")
+                                .lineLimit(2)
+                                .truncationMode(.middle)
+                                .accessibilityHidden(true)
+                            HStack {
+                                SecureField("Password for “\(first.lastPathComponent)”", text: $password, prompt: Text(verbatim: ""))
+                                    .labelsHidden()
+                                    .textFieldStyle(.roundedBorder)
+                                Button("Unlock") { Task { await unlock() } }
+                                    .fixedSize()
+                                    .disabled(password.isEmpty || isUnlocking)
+                            }
                         }
                         if let problem {
                             Label(problem, systemImage: "exclamationmark.triangle")

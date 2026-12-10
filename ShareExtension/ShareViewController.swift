@@ -35,10 +35,22 @@ final class ShareViewController: NSViewController {
         let stack = NSStackView(views: [status, button])
         stack.orientation = .vertical
         stack.alignment = .trailing
-        stack.edgeInsets = NSEdgeInsets(top: 16, left: 20, bottom: 16, right: 20)
+        stack.translatesAutoresizingMaskIntoConstraints = false
         message.preferredMaxLayoutWidth = 320
-        stack.isHidden = true
-        view = stack
+        // Not `edgeInsets`: the stack's fitting width leaves them out. One width for every message, because the host
+        // changes only the height once the view is up.
+        view = NSView()
+        view.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(stack)
+        NSLayoutConstraint.activate([
+            stack.topAnchor.constraint(equalTo: view.topAnchor, constant: 16),
+            stack.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -16),
+            stack.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 20),
+            stack.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -20),
+            stack.widthAnchor.constraint(equalToConstant: message.preferredMaxLayoutWidth),
+            status.widthAnchor.constraint(equalTo: stack.widthAnchor),
+        ])
+        view.isHidden = true
     }
 
     override func viewDidLoad() {
@@ -86,8 +98,20 @@ final class ShareViewController: NSViewController {
     private func show(_ text: String) {
         message.stringValue = text
         view.isHidden = false
-        preferredContentSize = view.fittingSize
+        resizing?.cancel()
+        resizing = Task {
+            // The host misses a size set while it is still presenting the view, even after `viewDidAppear`, and then shows
+            // nothing at all. It doesn't say when it is ready, so the size is set again until the view has grown.
+            for _ in 0..<50 {
+                preferredContentSize = .zero
+                preferredContentSize = view.fittingSize
+                try await Task.sleep(for: .milliseconds(100))
+                if view.frame.height > 0 { return }
+            }
+        }
     }
+
+    private var resizing: Task<Void, any Error>?
 
     private func fail(_ text: String) {
         spinner.isHidden = true
