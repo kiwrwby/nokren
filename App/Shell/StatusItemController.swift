@@ -45,6 +45,10 @@ final class StatusItemController: NSObject, NSPopoverDelegate, NSWindowDelegate,
         if let paths = ProcessInfo.processInfo.environment["NOKREN_QA_TRAY"] {
             tray.add(paths.split(separator: ":").map { URL(filePath: String($0)) })
         }
+        // The same for the popover's preset buttons: NOKREN_QA_PRESET names the preset to run on the tray's files.
+        if let name = ProcessInfo.processInfo.environment["NOKREN_QA_PRESET"], let preset = model.presets.first(where: { $0.name == name }) {
+            model.apply(preset, to: tray.inputs, background: true)
+        }
         #endif
     }
 
