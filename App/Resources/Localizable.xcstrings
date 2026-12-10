@@ -36129,184 +36129,6 @@
         }
       }
     },
-    "Couldn't save shared items to “%@”" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "تعذّر حفظ العناصر المشارَكة في ”⁨%@⁩“"
-          }
-        },
-        "be" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Не ўдалося захаваць дасланае ў «%@»"
-          }
-        },
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "শেয়ার করা আইটেম “%@”-এ সংরক্ষণ করা যায়নি"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sdílené položky nelze uložit do „%@“"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Geteilte Objekte konnten nicht in „%@“ gesichert werden"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se han podido guardar los elementos compartidos en «%@»"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pudieron guardar los elementos compartidos en “%@”"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Impossible d’enregistrer les éléments partagés dans « %@ »"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "साझा किए गए आइटम “%@” में सहेजे नहीं जा सके"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tidak dapat menyimpan item yang dibagikan ke “%@”"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Impossibile salvare gli elementi condivisi in «%@»"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "共有した項目を“%@”に保存できませんでした"
-          }
-        },
-        "kk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Жіберілгенді «%@» ішіне сақтау мүмкін болмады"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "공유된 항목을 ‘%@’에 저장할 수 없음"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kan gedeelde onderdelen niet bewaren in ‘%@’"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nie można zapisać udostępnionych rzeczy w „%@”"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Não foi possível salvar os itens compartilhados em “%@”"
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Não foi possível guardar os elementos partilhados em “%@”"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Не удалось сохранить отправленное в «%@»"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Det gick inte att spara delade objekt i ”%@”"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ไม่สามารถบันทึกรายการที่แชร์ไปยัง “%@”"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Paylaşılan öğeler “%@” konumuna kaydedilemedi"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Не вдалося зберегти надіслане в «%@»"
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "شیئر کیے گئے آئٹمز “⁨%@⁩” میں محفوظ نہیں ہو سکے"
-          }
-        },
-        "uz" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ulashilganlarni “%@” ichiga saqlab bo‘lmadi"
-          }
-        },
-        "uz-Cyrl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Улашилганларни “%@” ичига сақлаб бўлмади"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Không thể lưu các mục được chia sẻ vào “%@”"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法将共享的项目存储到“%@”"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "無法將分享的項目儲存到「%@」"
-          }
-        }
-      }
-    },
     "Couldn't stage the PDF." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -65935,6 +65757,7 @@
       }
     },
     "Nokren doesn't have permission to read “%@”." : {
+      "extractionState" : "manual",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -66998,6 +66821,364 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nokren 正在結束。"
+          }
+        }
+      }
+    },
+    "Nokren quit before this job finished." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "أُنهي Nokren قبل أن تكتمل هذه المهمة."
+          }
+        },
+        "be" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nokren закрыўся да завяршэння гэтай задачы."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "এই কাজ শেষ হওয়ার আগেই Nokren বন্ধ হয়ে গেছে।"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nokren byl ukončen dříve, než tato úloha skončila."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nokren wurde beendet, bevor dieser Auftrag fertig war."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nokren se cerró antes de que terminara esta tarea."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nokren se cerró antes de que terminara esta tarea."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nokren a quitté avant la fin de cette tâche."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "यह कार्य पूरा होने से पहले Nokren बंद हो गया।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nokren ditutup sebelum tugas ini selesai."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nokren è stato chiuso prima che questa attività finisse."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "このジョブが完了する前にNokrenが終了しました。"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Бұл тапсырма аяқталмай тұрып, Nokren жабылды."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "이 작업이 끝나기 전에 Nokren이 종료되었습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nokren is gestopt voordat deze taak klaar was."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nokren został zamknięty przed zakończeniem tego zadania."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "O Nokren foi encerrado antes de esta tarefa terminar."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "O Nokren foi encerrado antes de esta tarefa terminar."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nokren закрылся до того, как задача закончилась."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nokren avslutades innan det här jobbet var klart."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nokren ปิดไปก่อนที่งานนี้จะเสร็จ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Bu iş bitmeden Nokren kapandı."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nokren закрився до завершення цього завдання."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "یہ کام مکمل ہونے سے پہلے Nokren بند ہو گیا۔"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Bu vazifa tugamasidan oldin Nokren yopildi."
+          }
+        },
+        "uz-Cyrl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Бу вазифа тугамасидан олдин Nokren ёпилди."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nokren đã thoát trước khi tác vụ này hoàn tất."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nokren 在此任务完成前退出了。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nokren 在此任務完成前結束了。"
+          }
+        }
+      }
+    },
+    "Nokren quit before this job started." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "أُنهي Nokren قبل أن تبدأ هذه المهمة."
+          }
+        },
+        "be" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nokren закрыўся да пачатку гэтай задачы."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "এই কাজ শুরু হওয়ার আগেই Nokren বন্ধ হয়ে গেছে।"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nokren byl ukončen dříve, než tato úloha začala."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nokren wurde beendet, bevor dieser Auftrag gestartet wurde."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nokren se cerró antes de que empezara esta tarea."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nokren se cerró antes de que empezara esta tarea."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nokren a quitté avant le début de cette tâche."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "यह कार्य शुरू होने से पहले Nokren बंद हो गया।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nokren ditutup sebelum tugas ini dimulai."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nokren è stato chiuso prima che questa attività iniziasse."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "このジョブが始まる前にNokrenが終了しました。"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Бұл тапсырма басталмай тұрып, Nokren жабылды."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "이 작업이 시작되기 전에 Nokren이 종료되었습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nokren is gestopt voordat deze taak begon."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nokren został zamknięty przed rozpoczęciem tego zadania."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "O Nokren foi encerrado antes de esta tarefa começar."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "O Nokren foi encerrado antes de esta tarefa começar."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nokren закрылся до того, как задача началась."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nokren avslutades innan det här jobbet startade."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nokren ปิดไปก่อนที่งานนี้จะเริ่ม"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Bu iş başlamadan Nokren kapandı."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nokren закрився до початку цього завдання."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "یہ کام شروع ہونے سے پہلے Nokren بند ہو گیا۔"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Bu vazifa boshlanmasidan oldin Nokren yopildi."
+          }
+        },
+        "uz-Cyrl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Бу вазифа бошланмасидан олдин Nokren ёпилди."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nokren đã thoát trước khi tác vụ này bắt đầu."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nokren 在此任务开始前退出了。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nokren 在此任務開始前結束了。"
           }
         }
       }
@@ -76816,6 +76997,184 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "部分內容被解碼為 %@；依片段偵測語言只是近似結果。"
+          }
+        }
+      }
+    },
+    "Password for “%@”" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "كلمة سر ”⁨%@⁩“"
+          }
+        },
+        "be" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Пароль для «%@»"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "“%@”-এর পাসওয়ার্ড"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Heslo pro „%@“"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Passwort für „%@“"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Contraseña de «%@»"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Contraseña de “%@”"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mot de passe de « %@ »"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "“%@” का पासवर्ड"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Kata sandi untuk “%@”"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Password di «%@»"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "“%@”のパスワード"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "«%@» құпиясөзі"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "‘%@’ 암호"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Wachtwoord voor ‘%@’"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Hasło do „%@”"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Senha de “%@”"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Palavra-passe de “%@”"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Пароль для «%@»"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lösenord för ”%@”"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "รหัสผ่านของ “%@”"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "“%@” parolası"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Пароль для «%@»"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "“⁨%@⁩” کا پاس ورڈ"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "“%@” uchun parol"
+          }
+        },
+        "uz-Cyrl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "“%@” учун парол"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mật khẩu cho “%@”"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "“%@”的密码"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "「%@」的密碼"
           }
         }
       }
@@ -89247,6 +89606,184 @@
         }
       }
     },
+    "Some of what you shared couldn't be opened" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "تعذّر فتح بعض العناصر المشارَكة"
+          }
+        },
+        "be" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Частку дасланага не ўдалося адкрыць"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "শেয়ার করা কিছু আইটেম খোলা যায়নি"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Část sdílených položek nelze otevřít"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Einige geteilte Objekte konnten nicht geöffnet werden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se ha podido abrir parte de lo que has compartido"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo abrir parte de lo que compartiste"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Certains éléments partagés n’ont pas pu être ouverts"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "साझा किए गए कुछ आइटम खोले नहीं जा सके"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Beberapa item yang dibagikan tidak dapat dibuka"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Alcuni elementi condivisi non sono stati aperti"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "共有した項目の一部を開けませんでした"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Жіберілгеннің бір бөлігін ашу мүмкін болмады"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "공유한 항목 중 일부를 열 수 없음"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sommige gedeelde onderdelen konden niet worden geopend"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nie udało się otworzyć części udostępnionych rzeczy"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Não foi possível abrir alguns dos itens compartilhados"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Não foi possível abrir alguns dos elementos partilhados"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Часть отправленного не удалось открыть"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "En del av det du delade kunde inte öppnas"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ไม่สามารถเปิดบางรายการที่แชร์ได้"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Paylaştıklarınızın bazıları açılamadı"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Частину надісланого не вдалося відкрити"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "شیئر کیے گئے کچھ آئٹمز نہیں کھل سکے"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ulashilganlarning bir qismini ochib boʻlmadi"
+          }
+        },
+        "uz-Cyrl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Улашилганларнинг бир қисмини очиб бўлмади"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Không thể mở một số mục được chia sẻ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "部分共享的项目无法打开"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "部分分享的項目無法打開"
+          }
+        }
+      }
+    },
     "Source" : {
       "localizations" : {
         "ar" : {
@@ -97632,6 +98169,184 @@
         }
       }
     },
+    "The password is never saved. Nokren forgets it when the conversion ends." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "لا تُحفظ كلمة السر أبدًا. ينساها Nokren عند انتهاء التحويل."
+          }
+        },
+        "be" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Пароль ніколі не захоўваецца. Nokren забудзе яго, калі канвертацыя скончыцца."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "পাসওয়ার্ড কখনও সংরক্ষণ করা হয় না। রূপান্তর শেষ হলে Nokren এটি ভুলে যায়।"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Heslo se nikdy neukládá. Nokren ho po skončení převodu zapomene."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Das Passwort wird nie gesichert. Nokren vergisst es, sobald die Konvertierung endet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "La contraseña nunca se guarda. Nokren la olvida cuando termina la conversión."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "La contraseña nunca se guarda. Nokren la olvida cuando termina la conversión."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le mot de passe n’est jamais enregistré. Nokren l’oublie dès que la conversion se termine."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "पासवर्ड कभी सहेजा नहीं जाता। रूपांतरण समाप्त होने पर Nokren इसे भूल जाता है।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Kata sandi tidak pernah disimpan. Nokren melupakannya saat konversi berakhir."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "La password non viene mai salvata. Nokren la dimentica al termine della conversione."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "パスワードは保存されません。変換が終わるとNokrenはパスワードを消去します。"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Құпиясөз ешқашан сақталмайды. Түрлендіру аяқталғанда Nokren оны ұмытады."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "암호는 저장되지 않습니다. 변환이 끝나면 Nokren에서 암호를 지웁니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Het wachtwoord wordt nooit bewaard. Nokren vergeet het zodra de conversie klaar is."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Hasło nigdy nie jest zapisywane. Nokren zapomina je po zakończeniu konwersji."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "A senha nunca é salva. O Nokren a esquece quando a conversão termina."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "A palavra-passe nunca é guardada. O Nokren esquece-a quando a conversão termina."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Пароль нигде не сохраняется. Nokren забудет его, когда конвертация закончится."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lösenordet sparas aldrig. Nokren glömmer det när konverteringen är klar."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "รหัสผ่านจะไม่ถูกบันทึก Nokren จะลืมรหัสผ่านเมื่อการแปลงสิ้นสุดลง"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Parola hiçbir zaman kaydedilmez. Dönüştürme bitince Nokren parolayı unutur."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Пароль ніколи не зберігається. Nokren забуде його, коли конвертація завершиться."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "پاس ورڈ کبھی محفوظ نہیں کیا جاتا۔ تبدیلی ختم ہونے پر Nokren اسے بھول جاتا ہے۔"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Parol hech qachon saqlanmaydi. Konvertatsiya tugagach, Nokren uni unutadi."
+          }
+        },
+        "uz-Cyrl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Парол ҳеч қачон сақланмайди. Конвертация тугагач, Nokren уни унутади."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mật khẩu không bao giờ được lưu. Nokren quên mật khẩu khi chuyển đổi kết thúc."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "密码绝不会被存储。转换结束后，Nokren 会将其清除。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "密碼絕不會被儲存。轉換結束後，Nokren 會將其清除。"
+          }
+        }
+      }
+    },
     "The release does not list a checksum for yt-dlp_macos." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -101193,6 +101908,364 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "這會釋放 %@。目錄中的模型可以重新下載；匯入的模型需要重新提供其檔案夾。"
+          }
+        }
+      }
+    },
+    "This isn't a list of web links from Share › Nokren." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "هذه ليست قائمة روابط ويب من مشاركة › Nokren."
+          }
+        },
+        "be" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Гэта не спіс вэб-спасылак з «Абагуліць» › Nokren."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "এটি শেয়ার করুন › Nokren থেকে পাঠানো ওয়েব লিঙ্কের তালিকা নয়।"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Toto není seznam webových odkazů z nabídky Sdílet › Nokren."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dies ist keine Liste mit Weblinks aus „Teilen“ › Nokren."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Esto no es una lista de enlaces web de Compartir › Nokren."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Esto no es una lista de enlaces web de Compartir › Nokren."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ce n’est pas une liste de liens web provenant de Partager › Nokren."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "यह शेयर करें › Nokren से आई वेब लिंक की सूची नहीं है।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ini bukan daftar tautan web dari Bagikan › Nokren."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Questo non è un elenco di link web da Condividi › Nokren."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "これは「共有」› Nokrenから送られたWebリンクのリストではありません。"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Бұл «Бөлісу» › Nokren жіберген веб-сілтемелер тізімі емес."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "공유 › Nokren에서 보낸 웹 링크 목록이 아닙니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dit is geen lijst met weblinks van Deel › Nokren."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "To nie jest lista łączy internetowych z Udostępnij › Nokren."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Isto não é uma lista de links da web de Compartilhar › Nokren."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Isto não é uma lista de ligações web de Partilhar › Nokren."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Это не список веб-ссылок из меню «Поделиться» › Nokren."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Det här är inte en lista med webblänkar från Dela › Nokren."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "นี่ไม่ใช่รายการลิงก์เว็บจาก แชร์ › Nokren"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Bu, Paylaş › Nokren’den gelen bir web bağlantısı listesi değil."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Це не список вебпосилань із «Поширити» › Nokren."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "یہ شیئر کریں › Nokren سے آنے والے ویب لنکس کی فہرست نہیں ہے۔"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Bu “Ulashish” › Nokren yuborgan veb-havolalar roʻyxati emas."
+          }
+        },
+        "uz-Cyrl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Бу “Улашиш” › Nokren юборган веб-ҳаволалар рўйхати эмас."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Đây không phải là danh sách liên kết web từ Chia sẻ › Nokren."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "这不是来自“共享”› Nokren 的网页链接列表。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "這不是來自「分享」› Nokren 的網頁連結列表。"
+          }
+        }
+      }
+    },
+    "This job was stopped before it finished." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "أُوقفت هذه المهمة قبل أن تكتمل."
+          }
+        },
+        "be" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Гэта задача спынена да завяршэння."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "এই কাজ শেষ হওয়ার আগেই থামানো হয়েছে।"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tato úloha byla zastavena před dokončením."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dieser Auftrag wurde gestoppt, bevor er fertig war."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Esta tarea se detuvo antes de terminar."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Esta tarea se detuvo antes de terminar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cette tâche a été arrêtée avant la fin."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "यह कार्य पूरा होने से पहले रोक दिया गया।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tugas ini dihentikan sebelum selesai."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Questa attività è stata interrotta prima della fine."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "このジョブは完了する前に停止されました。"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Бұл тапсырма аяқталмай тұрып тоқтатылды."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "이 작업은 끝나기 전에 중단되었습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Deze taak is gestopt voordat hij klaar was."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "To zadanie zatrzymano przed zakończeniem."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Esta tarefa foi interrompida antes de terminar."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Esta tarefa foi parada antes de terminar."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Задача остановлена до завершения."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Det här jobbet stoppades innan det var klart."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "งานนี้ถูกหยุดก่อนเสร็จสิ้น"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Bu iş bitmeden durduruldu."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Це завдання зупинено до завершення."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "یہ کام مکمل ہونے سے پہلے روک دیا گیا۔"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Bu vazifa tugamasidan oldin toʻxtatildi."
+          }
+        },
+        "uz-Cyrl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Бу вазифа тугамасидан олдин тўхтатилди."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tác vụ này đã bị dừng trước khi hoàn tất."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "此任务在完成前已停止。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "此任務在完成前已停止。"
           }
         }
       }
@@ -106245,6 +107318,184 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無限制"
+          }
+        }
+      }
+    },
+    "Unlock" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "فتح القفل"
+          }
+        },
+        "be" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Разблакіраваць"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "আনলক করুন"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Odemknout"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Entsperren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Desbloquear"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Desbloquear"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Déverrouiller"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "अनलॉक करें"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Buka Kunci"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sblocca"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ロックを解除"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Құлпын ашу"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "잠금 해제"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ontgrendel"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Odblokuj"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Desbloquear"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Desbloquear"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Открыть"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lås upp"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ปลดล็อค"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Kilidi Aç"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Розблокувати"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "غیر مقفل کریں"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Qulfdan chiqarish"
+          }
+        },
+        "uz-Cyrl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Қулфдан чиқариш"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mở khóa"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "解锁"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "解鎖"
           }
         }
       }
@@ -114126,6 +115377,7 @@
       }
     },
     "“%@” is available." : {
+      "extractionState" : "manual",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -114661,6 +115913,7 @@
       }
     },
     "“%@” is no longer at %@. It was moved, renamed or deleted." : {
+      "extractionState" : "manual",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -114839,6 +116092,7 @@
       }
     },
     "“%@” is on “%@”, which isn't connected." : {
+      "extractionState" : "manual",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -115016,181 +116270,181 @@
         }
       }
     },
-    "“%@” is password protected. Open it with the password: nokren doc convert --password … \"%@\"" : {
+    "“%@” is password protected. Open it in Nokren and enter the password, or use: nokren doc convert --password … \"%@\"" : {
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "”⁨%@⁩“ محمي بكلمة سر. افتحه بكلمة السر: ⁨nokren doc convert --password … \"%@\"⁩"
+            "value" : "”⁨%@⁩“ محمي بكلمة سر. افتحه في Nokren وأدخل كلمة السر، أو استخدم: ⁨nokren doc convert --password … \"%@\"⁩"
           }
         },
         "be" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "«%@» абаронены паролем. Адкрыйце яго з паролем: nokren doc convert --password … \"%@\""
+            "value" : "«%@» абаронены паролем. Адкрыйце яго ў Nokren і ўвядзіце пароль або выкарыстайце: nokren doc convert --password … \"%@\""
           }
         },
         "bn" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "“%@” পাসওয়ার্ড দিয়ে সুরক্ষিত। পাসওয়ার্ড দিয়ে এটি খুলুন: nokren doc convert --password … \"%@\""
+            "value" : "“%@” পাসওয়ার্ড দিয়ে সুরক্ষিত। এটি Nokren-এ খুলে পাসওয়ার্ড লিখুন, অথবা ব্যবহার করুন: nokren doc convert --password … \"%@\""
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "„%@“ je chráněn heslem. Otevřete ho s heslem: nokren doc convert --password … \"%@\""
+            "value" : "„%@“ je chráněn heslem. Otevřete ho v Nokrenu a zadejte heslo, nebo použijte: nokren doc convert --password … \"%@\""
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "„%@“ ist passwortgeschützt. Öffne es mit dem Passwort: nokren doc convert --password … \"%@\""
+            "value" : "„%@“ ist passwortgeschützt. Öffne es in Nokren und gib das Passwort ein oder verwende: nokren doc convert --password … \"%@\""
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "«%@» está protegido con contraseña. Ábrelo con la contraseña: nokren doc convert --password … \"%@\""
+            "value" : "«%@» está protegido con contraseña. Ábrelo en Nokren e introduce la contraseña, o usa: nokren doc convert --password … \"%@\""
           }
         },
         "es-419" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "“%@” está protegido con contraseña. Ábrelo con la contraseña: nokren doc convert --password … \"%@\""
+            "value" : "“%@” está protegido con contraseña. Ábrelo en Nokren e ingresa la contraseña, o usa: nokren doc convert --password … \"%@\""
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "« %@ » est protégé par un mot de passe. Ouvrez-le avec le mot de passe : nokren doc convert --password … \"%@\""
+            "value" : "« %@ » est protégé par un mot de passe. Ouvrez-le dans Nokren et saisissez le mot de passe, ou utilisez : nokren doc convert --password … \"%@\""
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "“%@” पासवर्ड से सुरक्षित है। इसे पासवर्ड के साथ खोलें: nokren doc convert --password … \"%@\""
+            "value" : "“%@” पासवर्ड से सुरक्षित है। इसे Nokren में खोलकर पासवर्ड दर्ज करें या इसका उपयोग करें: nokren doc convert --password … \"%@\""
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "“%@” dilindungi kata sandi. Buka dengan kata sandinya: nokren doc convert --password … \"%@\""
+            "value" : "“%@” dilindungi kata sandi. Buka di Nokren dan masukkan kata sandinya, atau gunakan: nokren doc convert --password … \"%@\""
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "«%@» è protetto da password. Aprilo con la password: nokren doc convert --password … \"%@\""
+            "value" : "«%@» è protetto da password. Aprilo in Nokren e inserisci la password, oppure usa: nokren doc convert --password … \"%@\""
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "“%@”はパスワードで保護されています。パスワードを指定して開いてください：nokren doc convert --password … \"%@\""
+            "value" : "“%@”はパスワードで保護されています。Nokrenで開いてパスワードを入力するか、次を使用してください：nokren doc convert --password … \"%@\""
           }
         },
         "kk" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "«%@» құпиясөзбен қорғалған. Оны құпиясөзбен ашыңыз: nokren doc convert --password … \"%@\""
+            "value" : "«%@» құпиясөзбен қорғалған. Оны Nokren ішінде ашып, құпиясөзді енгізіңіз немесе мынаны пайдаланыңыз: nokren doc convert --password … \"%@\""
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "‘%@’ 항목은 암호로 보호되어 있습니다. 암호를 사용해 여십시오: nokren doc convert --password … \"%@\""
+            "value" : "‘%@’ 항목은 암호로 보호되어 있습니다. Nokren에서 열어 암호를 입력하거나 다음을 사용하십시오: nokren doc convert --password … \"%@\""
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "‘%@’ is met een wachtwoord beveiligd. Open het met het wachtwoord: nokren doc convert --password … \"%@\""
+            "value" : "‘%@’ is met een wachtwoord beveiligd. Open het in Nokren en voer het wachtwoord in, of gebruik: nokren doc convert --password … \"%@\""
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "„%@” jest chroniony hasłem. Otwórz go z hasłem: nokren doc convert --password … \"%@\""
+            "value" : "„%@” jest chroniony hasłem. Otwórz go w Nokren i wpisz hasło lub użyj: nokren doc convert --password … \"%@\""
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "“%@” é protegido por senha. Abra-o com a senha: nokren doc convert --password … \"%@\""
+            "value" : "“%@” é protegido por senha. Abra-o no Nokren e digite a senha ou use: nokren doc convert --password … \"%@\""
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "“%@” está protegido por palavra-passe. Abra-o com a palavra-passe: nokren doc convert --password … \"%@\""
+            "value" : "“%@” está protegido por palavra-passe. Abra-o no Nokren e introduza a palavra-passe ou use: nokren doc convert --password … \"%@\""
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "«%@» защищён паролем. Откройте его с паролем: nokren doc convert --password … \"%@\""
+            "value" : "«%@» защищён паролем. Откройте его в Nokren и введите пароль или используйте: nokren doc convert --password … \"%@\""
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "”%@” är lösenordsskyddad. Öppna den med lösenordet: nokren doc convert --password … \"%@\""
+            "value" : "”%@” är lösenordsskyddad. Öppna den i Nokren och ange lösenordet, eller använd: nokren doc convert --password … \"%@\""
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "“%@” มีการป้องกันด้วยรหัสผ่าน เปิดด้วยรหัสผ่าน: nokren doc convert --password … \"%@\""
+            "value" : "“%@” มีการป้องกันด้วยรหัสผ่าน เปิดใน Nokren แล้วป้อนรหัสผ่าน หรือใช้: nokren doc convert --password … \"%@\""
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "“%@” parola korumalı. Parolayla açın: nokren doc convert --password … \"%@\""
+            "value" : "“%@” parola korumalı. Nokren’de açıp parolayı girin veya şunu kullanın: nokren doc convert --password … \"%@\""
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "«%@» захищено паролем. Відкрийте його з паролем: nokren doc convert --password … \"%@\""
+            "value" : "«%@» захищено паролем. Відкрийте його в Nokren і введіть пароль або використайте: nokren doc convert --password … \"%@\""
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "“⁨%@⁩” پاس ورڈ سے محفوظ ہے۔ اسے پاس ورڈ کے ساتھ کھولیں: ⁦nokren doc convert --password … \"⁨%@⁩\"⁩"
+            "value" : "“⁨%@⁩” پاس ورڈ سے محفوظ ہے۔ اسے Nokren میں کھول کر پاس ورڈ درج کریں، یا یہ استعمال کریں: ⁦nokren doc convert --password … \"⁨%@⁩\"⁩"
           }
         },
         "uz" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "“%@” parol bilan himoyalangan. Uni parol bilan oching: nokren doc convert --password … \"%@\""
+            "value" : "“%@” parol bilan himoyalangan. Uni Nokren’da ochib, parolni kiriting yoki buni ishlating: nokren doc convert --password … \"%@\""
           }
         },
         "uz-Cyrl" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "“%@” парол билан ҳимояланган. Уни парол билан очинг: nokren doc convert --password … \"%@\""
+            "value" : "“%@” парол билан ҳимояланган. Уни Nokren’да очиб, паролни киритинг ёки буни ишлатинг: nokren doc convert --password … \"%@\""
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "“%@” được bảo vệ bằng mật khẩu. Hãy mở bằng mật khẩu: nokren doc convert --password … \"%@\""
+            "value" : "“%@” được bảo vệ bằng mật khẩu. Hãy mở trong Nokren và nhập mật khẩu, hoặc dùng: nokren doc convert --password … \"%@\""
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "“%@”受密码保护。请使用密码打开：nokren doc convert --password … \"%@\""
+            "value" : "“%@”受密码保护。请在 Nokren 中打开并输入密码，或使用：nokren doc convert --password … \"%@\""
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "「%@」受密碼保護。請使用密碼打開：nokren doc convert --password … \"%@\""
+            "value" : "「%@」受密碼保護。請在 Nokren 中打開並輸入密碼，或使用：nokren doc convert --password … \"%@\""
           }
         }
       }
