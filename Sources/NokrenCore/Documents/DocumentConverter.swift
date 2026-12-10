@@ -20,24 +20,15 @@ public struct DocumentConverter: Sendable {
         let output: URL
         do {
             try fileManager.createDirectory(at: destination, withIntermediateDirectories: true)
+            let staging = try TemporaryFolder(in: destination)
+            defer { staging.remove() }
+            let temporary = staging.url.appending(path: "document")
             if request.options.preset == .agent {
-                let temporary = OutputFile.temporaryURL(in: destination, fileExtension: "")
                 try fileManager.copyItem(at: cached.package, to: temporary)
-                do {
-                    output = try OutputFile.commit(temporary, directory: destination, baseName: "\(base) Markdown", fileExtension: "")
-                } catch {
-                    try? fileManager.removeItem(at: temporary)
-                    throw error
-                }
+                output = try OutputFile.commit(temporary, directory: destination, baseName: "\(base) Markdown", fileExtension: "")
             } else {
-                let temporary = OutputFile.temporaryURL(in: destination, fileExtension: "md")
                 try fileManager.copyItem(at: cached.package.appending(path: "document.md"), to: temporary)
-                do {
-                    output = try OutputFile.commit(temporary, directory: destination, baseName: base, fileExtension: "md")
-                } catch {
-                    try? fileManager.removeItem(at: temporary)
-                    throw error
-                }
+                output = try OutputFile.commit(temporary, directory: destination, baseName: base, fileExtension: "md")
             }
         } catch {
             throw DocumentError.destinationUnavailable(destination.path)
@@ -105,11 +96,9 @@ public struct DocumentConverter: Sendable {
         }
 
         // A scratch folder keeps memory bounded on image-heavy PDFs.
-        let assetsScratch = options.extractsImages
-            ? FileManager.default.temporaryDirectory.appending(path: "nokren-assets-\(UUID().uuidString)", directoryHint: .isDirectory)
-            : nil
-        defer { if let assetsScratch { try? fileManager.removeItem(at: assetsScratch) } }
-        let document = try await PDFExtractor(options: options).extract(source, password: password, writingAssetsTo: assetsScratch, progress: progress)
+        let assetsScratch = options.extractsImages ? try TemporaryFolder(in: fileManager.temporaryDirectory) : nil
+        defer { assetsScratch?.remove() }
+        let document = try await PDFExtractor(options: options).extract(source, password: password, writingAssetsTo: assetsScratch?.url, progress: progress)
         try Task.checkCancellation()
         let bytes = OutputFile.size(of: source) ?? 0
         let info = DocumentPackage.Source(name: name, sha256: hash, bytes: bytes, pages: document.pageCount)

@@ -252,7 +252,11 @@ public struct Downloader: Sendable {
         // running (queued twice, or retried while the cancelled run is still shutting down), use a private folder.
         let lease = try StagingLease.acquire(Self.stagingName(for: request), in: stagingRoot)
         let staging = stagingRoot.appending(path: lease.name, directoryHint: .isDirectory)
-        defer { withExtendedLifetime(lease) {} }
+        defer {
+            // What stays behind for a retry keeps its lock file.
+            if !FileManager.default.fileExists(atPath: staging.path) { unlink(stagingRoot.appending(path: "\(lease.name).lock").path) }
+            withExtendedLifetime(lease) {}
+        }
         try FileManager.default.createDirectory(at: staging, withIntermediateDirectories: true)
         var stagedRequest = request
         stagedRequest.destination = staging
@@ -260,10 +264,10 @@ public struct Downloader: Sendable {
         var arguments = try YTDLP.arguments(for: stagedRequest, toolchain: toolchain)
         var environment = toolchain.childEnvironment
         var egress: EgressGuard.Lease?
-        let scratch = FileManager.default.temporaryDirectory.appending(path: "nokren-ytdlp-\(UUID().uuidString)", directoryHint: .isDirectory)
+        var scratch: TemporaryFolder?
         defer {
             if let egress { EgressGuard.shared.release(egress) }
-            try? FileManager.default.removeItem(at: scratch)
+            scratch?.remove()
         }
         if request.fromBrowser {
             guard BrowserDownloadSandbox.isAvailable else {
@@ -271,11 +275,12 @@ public struct Downloader: Sendable {
             }
             let lease = try await EgressGuard.shared.lease()
             egress = lease
-            try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
+            let denoFolder = try TemporaryFolder(in: FileManager.default.temporaryDirectory)
+            scratch = denoFolder
             let tools = [ytdlp, toolchain.ffmpeg, toolchain.jsRuntime?.url].compactMap { $0?.resolvingSymlinksInPath().deletingLastPathComponent() }
             let profile = BrowserDownloadSandbox.profile(proxyPort: lease.port, writable: [staging, FileManager.default.temporaryDirectory], readable: tools)
             arguments = ["-p", profile, ytdlp.path] + BrowserDownloadSandbox.restrict(arguments)
-            environment = BrowserDownloadSandbox.environment(environment, proxy: lease.url, denoDirectory: scratch.appending(path: "deno"))
+            environment = BrowserDownloadSandbox.environment(environment, proxy: lease.url, denoDirectory: denoFolder.url.appending(path: "deno"))
             executable = BrowserDownloadSandbox.executable
         }
 
@@ -289,6 +294,7 @@ public struct Downloader: Sendable {
                 environment: environment,
                 // Our own folder as cwd: never pick up a stray yt-dlp.conf from wherever Nokren was launched.
                 workingDirectory: staging,
+                holding: lease.childInput,
                 onStdout: { line in
                     guard let event = YTDLP.parse(line), let snapshot = tracker.consume(event) else { return }
                     progress(snapshot)
@@ -328,9 +334,20 @@ public struct Downloader: Sendable {
 
     public static func removeStaleStaging(olderThan age: TimeInterval = 7 * 24 * 3600, in root: URL = Downloader.defaultStagingRoot) {
         let folders = (try? FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
-        for folder in folders {
-            let modified = (try? folder.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
-            if Date().timeIntervalSince(modified) > age { try? FileManager.default.removeItem(at: folder) }
+        func isStale(_ url: URL) -> Bool {
+            guard let modified = try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate else { return false }
+            return Date().timeIntervalSince(modified) > age
+        }
+        for name in Set(folders.map { $0.pathExtension == "lock" ? $0.deletingPathExtension().lastPathComponent : $0.lastPathComponent }) {
+            let folder = root.appending(path: name, directoryHint: .isDirectory)
+            let lock = root.appending(path: "\(name).lock")
+            let exists = FileManager.default.fileExists(atPath: folder.path)
+            // The lock's own date says nothing (taking it again doesn't touch the file), so it goes with its folder,
+            // and only while nobody holds it.
+            guard isStale(exists ? folder : lock), let lease = FileLease.acquire(lock.path) else { continue }
+            try? FileManager.default.removeItem(at: folder)
+            unlink(lock.path)
+            lease.release()
         }
     }
 
@@ -370,30 +387,19 @@ public struct Downloader: Sendable {
     }
 }
 
-/// flock conflicts between separate opens, so it also guards against the CLI running alongside the app.
-final class StagingLease: @unchecked Sendable {
+struct StagingLease: Sendable {
     let name: String
-    private let descriptor: Int32
+    private let lock: FileLease
 
-    private init(name: String, descriptor: Int32) {
-        self.name = name
-        self.descriptor = descriptor
-    }
+    /// For `ProcessRunner.run(holding:)`: a yt-dlp that outlives a killed Nokren keeps its folder to itself.
+    var childInput: FileHandle { lock.standardInput }
 
     static func acquire(_ preferred: String, in root: URL) throws -> StagingLease {
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         for name in [preferred, "\(preferred)-\(UUID().uuidString.prefix(8))"] {
-            let fd = open(root.appending(path: "\(name).lock").path, O_CREAT | O_RDWR | O_CLOEXEC, 0o644)
-            guard fd >= 0 else { break }
-            if flock(fd, LOCK_EX | LOCK_NB) == 0 { return StagingLease(name: name, descriptor: fd) }
-            close(fd)
+            if let lock = FileLease.acquire(root.appending(path: "\(name).lock").path) { return StagingLease(name: name, lock: lock) }
         }
         throw DownloadError.destinationUnavailable(root.path)
-    }
-
-    deinit {
-        flock(descriptor, LOCK_UN)
-        close(descriptor)
     }
 }
 

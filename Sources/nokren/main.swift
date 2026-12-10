@@ -199,9 +199,21 @@ func downloadSpeakerModel(store: URL, policy: ModelDownloadPolicy) async {
     }
 }
 
+/// What killed runs left behind. Usually there is nothing to look at; a slow volume holds a command up for a second at
+/// most, and what isn't done by then is left to the next one.
+func recoverTemporaryFolders() {
+    let done = DispatchSemaphore(value: 0)
+    DispatchQueue.global().async {
+        TemporaryFolder.recover()
+        done.signal()
+    }
+    _ = done.wait(timeout: .now() + 1)
+}
+
 let argv = CommandLine.arguments
 guard argv.count >= 2 else { fail(usage) }
 let settings = NokrenSettings()
+recoverTemporaryFolders()
 
 switch argv[1] {
 case "download":

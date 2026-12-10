@@ -88,13 +88,15 @@ public enum ImageConverter {
         let outputOrientation = bakeOrientation ? 1 : orientation
 
         let directory = request.destinationDirectory
+        let staging: TemporaryFolder
         do {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            staging = try TemporaryFolder(in: directory)
         } catch {
             throw ImageConversionError.destinationUnavailable(directory.path)
         }
-        let temporary = OutputFile.temporaryURL(in: directory, fileExtension: format.fileExtension)
-        defer { try? FileManager.default.removeItem(at: temporary) }
+        defer { staging.remove() }
+        let temporary = staging.url.appending(path: "image.\(format.fileExtension)")
 
         if format == .webp {
             var xmp: Data?

@@ -48,11 +48,7 @@ public struct Transcriber: Sendable {
         }
         let prepared = try await extractAudioIfVideo(request.source, progress: progress)
         notes.append(contentsOf: prepared.notes)
-        defer {
-            if prepared.audioFile != request.source {
-                try? FileManager.default.removeItem(at: prepared.audioFile.deletingLastPathComponent())
-            }
-        }
+        defer { prepared.scratch?.remove() }
 
         let result = try await engine.transcribe(audioFile: prepared.audioFile, options: options, progress: progress)
         let multilingual = TranscriptionModel.isMultilingual(options.model, store: store)
@@ -73,8 +69,15 @@ public struct Transcriber: Sendable {
         }
 
         try Task.checkCancellation()
-        try FileManager.default.createDirectory(at: request.destinationDirectory, withIntermediateDirectories: true)
         let baseName = request.source.deletingPathExtension().lastPathComponent
+        let staging: TemporaryFolder
+        do {
+            try FileManager.default.createDirectory(at: request.destinationDirectory, withIntermediateDirectories: true)
+            staging = try TemporaryFolder(in: request.destinationDirectory)
+        } catch {
+            throw ImageConversionError.destinationUnavailable(request.destinationDirectory.path)
+        }
+        defer { staging.remove() }
         var outputs: [URL] = []
         do {
             for format in TranscriptionExport.allCases where options.exports.contains(format) {
@@ -85,10 +88,9 @@ public struct Transcriber: Sendable {
                 case .json: contents = TranscriptionExporter.json(result, model: options.model, speakerNames: options.speakerNames)
                 case .srt, .vtt: contents = TranscriptionExporter.subtitles(result.segments, format: format, speakerNames: options.speakerNames)
                 }
-                let temporary = OutputFile.temporaryURL(in: request.destinationDirectory, fileExtension: format.rawValue)
-                defer { try? FileManager.default.removeItem(at: temporary) }
+                let temporary = staging.url.appending(path: "transcript.\(format.rawValue)")
                 do {
-                    try Data(contents.utf8).write(to: temporary, options: .atomic)
+                    try Data(contents.utf8).write(to: temporary)
                     outputs.append(try OutputFile.commit(temporary, directory: request.destinationDirectory, baseName: baseName, fileExtension: format.rawValue))
                 } catch {
                     throw ImageConversionError.destinationUnavailable(request.destinationDirectory.path)
@@ -107,6 +109,7 @@ public struct Transcriber: Sendable {
     private struct Prepared: Sendable {
         var audioFile: URL
         var notes: [String]
+        var scratch: TemporaryFolder?
     }
 
     /// Audio in containers AVAudioFile can't open (audio-only WebM, Matroska) is extracted like video.
@@ -129,19 +132,19 @@ public struct Transcriber: Sendable {
         options.purpose = .extractAudio
         options.audioFormat = .aac
         options.copyAudioWhenPossible = false
-        let scratch = FileManager.default.temporaryDirectory.appending(path: "nokren-transcribe-\(UUID().uuidString)", directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
+        let scratch = try TemporaryFolder(in: FileManager.default.temporaryDirectory)
         do {
             let outcome = try await MediaConverter(toolchain: toolchain).run(
-                MediaConversionRequest(source: source, destinationDirectory: scratch, options: options)
+                MediaConversionRequest(source: source, destinationDirectory: scratch.url, options: options)
             ) { _ in }
             guard let audio = outcome.outputs.first else {
                 throw TranscriptionError.engineFailed(source.lastPathComponent, log: ["audio extraction produced no file"])
             }
             return Prepared(audioFile: audio, notes: [isVideo ? String(localized: "Audio was extracted from the video before transcription.")
-                                                              : String(localized: "The audio was converted with ffmpeg first; WhisperKit can't read this container.")])
+                                                              : String(localized: "The audio was converted with ffmpeg first; WhisperKit can't read this container.")],
+                            scratch: scratch)
         } catch {
-            try? FileManager.default.removeItem(at: scratch)
+            scratch.remove()
             throw error
         }
     }

@@ -57,12 +57,12 @@ public enum SpeakerModel {
             let plan = try await plan()
             try fileManager.createDirectory(at: store, withIntermediateDirectories: true)
             try TranscriptionModel.check(plan, name: displayName, maxBytes: nil, availableBytes: TranscriptionModel.availableBytes(at: store))
-            let staging = try fileManager.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: store, create: true)
-            defer { try? fileManager.removeItem(at: staging) }
-            let hub = try await TranscriptionModel.fetch(plan, revision: { _ in revision }, into: staging, progress: progress)
+            let staging = try TemporaryFolder(in: store)
+            defer { staging.remove() }
+            let hub = try await TranscriptionModel.fetch(plan, revision: { _ in revision }, into: staging.url, progress: progress)
             let downloaded = hub.localRepoLocation(HubApiWrapper.Repo(id: repo))
             // Only the three model folders; the Hub client's own cache folder stays behind.
-            let model = staging.appending(path: name, directoryHint: .isDirectory)
+            let model = staging.url.appending(path: name, directoryHint: .isDirectory)
             for top in Set(parts.map { String($0.folder.split(separator: "/")[0]) }) {
                 try fileManager.createDirectory(at: model, withIntermediateDirectories: true)
                 try fileManager.moveItem(at: downloaded.appending(path: top), to: model.appending(path: top))

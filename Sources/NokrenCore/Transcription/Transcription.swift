@@ -375,7 +375,9 @@ public enum TranscriptionModel {
     static let customModelLimit: Int64 = 4_000_000_000
 
     static func availableBytes(at folder: URL) -> Int64? {
-        (try? folder.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]))?.volumeAvailableCapacityForImportantUsage
+        // "Important usage" counts space macOS can purge; volumes it doesn't manage (exFAT, FAT) report 0 there.
+        let values = try? folder.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey, .volumeAvailableCapacityKey])
+        return [values?.volumeAvailableCapacityForImportantUsage, values?.volumeAvailableCapacity.map(Int64.init)].compactMap { $0 }.max()
     }
 
     @discardableResult
@@ -403,10 +405,10 @@ public enum TranscriptionModel {
             let plan = try await plan(source)
             try fileManager.createDirectory(at: store, withIntermediateDirectories: true)
             try check(plan, name: name, maxBytes: maxBytes ?? (fromCatalog ? nil : customModelLimit), availableBytes: availableBytes(at: store))
-            let staging = try fileManager.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: store, create: true)
-            defer { try? fileManager.removeItem(at: staging) }
+            let staging = try TemporaryFolder(in: store)
+            defer { staging.remove() }
 
-            let hub = try await fetch(plan, revision: { $0 == source.repo ? source.revision : "main" }, into: staging, progress: progress)
+            let hub = try await fetch(plan, revision: { $0 == source.repo ? source.revision : "main" }, into: staging.url, progress: progress)
 
             let model = hub.localRepoLocation(HubApiWrapper.Repo(id: source.repo)).appending(path: source.folder, directoryHint: .isDirectory)
             // Without a local tokenizer WhisperKit fetches one on every load into ~/Documents/huggingface.

@@ -16,13 +16,15 @@ public enum ProcessRunnerError: Error, LocalizedError {
     }
 }
 
-/// Never through a shell.
+/// Never through a shell. `holding` (`FileLease.standardInput`) becomes the child's standard input, so the lock lasts as
+/// long as the child even if this process is killed; the tools Nokren runs read nothing from there.
 public enum ProcessRunner {
     public static func run(
         _ executable: URL,
         arguments: [String],
         environment: [String: String]? = nil,
         workingDirectory: URL? = nil,
+        holding lock: FileHandle? = nil,
         onStdout: @escaping @Sendable (String) -> Void = { _ in },
         onStderr: @escaping @Sendable (String) -> Void = { _ in }
     ) async throws -> ProcessResult {
@@ -36,7 +38,7 @@ public enum ProcessRunner {
             exitContinuation.yield(finished.terminationStatus)
             exitContinuation.finish()
         }
-        process.standardInput = FileHandle.nullDevice
+        process.standardInput = lock ?? FileHandle.nullDevice
 
         let stdout = Pipe()
         let stderr = Pipe()

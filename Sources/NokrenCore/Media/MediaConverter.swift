@@ -44,9 +44,15 @@ public struct MediaConverter: Sendable {
         let options = request.options
         let outputExtension = options.purpose == .extractAudio ? options.audioFormat.fileExtension : options.container.rawValue
 
-        try FileManager.default.createDirectory(at: request.destinationDirectory, withIntermediateDirectories: true)
-        let temporary = OutputFile.temporaryURL(in: request.destinationDirectory, fileExtension: outputExtension)
-        defer { try? FileManager.default.removeItem(at: temporary) }
+        let staging: TemporaryFolder
+        do {
+            try FileManager.default.createDirectory(at: request.destinationDirectory, withIntermediateDirectories: true)
+            staging = try TemporaryFolder(in: request.destinationDirectory)
+        } catch {
+            throw ImageConversionError.destinationUnavailable(request.destinationDirectory.path)
+        }
+        defer { staging.remove() }
+        let temporary = staging.url.appending(path: "media.\(outputExtension)")
 
         progress(JobProgress(phase: "Preparing"))
         func encode(hardwareDecode: Bool) async throws -> ProcessResult {
@@ -54,7 +60,7 @@ public struct MediaConverter: Sendable {
             let arguments = ["-hide_banner", "-nostdin", "-y"]
                 + Self.arguments(request: request, probe: probe, hardwareDecode: hardwareDecode)
                 + ["-progress", "pipe:1", "-nostats", temporary.path]
-            return try await ProcessRunner.run(ffmpeg, arguments: arguments) { line in
+            return try await ProcessRunner.run(ffmpeg, arguments: arguments, holding: staging.childInput) { line in
                 if let update = tracker.ingest(line) { progress(update) }
             }
         }

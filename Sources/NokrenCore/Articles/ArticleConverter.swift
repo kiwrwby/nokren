@@ -45,14 +45,11 @@ public struct ArticleConverter: Sendable {
         let output: URL
         do {
             try FileManager.default.createDirectory(at: request.destinationDirectory, withIntermediateDirectories: true)
-            let temporary = OutputFile.temporaryURL(in: request.destinationDirectory, fileExtension: "md")
+            let staging = try TemporaryFolder(in: request.destinationDirectory)
+            defer { staging.remove() }
+            let temporary = staging.url.appending(path: "article.md")
             try Data(article.markdown.utf8).write(to: temporary)
-            do {
-                output = try OutputFile.commit(temporary, directory: request.destinationDirectory, baseName: Self.fileName(article.title, url: request.pageURL), fileExtension: "md")
-            } catch {
-                try? FileManager.default.removeItem(at: temporary)
-                throw error
-            }
+            output = try OutputFile.commit(temporary, directory: request.destinationDirectory, baseName: Self.fileName(article.title, url: request.pageURL), fileExtension: "md")
         } catch {
             throw ArticleError.destinationUnavailable(request.destinationDirectory.path)
         }

@@ -20,24 +20,7 @@ public struct DocumentCacheSettings: Codable, Sendable, Equatable {
 public enum DocumentCache {
     public static let defaultDirectory = URL.cachesDirectory.appending(path: "Nokren/documents", directoryHint: .isDirectory)
 
-    public final class Lease {
-        private var descriptor: Int32
-
-        fileprivate init(descriptor: Int32) {
-            self.descriptor = descriptor
-        }
-
-        func release() {
-            guard descriptor >= 0 else { return }
-            flock(descriptor, LOCK_UN)
-            close(descriptor)
-            descriptor = -1
-        }
-
-        deinit {
-            release()
-        }
-    }
+    public typealias Lease = FileLease
 
     public struct Entry: Sendable, Equatable {
         public let key: String
@@ -56,25 +39,10 @@ public enum DocumentCache {
         directory.appending(path: "\(key).lock")
     }
 
-    /// Cleanup unlinks a lock file once the package is gone, so a lock is valid only if the path still names the
-    /// inode we locked.
-    private static func lock(_ path: String, _ operation: Int32) -> Lease? {
-        let descriptor = open(path, O_CREAT | O_RDWR | O_CLOEXEC | O_NOFOLLOW, 0o644)
-        guard descriptor >= 0 else { return nil }
-        var held = stat()
-        var current = stat()
-        if flock(descriptor, operation | LOCK_NB) == 0, fstat(descriptor, &held) == 0, lstat(path, &current) == 0,
-           held.st_dev == current.st_dev, held.st_ino == current.st_ino {
-            return Lease(descriptor: descriptor)
-        }
-        close(descriptor)
-        return nil
-    }
-
     static func sharedLease(for key: String, in directory: URL) async throws -> Lease? {
         let path = lockURL(for: key, in: directory).path
         for _ in 0..<100 {
-            if let lease = lock(path, LOCK_SH) { return lease }
+            if let lease = FileLease.acquire(path, LOCK_SH) { return lease }
             try await Task.sleep(for: .milliseconds(50))
         }
         return nil
@@ -142,10 +110,9 @@ public enum DocumentCache {
     @discardableResult
     public static func applyPolicy(_ settings: DocumentCacheSettings, in directory: URL = defaultDirectory) -> Cleanup {
         guard FileManager.default.fileExists(atPath: directory.path),
-              let guardLease = lock(directory.appending(path: ".cleanup.lock").path, LOCK_EX) else { return Cleanup() }
+              let guardLease = FileLease.acquire(directory.appending(path: ".cleanup.lock").path) else { return Cleanup() }
         return withExtendedLifetime(guardLease) {
             removeLeftovers(in: directory)
-            removeAbandonedFigureScratch()
             var cleanup = Cleanup()
             var kept: [Entry] = []
             let cutoff = settings.maxAgeDays > 0 ? Date(timeIntervalSinceNow: -Double(settings.maxAgeDays) * 86_400) : .distantPast
@@ -169,7 +136,7 @@ public enum DocumentCache {
     @discardableResult
     private static func evict(_ entry: Entry, in directory: URL, into cleanup: inout Cleanup, unlessUsedSince listed: Date? = nil) -> Bool {
         let lockPath = lockURL(for: entry.key, in: directory).path
-        guard let lease = lock(lockPath, LOCK_EX) else {
+        guard let lease = FileLease.acquire(lockPath) else {
             cleanup.skipped += 1
             return false
         }
@@ -186,17 +153,6 @@ public enum DocumentCache {
             cleanup.removed += 1
             cleanup.freedBytes += entry.bytes
             return true
-        }
-    }
-
-    /// A live extraction adds files as it goes, so a day without a change means nobody owns the folder.
-    static func removeAbandonedFigureScratch() {
-        let fileManager = FileManager.default
-        let temporary = fileManager.temporaryDirectory
-        guard let contents = try? fileManager.contentsOfDirectory(at: temporary, includingPropertiesForKeys: [.contentModificationDateKey]) else { return }
-        for url in contents where url.lastPathComponent.hasPrefix("nokren-assets-") {
-            let modified = (try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
-            if modified < Date(timeIntervalSinceNow: -86_400) { try? fileManager.removeItem(at: url) }
         }
     }
 
@@ -222,7 +178,7 @@ public enum DocumentCache {
         let path = lockURL(for: key, in: directory).path
         guard FileManager.default.fileExists(atPath: path),
               !FileManager.default.fileExists(atPath: directory.appending(path: key).path),
-              let lease = lock(path, LOCK_EX) else { return }
+              let lease = FileLease.acquire(path) else { return }
         withExtendedLifetime(lease) {
             if !FileManager.default.fileExists(atPath: directory.appending(path: key).path) { unlink(path) }
         }
