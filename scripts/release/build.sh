@@ -70,6 +70,8 @@ sign=(codesign --force --options runtime --sign "${identity:--}")
 # Helpers first: their identifiers are what the app's peer check and users' allow-lists name.
 "${sign[@]}" --identifier app.nokren.browser-host "$app/Contents/Helpers/nokren-browser-host"
 "${sign[@]}" --identifier app.nokren.cli "$app/Contents/Helpers/nokren"
+# With its entitlements: re-signing without them drops the sandbox, and macOS loads no unsandboxed share extension.
+"${sign[@]}" --entitlements ShareExtension/NokrenShare.entitlements "$app/Contents/PlugIns/NokrenShare.appex"
 "${sign[@]}" "$app"
 
 version=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$app/Contents/Info.plist")

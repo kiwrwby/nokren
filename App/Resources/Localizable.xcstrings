@@ -36129,6 +36129,184 @@
         }
       }
     },
+    "Couldn't save shared items to “%@”" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تعذّر حفظ العناصر المشارَكة في ”⁨%@⁩“"
+          }
+        },
+        "be" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не ўдалося захаваць дасланае ў «%@»"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "শেয়ার করা আইটেম “%@”-এ সংরক্ষণ করা যায়নি"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sdílené položky nelze uložit do „%@“"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geteilte Objekte konnten nicht in „%@“ gesichert werden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se han podido guardar los elementos compartidos en «%@»"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudieron guardar los elementos compartidos en “%@”"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible d’enregistrer les éléments partagés dans « %@ »"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "साझा किए गए आइटम “%@” में सहेजे नहीं जा सके"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak dapat menyimpan item yang dibagikan ke “%@”"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile salvare gli elementi condivisi in «%@»"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "共有した項目を“%@”に保存できませんでした"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Жіберілгенді «%@» ішіне сақтау мүмкін болмады"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "공유된 항목을 ‘%@’에 저장할 수 없음"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kan gedeelde onderdelen niet bewaren in ‘%@’"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie można zapisać udostępnionych rzeczy w „%@”"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível salvar os itens compartilhados em “%@”"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível guardar os elementos partilhados em “%@”"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось сохранить отправленное в «%@»"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Det gick inte att spara delade objekt i ”%@”"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่สามารถบันทึกรายการที่แชร์ไปยัง “%@”"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paylaşılan öğeler “%@” konumuna kaydedilemedi"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не вдалося зберегти надіслане в «%@»"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "شیئر کیے گئے آئٹمز “⁨%@⁩” میں محفوظ نہیں ہو سکے"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ulashilganlarni “%@” ichiga saqlab bo‘lmadi"
+          }
+        },
+        "uz-Cyrl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Улашилганларни “%@” ичига сақлаб бўлмади"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không thể lưu các mục được chia sẻ vào “%@”"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法将共享的项目存储到“%@”"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法將分享的項目儲存到「%@」"
+          }
+        }
+      }
+    },
     "Couldn't stage the PDF." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -72543,6 +72721,184 @@
         }
       }
     },
+    "Open Extension Settings…" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "فتح إعدادات الملحقات…"
+          }
+        },
+        "be" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Адкрыць налады пашырэнняў…"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এক্সটেনশন সেটিংস খুলুন…"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otevřít nastavení rozšíření…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erweiterungseinstellungen öffnen …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir los ajustes de extensiones…"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir la configuración de extensiones…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir les réglages des extensions…"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "एक्सटेंशन सेटिंग्ज़ खोलें…"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buka Pengaturan Ekstensi…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri le impostazioni delle estensioni…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "機能拡張設定を開く…"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кеңейтім параметрлерін ашу…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "확장 프로그램 설정 열기…"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open extensie-instellingen…"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otwórz ustawienia rozszerzeń…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir Ajustes de Extensões…"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir as definições de extensões…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открыть настройки расширений…"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öppna tilläggsinställningar…"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เปิดการตั้งค่าส่วนขยาย…"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uzantı Ayarlarını Aç…"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відкрити параметри розширень…"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ایکسٹینشن سیٹنگز کھولیں…"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kengaytma sozlamalarini ochish…"
+          }
+        },
+        "uz-Cyrl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кенгайтма созламаларини очиш…"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mở cài đặt tiện ích mở rộng…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开扩展设置…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打開延伸功能設定…"
+          }
+        }
+      }
+    },
     "Open Files" : {
       "localizations" : {
         "ar" : {
@@ -86573,6 +86929,184 @@
         }
       }
     },
+    "Send images, audio, video, PDFs and web links to Nokren from the Share menu of any app. macOS adds new share extensions turned off: turn Nokren on in the extension settings, or in the list of extensions at the end of a Share menu." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أرسل الصور والصوت والفيديو وملفات PDF وروابط الويب إلى Nokren من قائمة المشاركة في أي تطبيق. يضيف macOS ملحقات المشاركة الجديدة وهي متوقفة: شغّل Nokren في إعدادات الملحقات، أو في قائمة الملحقات في آخر قائمة المشاركة."
+          }
+        },
+        "be" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Адпраўляйце ў Nokren выявы, аўдыя, відэа, PDF і вэб-спасылкі з меню «Абагуліць» любой праграмы. macOS дадае новыя пашырэнні для меню «Абагуліць» выключанымі: уключыце Nokren у наладах пашырэнняў або ў спісе пашырэнняў у канцы меню «Абагуліць»."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "যেকোনো অ্যাপের শেয়ার মেনু থেকে ছবি, অডিও, ভিডিও, PDF ও ওয়েব লিংক Nokren-এ পাঠান। macOS নতুন শেয়ার এক্সটেনশন বন্ধ অবস্থায় যোগ করে: এক্সটেনশন সেটিংসে বা শেয়ার মেনুর শেষে এক্সটেনশনের তালিকায় Nokren চালু করুন।"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posílejte do Nokrenu obrázky, zvuk, video, PDF a webové odkazy z nabídky Sdílet v libovolné aplikaci. macOS přidává nová rozšíření pro sdílení vypnutá: zapněte Nokren v nastavení rozšíření nebo v seznamu rozšíření na konci nabídky Sdílet."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sende Bilder, Audio, Video, PDFs und Weblinks aus dem Teilen-Menü jeder App an Nokren. macOS fügt neue Teilen-Erweiterungen ausgeschaltet hinzu: Schalte Nokren in den Erweiterungseinstellungen ein oder in der Liste der Erweiterungen am Ende eines Teilen-Menüs."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envía imágenes, audio, vídeo, PDF y enlaces web a Nokren desde el menú Compartir de cualquier app. macOS añade las extensiones de compartir nuevas desactivadas: activa Nokren en los ajustes de extensiones o en la lista de extensiones al final de un menú Compartir."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envía imágenes, audio, video, PDF y enlaces web a Nokren desde el menú Compartir de cualquier app. macOS agrega las extensiones de compartir nuevas desactivadas: activa Nokren en la configuración de extensiones o en la lista de extensiones al final de un menú Compartir."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyez des images, de l’audio, des vidéos, des PDF et des liens web à Nokren depuis le menu Partager de n’importe quelle app. macOS ajoute les nouvelles extensions de partage désactivées : activez Nokren dans les réglages des extensions, ou dans la liste des extensions à la fin d’un menu Partager."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "किसी भी ऐप के शेयर मेनू से इमेज, ऑडियो, वीडियो, PDF और वेब लिंक Nokren को भेजें। macOS नए शेयर एक्सटेंशन बंद अवस्था में जोड़ता है: Nokren को एक्सटेंशन सेटिंग्ज़ में या शेयर मेनू के अंत में एक्सटेंशन की सूची में चालू करें।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kirim gambar, audio, video, PDF, dan tautan web ke Nokren dari menu Bagikan di app apa pun. macOS menambahkan ekstensi berbagi baru dalam keadaan nonaktif: aktifkan Nokren di pengaturan ekstensi, atau di daftar ekstensi di akhir menu Bagikan."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invia a Nokren immagini, audio, video, PDF e link web dal menu Condividi di qualsiasi app. macOS aggiunge le nuove estensioni di condivisione disattivate: attiva Nokren nelle impostazioni delle estensioni o nell’elenco delle estensioni in fondo a un menu Condividi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "どのアプリの共有メニューからでも、画像、オーディオ、ビデオ、PDF、Webリンクを Nokren に送れます。macOS は新しい共有機能拡張をオフの状態で追加します。機能拡張設定で、または共有メニューの最後にある機能拡張のリストで Nokren をオンにしてください。"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кез келген қолданбаның «Бөлісу» мәзірінен Nokren-ге суреттерді, аудионы, бейнені, PDF және веб-сілтемелерді жіберіңіз. macOS «Бөлісу» мәзірінің жаңа кеңейтімдерін өшірулі күйде қосады: Nokren-ді кеңейтім параметрлерінде немесе «Бөлісу» мәзірінің соңындағы кеңейтімдер тізімінде қосыңыз."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모든 앱의 공유 메뉴에서 이미지, 오디오, 비디오, PDF 및 웹 링크를 Nokren으로 보내십시오. macOS는 새 공유 확장 프로그램을 끈 상태로 추가합니다. 확장 프로그램 설정이나 공유 메뉴 끝에 있는 확장 프로그램 목록에서 Nokren을 켜십시오."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stuur afbeeldingen, audio, video, pdf’s en weblinks naar Nokren vanuit het deelmenu van elke app. macOS voegt nieuwe deelextensies uitgeschakeld toe: schakel Nokren in bij de extensie-instellingen of in de lijst met extensies onderaan een deelmenu."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wysyłaj do Nokren obrazy, dźwięk, wideo, pliki PDF i łącza internetowe z menu Udostępnij dowolnej aplikacji. macOS dodaje nowe rozszerzenia udostępniania jako wyłączone: włącz Nokren w ustawieniach rozszerzeń lub na liście rozszerzeń na końcu menu Udostępnij."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envie imagens, áudio, vídeo, PDFs e links da web para o Nokren pelo menu Compartilhar de qualquer app. O macOS adiciona novas extensões de compartilhamento desativadas: ative o Nokren nos ajustes de extensões ou na lista de extensões no fim de um menu Compartilhar."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envie imagens, áudio, vídeo, PDF e ligações web para o Nokren a partir do menu Partilhar de qualquer app. O macOS adiciona as novas extensões de partilha desativadas: ative o Nokren nas definições de extensões ou na lista de extensões no fim de um menu Partilhar."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отправляйте в Nokren изображения, аудио, видео, PDF и веб-ссылки из меню «Поделиться» любого приложения. macOS добавляет новые расширения для меню «Поделиться» выключенными: включите Nokren в настройках расширений или в списке расширений в конце меню «Поделиться»."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skicka bilder, ljud, video, PDF-filer och webblänkar till Nokren från delningsmenyn i vilken app som helst. macOS lägger till nya delningstillägg avstängda: slå på Nokren i tilläggsinställningarna eller i listan med tillägg längst ned i en delningsmeny."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ส่งภาพ เสียง วิดีโอ PDF และลิงก์เว็บไปยัง Nokren จากเมนูแชร์ของแอปใดก็ได้ macOS เพิ่มส่วนขยายการแชร์ใหม่โดยปิดไว้ก่อน: เปิด Nokren ในการตั้งค่าส่วนขยาย หรือในรายการส่วนขยายที่ท้ายเมนูแชร์"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Herhangi bir uygulamanın Paylaş menüsünden Nokren’e resim, ses, video, PDF ve web bağlantıları gönderin. macOS yeni paylaşma uzantılarını kapalı olarak ekler: Nokren’i uzantı ayarlarında veya bir Paylaş menüsünün sonundaki uzantılar listesinde açın."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Надсилайте в Nokren зображення, аудіо, відео, PDF і вебпосилання з меню «Поширити» будь-якої програми. macOS додає нові розширення для меню «Поширити» вимкненими: увімкніть Nokren у параметрах розширень або в списку розширень наприкінці меню «Поширити»."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "کسی بھی ایپ کے شیئر مینو سے تصاویر، آڈیو، ویڈیو، PDF اور ویب لنکس Nokren کو بھیجیں۔ macOS نئی شیئر ایکسٹینشنز بند حالت میں شامل کرتا ہے: Nokren کو ایکسٹینشن سیٹنگز میں یا شیئر مینو کے آخر میں ایکسٹینشنز کی فہرست میں آن کریں۔"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Istalgan ilovaning “Ulashish” menyusidan Nokren’ga rasm, audio, video, PDF va veb-havolalarni yuboring. macOS “Ulashish” menyusining yangi kengaytmalarini o‘chirilgan holda qo‘shadi: Nokren’ni kengaytma sozlamalarida yoki “Ulashish” menyusi oxiridagi kengaytmalar ro‘yxatida yoqing."
+          }
+        },
+        "uz-Cyrl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Исталган илованинг “Улашиш” менюсидан Nokren’га расм, аудио, видео, PDF ва веб-ҳаволаларни юборинг. macOS “Улашиш” менюсининг янги кенгайтмаларини ўчирилган ҳолда қўшади: Nokren’ни кенгайтма созламаларида ёки “Улашиш” менюси охиридаги кенгайтмалар рўйхатида ёқинг."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gửi hình ảnh, âm thanh, video, PDF và liên kết web tới Nokren từ menu Chia sẻ của bất kỳ ứng dụng nào. macOS thêm các tiện ích chia sẻ mới ở trạng thái tắt: hãy bật Nokren trong cài đặt tiện ích mở rộng hoặc trong danh sách tiện ích ở cuối menu Chia sẻ."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从任何App的共享菜单将图像、音频、视频、PDF和网页链接发送到Nokren。macOS添加的新共享扩展默认关闭：请在扩展设置中，或在共享菜单末尾的扩展列表中打开Nokren。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "從任何App的分享選單將影像、音訊、影片、PDF和網頁連結傳送到Nokren。macOS加入的新分享延伸功能預設為關閉：請在延伸功能設定中，或在分享選單結尾的延伸功能列表中開啟Nokren。"
+          }
+        }
+      }
+    },
     "Settings › Transcription › Model Downloads is set to Offline Only." : {
       "localizations" : {
         "ar" : {
@@ -86925,6 +87459,184 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "分享"
+          }
+        }
+      }
+    },
+    "Share Menu" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "قائمة المشاركة"
+          }
+        },
+        "be" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Меню «Абагуліць»"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "শেয়ার মেনু"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nabídka Sdílet"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teilen-Menü"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menú Compartir"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menú Compartir"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menu Partager"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "शेयर मेनू"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menu Bagikan"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menu Condividi"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "共有メニュー"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Бөлісу» мәзірі"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "공유 메뉴"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deelmenu"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menu Udostępnij"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menu Compartilhar"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menu Partilhar"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Меню «Поделиться»"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delningsmeny"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เมนูแชร์"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paylaş Menüsü"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Меню «Поширити»"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "شیئر مینو"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Ulashish” menyusi"
+          }
+        },
+        "uz-Cyrl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Улашиш” менюси"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menu Chia sẻ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "共享菜单"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分享選單"
           }
         }
       }

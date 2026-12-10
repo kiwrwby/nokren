@@ -10,7 +10,9 @@
                                                  widths of fixed-width labels (needs swift)
   scripts/l10n/catalog.py selftest               injects defects into copies and expects check to report each one
 
-An overlay is JSON: {"Localizable": {key: value}, "AppShortcuts": {...}, "ServicesMenu": {...}, "Extension": {name: value}}.
+An overlay is JSON: {"Localizable": {key: value}, "AppShortcuts": {...}, "ShareExtension": {...}, "ServicesMenu": {...},
+"Extension": {name: value}}. ShareExtension is the Share extension's own catalog (ShareExtension/Localizable.xcstrings):
+it is compiled into the extension, which can't read the app's resources from its sandbox.
 A value is a string, {"plural": {CLDR category: string}} or either form with "review": "why", which keeps the row in
 needs_review. Rows whose English mentions deletion, privacy, permissions, model downloads or file handling stay
 needs_review until applied with --reviewed, which is how a native speaker's corrections land. English is the key, so a
@@ -88,13 +90,20 @@ def argument_kinds(text):
     return {int(index) if index else position: kind for position, (index, kind) in enumerate(found, 1)}
 
 
-def load(name):
-    return json.loads((RESOURCES / name).read_text())
+CATALOGS = ("Localizable", "AppShortcuts", "ShareExtension")
 
 
-def save(name, catalog):
+def catalog_path(table):
+    return ROOT / "ShareExtension/Localizable.xcstrings" if table == "ShareExtension" else RESOURCES / f"{table}.xcstrings"
+
+
+def load(table):
+    return json.loads(catalog_path(table).read_text())
+
+
+def save(table, catalog):
     # Xcode's own serialization, so opening the catalog in Xcode doesn't rewrite it.
-    (RESOURCES / name).write_text(json.dumps(catalog, indent=2, separators=(",", " : "), ensure_ascii=False, sort_keys=True))
+    catalog_path(table).write_text(json.dumps(catalog, indent=2, separators=(",", " : "), ensure_ascii=False, sort_keys=True))
 
 
 def services_keys():
@@ -145,8 +154,8 @@ def unit_forms(localization):
 def rows(tag):
     """Every translatable row as (table, key, English, {form: text} or None, state)."""
     out = []
-    for table in ("Localizable", "AppShortcuts"):
-        for key, entry in load(f"{table}.xcstrings")["strings"].items():
+    for table in CATALOGS:
+        for key, entry in load(table)["strings"].items():
             if not key or not translatable(entry):
                 continue
             english = entry.get("localizations", {}).get("en")
@@ -236,12 +245,15 @@ def sync(app, core):
             if is_core and path.stem not in core_files:
                 continue  # dependencies (WhisperKit) are compiled into the same folder
             for table, entries in json.loads(path.read_text()).get("tables", {}).items():
+                # The Share extension is built into the same folder; its strings go to its own catalog.
+                if table == "Localizable" and "NokrenShare.build" in path.parts:
+                    table = "ShareExtension"
                 for entry in entries:
                     found.setdefault(table, {})[entry["key"]] = entry.get("comment") or None
                     if is_core:
                         manual.add((table, entry["key"]))
-    for table in ("Localizable", "AppShortcuts"):
-        catalog = load(f"{table}.xcstrings")
+    for table in CATALOGS:
+        catalog = load(table)
         strings, keys = catalog["strings"], found.get(table, {})
         added = [k for k in keys if k not in strings]
         for key in added:
@@ -255,7 +267,7 @@ def sync(app, core):
                 entry["extractionState"] = "stale"; stale.append(key)
             elif key in keys and entry.get("extractionState") == "stale":
                 del entry["extractionState"]
-        save(f"{table}.xcstrings", catalog)
+        save(table, catalog)
         print(f"{table}: {len(added)} added, {len(stale)} marked stale")
 
 
@@ -270,10 +282,10 @@ def todo(tag):
 
 def apply(tag, overlay_path, reviewed=False):
     overlay = json.loads(Path(overlay_path).read_text())
-    for table in ("Localizable", "AppShortcuts"):
+    for table in CATALOGS:
         if table not in overlay:
             continue
-        catalog = load(f"{table}.xcstrings")
+        catalog = load(table)
         for key, value in overlay[table].items():
             entry = catalog["strings"].get(key)
             if entry is None:
@@ -286,7 +298,7 @@ def apply(tag, overlay_path, reviewed=False):
             else:
                 localization = {"stringUnit": {"state": state, "value": value["value"]}}
             entry.setdefault("localizations", {})[tag] = localization
-        save(f"{table}.xcstrings", catalog)
+        save(table, catalog)
     if "ServicesMenu" in overlay:
         path = RESOURCES / f"{tag}.lproj/ServicesMenu.strings"
         entries = read_strings(path)
@@ -318,7 +330,7 @@ def check(tags):
         print(f"{tag}: {'PASS' if not problems else f'{len(problems)} problems'} ({len(all_rows)} rows, {review} needs review)")
         for problem in problems[:30]:
             print("  " + problem)
-    stale = [k for t in ("Localizable", "AppShortcuts") for k, e in load(f"{t}.xcstrings")["strings"].items() if e.get("extractionState") == "stale"]
+    stale = [k for t in CATALOGS for k, e in load(t)["strings"].items() if e.get("extractionState") == "stale"]
     if stale:
         print(f"stale keys (not in the source any more, still in the catalog): {len(stale)}, first {stale[0]!r}")
     return failures
@@ -335,7 +347,7 @@ def selftest():
         try:
             tag = "ru"
             assert not problems_for(tag), "selftest needs a passing ru"
-            catalog = load("Localizable.xcstrings")
+            catalog = load("Localizable")
             strings = catalog["strings"]
             with_placeholder = next(k for k, e in strings.items() if "%@" in k and "stringUnit" in e.get("localizations", {}).get(tag, {}))
             strings[with_placeholder]["localizations"][tag]["stringUnit"]["value"] = "x"
@@ -349,7 +361,7 @@ def selftest():
             del strings[plural]["localizations"][tag]["variations"]["plural"]["few"]
             untranslated = next(k for k, e in strings.items() if k and translatable(e) and tag in e.get("localizations", {}) and k not in (with_placeholder, with_ellipsis, plural, "Stop"))
             del strings[untranslated]["localizations"][tag]
-            save("Localizable.xcstrings", catalog)
+            save("Localizable", catalog)
             messages = json.loads((EXTENSION / "ru/messages.json").read_text())
             messages["copiedValue"]["message"] = "Скопировано"
             (EXTENSION / "ru/messages.json").write_text(json.dumps(messages, ensure_ascii=False))
@@ -357,13 +369,13 @@ def selftest():
             for expected in ("placeholders", "ellipsis", "destructive labels", "plural categories", "not translated", "substitutions", "is %lld in English"):
                 assert expected in report, f"check missed {expected}"
             assert not problems_for("ar"), "selftest needs a passing ar"
-            catalog = load("Localizable.xcstrings")
+            catalog = load("Localizable")
             arabic = [k for k, e in catalog["strings"].items() if "stringUnit" in e.get("localizations", {}).get("ar", {})][:3]
             catalog["strings"][arabic[0]]["localizations"]["ar"]["stringUnit"]["value"] += " \u200f"
             catalog["strings"][arabic[1]]["localizations"]["ar"]["stringUnit"]["value"] += " →"
             catalog["strings"][arabic[2]]["localizations"]["ar"]["stringUnit"]["value"] += " --ocr"
             catalog["strings"]["Saved"]["localizations"]["ar"]["stringUnit"]["value"] = "تم التوفير في المجموع"
-            save("Localizable.xcstrings", catalog)
+            save("Localizable", catalog)
             report = "\n".join(problems_for("ar"))
             for expected in ("directional mark", "doesn't mirror", "flag outside an isolate", "over the 47 pt"):
                 assert expected in report, f"check missed {expected}"

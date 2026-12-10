@@ -23,6 +23,7 @@ cleanup() {
   [[ -n ${pid:-} ]] && kill $pid 2>/dev/null || true
   while [[ -n ${pid:-} ]] && kill -0 $pid 2>/dev/null; do sleep 0.1; done
   $lsregister -u $copy 2>/dev/null || true
+  pluginkit -r $copy/Contents/PlugIns/NokrenShare.appex 2>/dev/null || true
   defaults delete $id 2>/dev/null || true
   rm -f ~/Library/Preferences/$id.plist
   rm -rf $root
@@ -38,6 +39,16 @@ for ((i = 0; ; i++)); do
   title=$(/usr/libexec/PlistBuddy -c "Print :NSServices:$i:NSMenuItem:default" $copy/Contents/Info.plist 2>/dev/null) || break
   /usr/libexec/PlistBuddy -c "Set :NSServices:$i:NSMenuItem:default QA $title" $copy/Contents/Info.plist
 done
+# The Share extension's identifier must extend the app's, and the user's own Nokren registers app.nokren.Nokren.Share.
+# "QA Nokren" in the Share menu, like the services' titles. NokrenQABackground (Debug builds) keeps its hand-overs from
+# activating the copy.
+share=$copy/Contents/PlugIns/NokrenShare.appex
+if [[ -d $share ]]; then
+  /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier $id.Share" $share/Contents/Info.plist
+  /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName QA Nokren" $share/Contents/Info.plist
+  /usr/libexec/PlistBuddy -c "Add :NokrenQABackground bool true" $share/Contents/Info.plist
+  codesign -f -s - --preserve-metadata=entitlements $share 2>/dev/null
+fi
 codesign -f -s - $copy 2>/dev/null
 defaults write $id notifiesOnBackground -bool NO
 # The per-app language from System Settings › Language & Region, set on the copy's own domain.

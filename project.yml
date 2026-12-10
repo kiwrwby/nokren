@@ -5,6 +5,11 @@ options:
   deploymentTarget:
     macOS: "26.0"
   createIntermediateGroups: true
+settings:
+  base:
+    # One version for the app and the extension embedded in it (Xcode warns when they differ).
+    MARKETING_VERSION: 0.1.0
+    CURRENT_PROJECT_VERSION: 1
 packages:
   NokrenKit:
     path: .
@@ -27,6 +32,9 @@ targets:
         copy:
           destination: wrapper
           subpath: Contents/Helpers
+      # Share › Nokren, in Contents/PlugIns (see ShareExtension/ShareViewController.swift).
+      - target: NokrenShare
+        embed: true
     info:
       path: App/Info.plist
       properties:
@@ -56,6 +64,17 @@ targets:
             CFBundleTypeRole: Viewer
             LSHandlerRank: Alternate
             LSItemContentTypes: [public.folder]
+          # Web links from the Share extension; a sandboxed extension reaches the app only through documents it claims.
+          - CFBundleTypeName: Nokren Shared Links
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Owner
+            LSItemContentTypes: [app.nokren.shared-links]
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: app.nokren.shared-links
+            UTTypeDescription: Nokren Shared Links
+            UTTypeConformsTo: [public.data]
+            UTTypeTagSpecification:
+              public.filename-extension: [nokrenlinks]
         # Finder Quick Actions. Delivered to the running app (no second engine); see App/Shell/ServiceProvider.swift.
         NSServices:
           - NSMenuItem:
@@ -81,8 +100,6 @@ targets:
         SWIFT_EMIT_LOC_STRINGS: YES
         LOCALIZATION_PREFERS_STRING_CATALOGS: YES
         NOKREN_SUPPORT_URL: ""
-        MARKETING_VERSION: 0.1.0
-        CURRENT_PROJECT_VERSION: 1
         SWIFT_VERSION: "6.0"
         ENABLE_HARDENED_RUNTIME: YES
         DEAD_CODE_STRIPPING: YES
@@ -111,6 +128,52 @@ targets:
         OTHER_CODE_SIGN_FLAGS: "--identifier app.nokren.browser-host"
         SWIFT_VERSION: "6.0"
         ENABLE_HARDENED_RUNTIME: YES
+        DEAD_CODE_STRIPPING: YES
+        CODE_SIGN_IDENTITY: "-"
+        CODE_SIGN_STYLE: Manual
+        DEVELOPMENT_TEAM: ""
+  NokrenShare:
+    type: app-extension
+    platform: macOS
+    sources:
+      - ShareExtension
+    info:
+      path: ShareExtension/Info.plist
+      properties:
+        CFBundleDisplayName: Nokren
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: ShareViewController
+          NSExtensionAttributes:
+            # Offered for what the app opens: images, audio, video, PDFs, folders, web links. A shared file also
+            # carries public.url, so a link counts only when it isn't a file.
+            NSExtensionActivationRule: >-
+              SUBQUERY(extensionItems, $item, SUBQUERY($item.attachments, $attachment,
+              ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.image"
+              OR ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.audiovisual-content"
+              OR ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "com.adobe.pdf"
+              OR ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.folder"
+              OR (ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.url"
+              AND NOT (ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.file-url"))
+              ).@count > 0).@count > 0
+    # Sandboxed because macOS loads no other share extension. Nothing beyond reading what is shared: no network, no
+    # temporary exceptions, no app group (those need a Team ID).
+    entitlements:
+      path: ShareExtension/NokrenShare.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.files.user-selected.read-only: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.nokren.Nokren.Share
+        PRODUCT_NAME: NokrenShare
+        SWIFT_EMIT_LOC_STRINGS: YES
+        LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+        SWIFT_VERSION: "6.0"
+        ENABLE_HARDENED_RUNTIME: YES
+        ENABLE_APP_SANDBOX: YES
         DEAD_CODE_STRIPPING: YES
         CODE_SIGN_IDENTITY: "-"
         CODE_SIGN_STYLE: Manual

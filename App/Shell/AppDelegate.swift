@@ -1,4 +1,5 @@
 import AppKit
+import NokrenCore
 import os
 
 @MainActor
@@ -91,12 +92,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func application(_ application: NSApplication, open urls: [URL]) {
         Self.log.notice("Opened with \(urls.count, privacy: .public) items")
         guard let running = Self.runningInstance else {
-            model.receive(urls)
+            let inputs = adoptShared(urls)
+            model.receive(inputs)
+            #if DEBUG
+            // Headless QA runs (scripts/qa) read what arrived from the log; the window would take the user's screen.
+            if ProcessInfo.processInfo.environment["NOKREN_QA_HEADLESS"] != nil {
+                return Self.log.notice("QA received \(inputs.map(\.absoluteString), privacy: .public), sheet \(self.model.intake?.id ?? "none", privacy: .public)")
+            }
+            #endif
             // The intake sheet belongs to the main window, which may be closed while jobs run.
             model.openMainWindow?()
             return
         }
         handOver(urls, to: running)
+    }
+
+    /// The Share extension's link files and temporary copies (SharedItems); other files pass through. Copies go to the
+    /// download folder, as a browser saves a picture.
+    /// shortcut: a download folder on another volume is copied to on the main thread; move this off it if large shares
+    /// to such folders show up.
+    private func adoptShared(_ urls: [URL]) -> [URL] {
+        let destination = model.settings.settings.downloadFolder
+        let temporary = SharedItems.extensionTemporaryDirectory(appIdentifier: Bundle.main.bundleIdentifier ?? "app.nokren.Nokren")
+        let adoption = SharedItems.adopt(urls, temporary: temporary, destination: destination)
+        if !adoption.failed.isEmpty {
+            Self.log.error("Couldn't move \(adoption.failed.count, privacy: .public) shared items to the download folder")
+            let alert = NSAlert()
+            alert.messageText = String(localized: "Couldn't save shared items to “\(destination.lastPathComponent)”")
+            alert.informativeText = adoption.failed.map(\.lastPathComponent).joined(separator: "\n")
+            alert.runModal()
+        }
+        return adoption.inputs
     }
 
     private static let log = Logger(subsystem: Bundle.main.bundleIdentifier ?? "app.nokren.Nokren", category: "lifecycle")

@@ -22,8 +22,9 @@ blocked() {
 plist=$app/Contents/Info.plist
 info() { /usr/libexec/PlistBuddy -c "Print :$1" "$plist" 2>/dev/null; }
 
-# Everything executable that ships: the app, its helpers, and any Mach-O in Frameworks.
-binaries=("$app/Contents/MacOS/Nokren" "$app/Contents/Helpers/nokren-browser-host" "$app/Contents/Helpers/nokren")
+# Everything executable that ships: the app, its helpers, the Share extension and any Mach-O in Frameworks.
+share=$app/Contents/PlugIns/NokrenShare.appex
+binaries=("$app/Contents/MacOS/Nokren" "$app/Contents/Helpers/nokren-browser-host" "$app/Contents/Helpers/nokren" "$share/Contents/MacOS/NokrenShare")
 for file in "$app"/Contents/Frameworks/**/*(N.); do
   file -b "$file" | grep -q Mach-O && binaries+=("$file")
 done
@@ -46,6 +47,12 @@ identifier() { codesign -dv "$1" 2>&1 | sed -n 's/^Identifier=//p'; }
 [[ $(identifier "$app/Contents/Helpers/nokren-browser-host") == app.nokren.browser-host ]] \
   && pass "browser host identifier app.nokren.browser-host" || fail "browser host identifier" "$(identifier "$app/Contents/Helpers/nokren-browser-host")"
 [[ $(identifier "$app/Contents/Helpers/nokren") == app.nokren.cli ]] && pass "CLI identifier app.nokren.cli" || fail "CLI identifier"
+[[ $(identifier "$share") == app.nokren.Nokren.Share ]] && pass "Share extension identifier app.nokren.Nokren.Share" || fail "Share extension identifier" "$(identifier "$share")"
+# The sandbox and read access to what is shared, nothing else: no network, no temporary exceptions, no app group.
+share_entitlements=$(codesign -d --entitlements - --xml "$share" 2>/dev/null | plutil -convert json -o - - 2>/dev/null \
+  | python3 -c 'import json, sys; print(json.dumps(json.load(sys.stdin), sort_keys=True))' 2>/dev/null)
+[[ $share_entitlements == '{"com.apple.security.app-sandbox": true, "com.apple.security.files.user-selected.read-only": true}' ]] \
+  && pass "Share extension sandboxed with read access to shared files only" || fail "Share extension entitlements" "$share_entitlements"
 
 codesign --verify --deep --strict "$app" 2>/dev/null && pass "signature seals the bundle (codesign --verify --deep --strict)" \
   || fail "signature seals the bundle" "$(codesign --verify --deep --strict "$app" 2>&1 | tail -1)"
@@ -56,8 +63,8 @@ if [[ -z $team || $team == "not set" ]]; then
 else
   authority=$(codesign -dv --verbose=4 "$app" 2>&1 | sed -n 's/^Authority=//p' | head -1)
   [[ $authority == "Developer ID Application:"* ]] && pass "Developer ID signature ($authority)" || fail "Developer ID signature" "$authority"
-  for helper in nokren-browser-host nokren; do
-    helper_team=$(codesign -dv "$app/Contents/Helpers/$helper" 2>&1 | sed -n 's/^TeamIdentifier=//p')
+  for helper in Helpers/nokren-browser-host Helpers/nokren PlugIns/NokrenShare.appex; do
+    helper_team=$(codesign -dv "$app/Contents/$helper" 2>&1 | sed -n 's/^TeamIdentifier=//p')
     [[ $helper_team == $team ]] && pass "$helper signed by team $team" || fail "$helper team" "$helper_team, app $team"
   done
 fi

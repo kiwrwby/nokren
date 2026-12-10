@@ -113,6 +113,19 @@ struct GeneralSettings: View {
             LinkSettingsSection()
             BrowserExtensionSettingsSection()
             Section {
+                HStack {
+                    Spacer()
+                    // System Settings › General › Login Items & Extensions, at Sharing; there is no API to turn it on.
+                    Button("Open Extension Settings…") {
+                        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.ExtensionsPreferences?extensionPointIdentifier=com.apple.share-services")!)
+                    }
+                }
+            } header: {
+                Text("Share Menu")
+            } footer: {
+                Text("Send images, audio, video, PDFs and web links to Nokren from the Share menu of any app. macOS adds new share extensions turned off: turn Nokren on in the extension settings, or in the list of extensions at the end of a Share menu.")
+            }
+            Section {
                 Toggle("Show in menu bar", isOn: $showsMenuBarExtra)
             } header: {
                 Text("Menu Bar")
