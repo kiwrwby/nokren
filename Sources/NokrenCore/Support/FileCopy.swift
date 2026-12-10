@@ -34,6 +34,27 @@ enum FileCopy {
         throw POSIXError(POSIXErrorCode(rawValue: failure) ?? .EIO, userInfo: [NSFilePathErrorKey: target.path])
     }
 
+    struct Tally: Equatable {
+        var entries = 0
+        var bytes: Int64 = 0
+    }
+
+    /// Entries and regular-file bytes under `path`, links not followed. nil if part of it can't be read. Leaves out the
+    /// `._` files that exFAT and FAT add for extended attributes.
+    static func tally(_ path: String) -> Tally? {
+        var info = stat()
+        guard lstat(path, &info) == 0 else { return nil }
+        var tally = Tally(entries: 1, bytes: info.st_mode & S_IFMT == S_IFREG ? Int64(info.st_size) : 0)
+        guard info.st_mode & S_IFMT == S_IFDIR else { return tally }
+        guard let names = try? FileManager.default.contentsOfDirectory(atPath: path) else { return nil }
+        for name in names where !name.hasPrefix("._") {
+            guard let inner = Self.tally(path + "/" + name) else { return nil }
+            tally.entries += inner.entries
+            tally.bytes += inner.bytes
+        }
+        return tally
+    }
+
     private final class Stop {
         let isRequested: () -> Bool
         var failure: Int32?

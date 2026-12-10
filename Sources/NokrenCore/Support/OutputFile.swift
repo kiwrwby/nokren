@@ -27,10 +27,17 @@ public enum OutputFile {
                     reserved = descriptor >= 0
                     if reserved { close(descriptor) }
                 }
-                if reserved {
+                var placeholder = stat()
+                if reserved, lstat(target.path, &placeholder) == 0 {
                     if rename(temporary.path, target.path) == 0 { return target }
                     failure = errno
-                    _ = isFolder ? rmdir(target.path) : unlink(target.path)
+                    // Only our placeholder, still empty: someone may have written to that name in between.
+                    var now = stat()
+                    if lstat(target.path, &now) == 0, now.st_ino == placeholder.st_ino, now.st_dev == placeholder.st_dev {
+                        _ = isFolder ? rmdir(target.path) : (now.st_size == 0 ? unlink(target.path) : 0)
+                    }
+                } else if reserved {
+                    failure = errno
                 } else {
                     failure = errno
                 }
@@ -54,6 +61,10 @@ public enum OutputFile {
             defer { staging.remove() }
             let temporary = staging.url.appending(path: "copy")
             try FileCopy.copy(file, to: temporary)
+            // The source goes only once a copy as large as it, entry for entry, carries the result's name.
+            guard let original = FileCopy.tally(file.path), FileCopy.tally(temporary.path) == original else {
+                throw CocoaError(.fileWriteUnknown, userInfo: [NSFilePathErrorKey: file.path])
+            }
             let placed = try commit(temporary, directory: directory, baseName: base, fileExtension: ext)
             try? FileManager.default.removeItem(at: file)
             return placed
