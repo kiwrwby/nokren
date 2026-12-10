@@ -2,8 +2,11 @@ import Foundation
 
 public struct JobEngine: Sendable {
     public var toolchain: @Sendable () -> Toolchain
+    private let passwords: DocumentPasswords?
+    var documents = DocumentConverter()
 
-    public init(toolchain: @escaping @Sendable () -> Toolchain = { Toolchain.discover() }) {
+    public init(passwords: DocumentPasswords? = nil, toolchain: @escaping @Sendable () -> Toolchain = { Toolchain.discover() }) {
+        self.passwords = passwords
         self.toolchain = toolchain
     }
 
@@ -22,7 +25,7 @@ public struct JobEngine: Sendable {
         case .transcribe(let request):
             return try await Transcriber(toolchain: toolchain()).run(request, progress: progress)
         case .convertDocument(let request):
-            return try await DocumentConverter().run(request, progress: progress)
+            return try await documents.run(request, password: passwords?.password(for: request.source), progress: progress)
         case .fetchDocument(let request):
             return try await WebDocumentFetcher().run(request, progress: progress)
         case .convertArticle(let request):

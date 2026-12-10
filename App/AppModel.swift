@@ -7,7 +7,9 @@ import Observation
 final class AppModel {
     let settings = SettingsStore()
     let history = HistoryStore()
-    let queue = JobQueue()
+    /// For PDFs whose sheet is open or whose jobs haven't finished; see `forgetPasswords`.
+    let documentPasswords: DocumentPasswords
+    let queue: JobQueue
 
     var intake: Intake?
     private(set) var toolchain = Toolchain.discover()
@@ -33,6 +35,9 @@ final class AppModel {
     }
 
     init() {
+        let passwords = DocumentPasswords()
+        documentPasswords = passwords
+        queue = JobQueue(runner: JobEngine(passwords: passwords).run)
         queue.onFinish = { [history, weak self] job in
             history.record(job)
             self?.refreshResults([job.id])
@@ -45,7 +50,10 @@ final class AppModel {
                 Task.detached(priority: .background) { DocumentCache.applyPolicy(policy) }
             }
         }
-        queue.onChange = { [history, queue] in history.trackUnfinished { queue.jobs } }
+        queue.onChange = { [history, queue, weak self] in
+            history.trackUnfinished { queue.jobs }
+            self?.forgetPasswords()
+        }
     }
 
     /// The work a running Nokren does on its own: cleaning staging and caches, watching the clipboard, checking
@@ -181,6 +189,7 @@ final class AppModel {
     }
 
     func intakeDismissed() {
+        forgetPasswords()
         let next = queuedInputs
         queuedInputs = []
         if !next.isEmpty { receive(next) }
@@ -350,6 +359,12 @@ final class AppModel {
     }
 
     // MARK: Documents
+
+    private func forgetPasswords() {
+        if case .documents = intake { return }
+        if queue.jobs.contains(where: { $0.spec.isDocumentConversion && !$0.state.isFinished }) { return }
+        documentPasswords.removeAll()
+    }
 
     func startDocumentConversions(_ files: [URL]) {
         for file in files { enqueueDocument(file) }

@@ -169,6 +169,44 @@ final class DocumentCacheTests {
         #expect(try DocumentPackage.sha256(file: locked) == before)
     }
 
+    /// What the app does with a password from the document sheet.
+    @MainActor @Test func aPasswordFromTheAppReachesTheJobAndNoFile() async throws {
+        let plain = scratch.appending(path: "plain.pdf")
+        DocumentFixtures.textPDF(DocumentFixtures.paragraph("Synthetic salary table for the app test."), to: plain)
+        let password = "synthetic-app-pass-138"
+        let locked = scratch.appending(path: "salary.pdf"), other = scratch.appending(path: "other.pdf")
+        PDFDocument(url: plain)!.write(to: locked, withOptions: [.userPasswordOption: password, .ownerPasswordOption: "synthetic-owner-138"])
+        PDFDocument(url: plain)!.write(to: other, withOptions: [.userPasswordOption: "another", .ownerPasswordOption: "synthetic-owner-138"])
+        #expect(await DocumentPasswords.locked([plain, locked, other]) == [locked, other])
+        #expect(await DocumentPasswords.locked([locked, other], password: password) == [other])
+
+        let passwords = DocumentPasswords()
+        var engine = JobEngine(passwords: passwords)
+        engine.documents = DocumentConverter(cacheDirectory: cache)
+        let queue = JobQueue(runner: engine.run)
+        let state = scratch.appending(path: "state", directoryHint: .isDirectory)
+        let history = HistoryStore(fileURL: state.appending(path: "history.json"))
+        queue.onFinish = { history.record($0) }
+        queue.onChange = { history.trackUnfinished { queue.jobs } }
+        passwords.add(password, for: [locked])
+        let spec = JobSpec.convertDocument(DocumentConversionRequest(source: locked, destinationDirectory: scratch.appending(path: "out"), options: DocumentOptions()))
+        let job = queue.enqueue(spec)
+        history.flushUnfinished()
+        func states() throws -> [Data] { try FileManager.default.contentsOfDirectory(at: state, includingPropertiesForKeys: nil).map { try Data(contentsOf: $0) } }
+        #expect(try !states().isEmpty)
+        #expect(try states().allSatisfy { $0.range(of: Data(password.utf8)) == nil })
+        await queue.waitUntilIdle()
+        guard case .succeeded(let outcome) = job.state else { Issue.record("\(job.state)"); return }
+        #expect(try String(contentsOf: #require(outcome.outputs.first), encoding: .utf8).contains("Synthetic salary"))
+        #expect(try states().allSatisfy { $0.range(of: Data(password.utf8)) == nil })
+
+        passwords.removeAll()
+        let retried = queue.enqueue(spec)
+        await queue.waitUntilIdle()
+        guard case .failed(let failure) = retried.state else { Issue.record("\(retried.state)"); return }
+        #expect(failure.message == DocumentError.passwordRequired("salary.pdf").localizedDescription)
+    }
+
     @Test func publishedOutputSurvivesClearing() async throws {
         let pdf = scratch.appending(path: "report.pdf")
         DocumentFixtures.textPDF(DocumentFixtures.paragraph("Quarterly report text."), to: pdf)
