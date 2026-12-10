@@ -21,14 +21,14 @@ Requires macOS 26+. Development: Xcode 27, Swift 6, [XcodeGen](https://github.co
 
 ## Status
 
-Implemented: downloads (yt-dlp), image conversion (ImageIO, libwebp), audio and video conversion (ffmpeg), on-device transcription (WhisperKit), PDF to Markdown with figures, link cleaning and clipboard cleaning, the `nokren` CLI, the MCP server (stdio), the Agent Skill, and the browser extension for Firefox and Chromium.
+Implemented: downloads (yt-dlp), image conversion (ImageIO, libwebp), audio and video conversion (ffmpeg), on-device transcription (WhisperKit), PDF to Markdown with figures, link cleaning and clipboard cleaning, the `nokren` CLI, the MCP server (stdio), the Agent Skill, the browser extension for Firefox and Chromium, and Share › Nokren in the Share menu of any app.
 
 Not done: the Safari extension, a bundled ffmpeg and an update mechanism. Developer ID signing and notarization are blocked: there is no signing identity yet.
 
 ## Job flow
 
 ```text
-window · menu bar · Finder        browser extension         nokren mcp serve
+window · menu bar · Finder · Share  browser extension      nokren mcp serve
           │                               │                         │
           │                     nokren-browser-host                 │
           │                               │                         │
@@ -124,6 +124,7 @@ nokren/
 │   ├── NokrenBridge/         browser protocol, URL policy, socket server, host manifests
 │   ├── nokren-browser-host/  native messaging relay
 │   └── CGPDFShim/            C content-stream scanner for PDF figures
+├── ShareExtension/           Share › Nokren (sandboxed app extension)
 ├── Extension/                Firefox / Chromium extension
 ├── skills/                   Agent Skills (nokren, nokren-pdf)
 ├── scripts/                  release build and verify, end-to-end checks

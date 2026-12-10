@@ -8,6 +8,7 @@ The app ships English (development language) and 29 translations: ru, uk, be, kk
 |---|---|---|
 | App UI, notifications, alerts, NokrenCore errors and notes | `App/Resources/Localizable.xcstrings` | SwiftUI `Text`/`LocalizedStringKey`, `String(localized:)` |
 | Shortcuts phrases and titles | `App/Resources/AppShortcuts.xcstrings` | App Intents |
+| Share extension messages | `ShareExtension/Localizable.xcstrings` (compiled into the extension, which can't read the app's resources from its sandbox; `sync` routes the `NokrenShare` target's keys here) | `String(localized:)` |
 | Finder service titles | `App/Resources/<lang>.lproj/ServicesMenu.strings` | `NSServices` in `project.yml` |
 | Browser extension | `Extension/_locales/<dir>/messages.json` | `browser.i18n.getMessage` (`t()` in `native.js`), `__MSG_extDescription__` in the manifest |
 
