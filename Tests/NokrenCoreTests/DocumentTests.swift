@@ -46,6 +46,26 @@ final class DocumentTests {
     /// A page of 100,000 overlapping boxes took 10 s to cluster; the comparison budget now stops that. The sweep
     /// itself was checked against the all-pairs version on 3,000 random pages (identical regions).
     /// Notes put the localized word for pages around this list, so it carries numbers only.
+    /// Chinese and Japanese have no spaces; a wrapped line must not add one inside a word.
+    @Test func wrappedJapaneseLinesJoinWithoutSpaces() async throws {
+        let url = scratch.appending(path: "ja.pdf")
+        let sentence = "お客様は本ソフトウェアをご使用になる前に使用許諾契約をよくお読みください。"
+        DocumentFixtures.textPDF(DocumentFixtures.paragraph(String(repeating: sentence, count: 8)), to: url)
+        for preset in [DocumentOptions.Preset.fast, .balanced] {
+            #expect(try await convert(url, preset).markdown.contains(String(repeating: sentence, count: 8)))
+        }
+        #expect(PDFExtractor.join("사용권 계약", "내용") == "사용권 계약 내용")
+        #expect(PDFExtractor.join("macOS", "ソフトウェア") == "macOS ソフトウェア")
+        #expect(PDFExtractor.join("well-", "known") == "well-known")
+    }
+
+    @Test func glyphCodesBecomeLetters() {
+        #expect(PDFExtractor.replacingPresentationForms("deﬁned eﬃcient oﬀ") == "defined efficient off")
+        // Contextual forms and the lam-alef ligature, in reading order.
+        #expect(PDFExtractor.replacingPresentationForms("\u{FEFB} \u{FECB}\u{FEAE}\u{FE91}\u{FEF2}") == "\u{0644}\u{0627} \u{0639}\u{0631}\u{0628}\u{064A}")
+        for kept in ["\u{FDFA}", "Ａ１", "️★️", "½ ² ™", "\u{F8FF}", "한국어", "é"] { #expect(PDFExtractor.replacingPresentationForms(kept) == kept) }
+    }
+
     @Test func pageListIsNumbersOnly() {
         #expect(DocumentConverter.pageList([3]) == "3")
         #expect(DocumentConverter.pageList([1, 2, 3, 5]) == "1–3, 5")

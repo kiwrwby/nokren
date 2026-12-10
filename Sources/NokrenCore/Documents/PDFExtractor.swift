@@ -71,6 +71,8 @@ public struct PDFExtractor: Sendable {
                 pageLabels.append(page.label ?? String(index + 1))
                 var lines = Self.lines(of: page, number: index + 1)
                 if options.detectsTables { Self.markTypography(&lines, on: page) }
+                // After markTypography, which looks the lines up in PDFKit's text.
+                for index in lines.indices { lines[index].text = Self.replacingPresentationForms(lines[index].text) }
                 let letters = lines.reduce(0) { $0 + $1.text.unicodeScalars.filter(CharacterSet.letters.contains).count }
                 let garbled = Self.looksGarbled(lines)
                 if letters >= 8, !garbled {
@@ -375,6 +377,21 @@ public struct PDFExtractor: Sendable {
         text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
     }
 
+    /// Many PDFs map glyphs to the codes of their shapes: "ﬁ" for "fi", "ﻋ" for "ع". No search for the word finds those.
+    static func replacingPresentationForms(_ text: String) -> String {
+        // U+F000…U+FFFF start with this byte in UTF-8.
+        guard text.utf8.contains(0xEF) else { return text }
+        var result = String.UnicodeScalarView()
+        for scalar in text.unicodeScalars {
+            switch scalar.value {
+            // Ligatures and contextual letters; not the Arabic word signs (U+FDF0…), which are typed as they are.
+            case 0xFB00...0xFDCF, 0xFE70...0xFEFC: result.append(contentsOf: String(scalar).precomposedStringWithCompatibilityMapping.unicodeScalars)
+            default: result.append(scalar)
+            }
+        }
+        return String(result)
+    }
+
     static func removingUnmappedRuns(_ text: String) -> (String, Int) {
         guard text.contains("\u{FFFD}") else { return (text, 0) }
         var result = ""
@@ -413,7 +430,7 @@ public struct PDFExtractor: Sendable {
         page.annotations.compactMap { annotation in
             guard let url = annotation.url ?? (annotation.action as? PDFActionURL)?.url,
                   let scheme = url.scheme?.lowercased(), ["http", "https", "mailto"].contains(scheme) else { return nil }
-            let anchor = page.selection(for: annotation.bounds)?.string.map(collapsingWhitespace)
+            let anchor = page.selection(for: annotation.bounds)?.string.map { replacingPresentationForms(collapsingWhitespace($0)) }
             return (number, url.absoluteString, anchor?.isEmpty == false ? anchor : nil)
         }
     }
@@ -788,7 +805,7 @@ public struct PDFExtractor: Sendable {
             }
             if let level {
                 if let item = current, item.kind == .heading, item.level == level, line.rect.maxY > item.last.rect.minY - line.height {
-                    current!.text += " " + line.text
+                    current!.text = join(current!.text, line.text)
                     current!.last = line
                 } else {
                     finish()
@@ -798,7 +815,7 @@ public struct PDFExtractor: Sendable {
             }
             if !headings.outlineTrusted, isBoldHeading(line, bodyHeight: bodyHeight) {
                 if let item = current, item.kind == .heading, item.level == boldLevel, line.rect.maxY > item.last.rect.minY - line.height * 1.2 {
-                    current!.text += " " + line.text
+                    current!.text = join(current!.text, line.text)
                     current!.last = line
                 } else {
                     finish()
@@ -827,7 +844,7 @@ public struct PDFExtractor: Sendable {
         var lastIsBold = false
         for (index, block) in blocks.enumerated() {
             if block.kind == .paragraph, block.text.first?.isLowercase == true, lastIsBold, let last = merged.last, last.page == block.page {
-                merged[merged.count - 1] = DocumentBlock(kind: .paragraph, text: last.text + " " + block.text, page: block.page)
+                merged[merged.count - 1] = DocumentBlock(kind: .paragraph, text: join(last.text, block.text), page: block.page)
                 lastIsBold = false
             } else {
                 merged.append(block)
@@ -859,7 +876,20 @@ public struct PDFExtractor: Sendable {
         if text.hasSuffix("-"), text.dropLast().last?.isLetter == true, next.first?.isLetter == true {
             return text + next
         }
+        if let last = text.unicodeScalars.last, let first = next.unicodeScalars.first, isUnspaced(last), isUnspaced(first) { return text + next }
         return text + " " + next
+    }
+
+    /// Chinese and Japanese are written without spaces, so a line break isn't one either. Korean has them.
+    private static func isUnspaced(_ scalar: Unicode.Scalar) -> Bool {
+        switch scalar.value {
+        case 0x2E80...0x2FDF, 0x3000...0x30FF, 0x31F0...0x31FF, 0x3400...0x4DBF, 0x4E00...0x9FFF, 0xF900...0xFAFF, 0xFF01...0xFF9F, 0x20000...0x3FFFF: true
+        default: false
+        }
+    }
+
+    private static func unwrapped(_ text: String) -> String {
+        text.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }.reduce("") { $0.isEmpty ? $1 : join($0, $1) }
     }
 
     static func escape(_ text: String, kind: DocumentBlock.Kind) -> String {
@@ -957,7 +987,7 @@ public struct PDFExtractor: Sendable {
                     let right = column + 1 < row.count ? pageRect(row[column + 1].content.boundingRegion).minX : box.maxX
                     return page.selection(for: CGRect(x: rect.minX, y: rect.minY, width: max(rect.width, right - rect.minX), height: rect.height))?.string
                 }
-                return collapsingWhitespace(removingUnmappedRuns(text).0)
+                return replacingPresentationForms(collapsingWhitespace(removingUnmappedRuns(text).0))
             }
         }
         // A column that is mostly empty means Vision split something that isn't a grid; keep the text lines.
@@ -1003,7 +1033,7 @@ public struct PDFExtractor: Sendable {
         for paragraph in document.paragraphs {
             let rect = paragraph.boundingRegion.boundingBox.cgRect
             guard !inside(rect, tableRegions), !inside(rect, listRegions) else { continue }
-            let text = paragraph.transcript.replacing(/\s*\n\s*/, with: " ").trimmingCharacters(in: .whitespaces)
+            let text = unwrapped(paragraph.transcript)
             guard !text.isEmpty else { continue }
             let kind: DocumentBlock.Kind = text == titleText ? .heading : .paragraph
             placed.append((rect.maxY, DocumentBlock(kind: kind, level: kind == .heading ? 2 : nil, text: escape(text, kind: kind), page: page)))
@@ -1011,7 +1041,7 @@ public struct PDFExtractor: Sendable {
         for list in document.lists {
             let top = list.boundingRegion.boundingBox.cgRect.maxY
             for (offset, item) in list.items.enumerated() {
-                let text = item.itemString.replacing(/\s*\n\s*/, with: " ").trimmingCharacters(in: .whitespaces)
+                let text = unwrapped(item.itemString)
                 let ordered = item.markerString.contains(where: \.isNumber)
                 placed.append((top - CGFloat(offset) * 1e-6, DocumentBlock(kind: .listItem, ordered: ordered, text: escape(text, kind: .listItem), page: page)))
             }
