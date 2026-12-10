@@ -1,4 +1,5 @@
 import AppKit
+import os
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
@@ -8,24 +9,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     static let launchedInBackground = ProcessInfo.processInfo.arguments.contains("--background")
 
+    /// Another process of this app that was running when this one started (another copy of the app, `open -n`).
+    /// Two would share history, settings and the bridge socket, and the last to quit would lose the other's history
+    /// and unlink its socket, so this one only hands over the files it was opened with and leaves: no window, no
+    /// Dock icon, no `AppModel.start()`.
+    static let runningInstance: NSRunningApplication? = Bundle.main.bundleIdentifier.flatMap { id in
+        NSRunningApplication.runningApplications(withBundleIdentifier: id).first { $0 != .current }
+    }
+    /// Hand-overs still waiting for LaunchServices; the process leaves when the last one is through.
+    private var pendingHandOvers = 0
+
     override init() {
-        Self.yieldToRunningInstance()
         model = AppModel()
         super.init()
     }
 
-    /// Two copies with one bundle identifier (another path, `open -n`) would share history, settings and the bridge
-    /// socket, and the last to quit would lose the other's history and unlink its socket. The one already running
-    /// stays; this one leaves before it reads or writes anything.
-    private static func yieldToRunningInstance() {
-        guard let id = Bundle.main.bundleIdentifier,
-              let running = NSRunningApplication.runningApplications(withBundleIdentifier: id).first(where: { $0 != .current })
-        else { return }
-        if !launchedInBackground { running.activate() }
-        exit(0)
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        if Self.runningInstance != nil { NSApp.setActivationPolicy(.prohibited) }
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // Files a launch was opened with arrive before this; with none, there is nothing to hand over.
+        if let running = Self.runningInstance {
+            if pendingHandOvers == 0 {
+                if !Self.launchedInBackground { running.activate() }
+                exit(0)
+            }
+            return
+        }
+        model.start()
         // Until the window has appeared once (a background or Finder launch) there is no openWindow action to call;
         // opening the app again makes SwiftUI show its window, as a click on the Dock icon does.
         if model.openMainWindow == nil {
@@ -38,6 +50,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         browserBridge.apply(enabled: model.settings.settings.browserExtension)
     }
 
+    /// LaunchServices delivers the files to the running process, as a double-click in Finder would. If that fails
+    /// the files are listed in an alert instead of being dropped.
+    private func handOver(_ urls: [URL], to running: NSRunningApplication) {
+        pendingHandOvers += 1
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.activates = !Self.launchedInBackground
+        guard let target = running.bundleURL else { return failHandOver(urls, error: nil) }
+        NSWorkspace.shared.open(urls, withApplicationAt: target, configuration: configuration) { app, error in
+            DispatchQueue.main.async {
+                if let error { return self.failHandOver(urls, error: error) }
+                // Both copies can run from one path (`open -n`); LaunchServices must not have handed the files back here.
+                if app?.processIdentifier == ProcessInfo.processInfo.processIdentifier { return self.failHandOver(urls, error: nil) }
+                Self.log.notice("Handed \(urls.count, privacy: .public) items to process \(app?.processIdentifier ?? 0, privacy: .public)")
+                self.pendingHandOvers -= 1
+                if self.pendingHandOvers == 0 { exit(0) }
+            }
+        }
+    }
+
+    private func failHandOver(_ urls: [URL], error: Error?) {
+        NSApp.setActivationPolicy(.accessory)
+        NSApp.activate()
+        let alert = NSAlert()
+        alert.messageText = String(localized: "Couldn't pass the files to the Nokren that is already running")
+        alert.informativeText = (urls.map(\.path) + [error?.localizedDescription].compactMap { $0 }).joined(separator: "\n")
+        alert.runModal()
+        exit(1)
+    }
+
     func applicationWillTerminate(_ notification: Notification) {
         browserBridge.stop()
     }
@@ -48,8 +89,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// SwiftUI's onOpenURL only delivers the first of several files.
     func application(_ application: NSApplication, open urls: [URL]) {
-        model.receive(urls)
+        Self.log.notice("Opened with \(urls.count, privacy: .public) items")
+        guard let running = Self.runningInstance else {
+            model.receive(urls)
+            // The intake sheet belongs to the main window, which may be closed while jobs run.
+            model.openMainWindow?()
+            return
+        }
+        handOver(urls, to: running)
     }
+
+    private static let log = Logger(subsystem: Bundle.main.bundleIdentifier ?? "app.nokren.Nokren", category: "lifecycle")
 
     /// Running yt-dlp/ffmpeg would outlive the app: ask, then stop them and wait for the processes to exit.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {

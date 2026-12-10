@@ -45,6 +45,12 @@ final class AppModel {
                 Task.detached(priority: .background) { DocumentCache.applyPolicy(policy) }
             }
         }
+    }
+
+    /// The work a running Nokren does on its own: cleaning staging and caches, watching the clipboard, checking
+    /// results. Kept out of `init` because a second process that only hands its files to the running one must not
+    /// clean the staging folder of that one's downloads.
+    func start() {
         Task.detached(priority: .background) { Downloader.removeStaleStaging() }
         let cachePolicy = settings.settings.documentCache
         Task.detached(priority: .background) { DocumentCache.applyPolicy(cachePolicy) }
