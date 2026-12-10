@@ -38,6 +38,18 @@ public enum JobSpec: Codable, Sendable, Hashable {
         }
     }
 
+    /// The file a job reads; nil for links.
+    public var sourceFile: URL? {
+        switch self {
+        case .convertImage(let request): request.source
+        case .convertMedia(let request): request.source
+        case .transcribe(let request): request.source
+        case .convertDocument(let request): request.source
+        case .convertArticle(let request): request.source
+        case .download, .fetchDocument: nil
+        }
+    }
+
     public var isImageConversion: Bool {
         if case .convertImage = self { true } else { false }
     }
@@ -157,14 +169,18 @@ public final class Job: Identifiable {
     public let spec: JobSpec
     public let createdAt = Date()
     public let origin: UUID?
+    /// The steps a preset still has to run on this job's outputs. A failed or stopped job keeps them, so Retry goes on
+    /// with the chain; `JobQueue.continueChain` takes them once.
+    public internal(set) var followUps: [OperationPreset.Step]
     public internal(set) var title: String
     public internal(set) var state: JobState = .queued
     /// Incremented on every start; results from an older attempt are dropped.
     @ObservationIgnored var attempt = 0
 
-    init(spec: JobSpec, origin: UUID? = nil) {
+    init(spec: JobSpec, origin: UUID? = nil, followUps: [OperationPreset.Step] = []) {
         self.spec = spec
         self.origin = origin
+        self.followUps = followUps
         self.title = spec.initialTitle
     }
 

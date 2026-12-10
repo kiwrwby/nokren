@@ -76,21 +76,21 @@ public struct OperationPreset: Codable, Sendable, Hashable, Identifiable {
     }
 }
 
-/// One preset that no longer decodes (a renamed option after an update) is dropped instead of resetting every setting.
-struct LossyPresets: Decodable {
-    let presets: [OperationPreset]
+/// Elements that no longer decode (a renamed option after an update) are dropped instead of failing the whole list.
+struct LossyArray<Element: Decodable>: Decodable {
+    let elements: [Element]
 
     init(from decoder: any Decoder) throws {
         var container = try decoder.unkeyedContainer()
-        var presets: [OperationPreset] = []
+        var elements: [Element] = []
         while !container.isAtEnd {
-            if let preset = try? container.decode(OperationPreset.self) {
-                presets.append(preset)
+            if let element = try? container.decode(Element.self) {
+                elements.append(element)
             } else if (try? container.decode(Skipped.self)) == nil {
                 break
             }
         }
-        self.presets = presets
+        self.elements = elements
     }
 
     private struct Skipped: Decodable {}

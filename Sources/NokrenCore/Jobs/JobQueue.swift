@@ -16,6 +16,8 @@ public final class JobQueue {
     @ObservationIgnored private let limits: [JobLane: Int]
     /// Not called for cancellation of queued jobs.
     @ObservationIgnored public var onFinish: ((Job) -> Void)?
+    /// After any change of which jobs there are or whether they wait, run or have ended; not for progress.
+    @ObservationIgnored public var onChange: (() -> Void)?
     @ObservationIgnored private var waiters: [Job.ID: [CheckedContinuation<Void, Never>]] = [:]
 
     public static let defaultLimits: [JobLane: Int] = [
@@ -29,11 +31,21 @@ public final class JobQueue {
     }
 
     @discardableResult
-    public func enqueue(_ spec: JobSpec, origin: UUID? = nil) -> Job {
-        let job = Job(spec: spec, origin: origin)
+    public func enqueue(_ spec: JobSpec, origin: UUID? = nil, followUps: [OperationPreset.Step] = []) -> Job {
+        let job = Job(spec: spec, origin: origin, followUps: followUps)
         jobs.append(job)
         schedule()
         return job
+    }
+
+    /// Starts the next step of a preset chain on the outputs of `job` it can take, as jobs of their own; intermediate
+    /// files stay where their step wrote them, like any result. Empty when the chain ends here.
+    public func continueChain(after job: Job, spec: (OperationPreset.Step, URL) -> JobSpec) -> [Job] {
+        guard case .succeeded(let outcome) = job.state, let next = job.followUps.first else { return [] }
+        let remaining = Array(job.followUps.dropFirst())
+        job.followUps = []
+        return outcome.outputs.filter { next.accepts(InputClassifier.kind(of: $0)) }
+            .map { enqueue(spec(next, $0), origin: job.id, followUps: remaining) }
     }
 
     public func cancel(_ job: Job) {
@@ -69,10 +81,12 @@ public final class JobQueue {
     public func remove(_ ids: Set<Job.ID>) {
         for job in jobs where ids.contains(job.id) { cancel(job) }
         jobs.removeAll { ids.contains($0.id) }
+        onChange?()
     }
 
     public func removeFinished() {
         jobs.removeAll { $0.state.isFinished }
+        onChange?()
     }
 
     public func shutdown() async {
@@ -116,6 +130,7 @@ public final class JobQueue {
                 running += 1
             }
         }
+        onChange?()
     }
 
     private func start(_ job: Job) {

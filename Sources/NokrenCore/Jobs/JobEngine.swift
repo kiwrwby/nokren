@@ -8,6 +8,7 @@ public struct JobEngine: Sendable {
     }
 
     public func run(_ spec: JobSpec, progress: @escaping @Sendable (JobProgress) -> Void) async throws -> JobOutcome {
+        if let source = spec.sourceFile, let problem = SourceUnavailable(source) { throw problem }
         switch spec {
         case .download(let request):
             return try await Downloader(toolchain: toolchain()).run(request, progress: progress)

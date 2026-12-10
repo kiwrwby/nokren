@@ -44,7 +44,7 @@ public struct NokrenSettings: Codable, Sendable, Equatable {
         documentOutputFolder = try container.decodeIfPresent(URL.self, forKey: .documentOutputFolder)
         links = try container.decodeIfPresent(LinkSettings.self, forKey: .links) ?? fallback.links
         browserExtension = try container.decodeIfPresent(Bool.self, forKey: .browserExtension) ?? fallback.browserExtension
-        presets = (try? container.decodeIfPresent(LossyPresets.self, forKey: .presets))?.presets ?? fallback.presets
+        presets = (try? container.decodeIfPresent(LossyArray<OperationPreset>.self, forKey: .presets))?.elements ?? fallback.presets
         // Settings saved before revision 2 say Prefer MP4 off because that was the default, not a choice.
         if try container.decodeIfPresent(Int.self, forKey: .defaultsRevision) ?? 1 < 2 {
             download.preferCompatible = true
@@ -57,6 +57,20 @@ public struct NokrenSettings: Codable, Sendable, Equatable {
 
     public func mediaDestination(for source: URL) -> URL {
         mediaOutputFolder ?? source.deletingLastPathComponent()
+    }
+
+    /// A preset step on one file, saved where that kind of result goes.
+    public func spec(for step: OperationPreset.Step, file: URL) -> JobSpec {
+        switch step {
+        case .convertImage(let options):
+            .convertImage(ImageConversionRequest(source: file, destinationDirectory: imageDestination(for: file), options: options))
+        case .convertMedia(let options):
+            .convertMedia(MediaConversionRequest(source: file, destinationDirectory: mediaDestination(for: file), options: options))
+        case .transcribe(let options):
+            .transcribe(TranscriptionRequest(source: file, destinationDirectory: transcriptionOutputFolder ?? file.deletingLastPathComponent(), options: options))
+        case .convertDocument(let options):
+            .convertDocument(DocumentConversionRequest(source: file, destinationDirectory: documentOutputFolder ?? file.deletingLastPathComponent(), options: options))
+        }
     }
 }
 

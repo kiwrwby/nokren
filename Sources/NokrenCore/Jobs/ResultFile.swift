@@ -112,6 +112,30 @@ public struct ResultFile: Sendable, Hashable, Identifiable {
     }
 }
 
+/// A source that was there when the job was queued (or a preset's intermediate file) and isn't now. The engines would
+/// call it unreadable. Permission is left to them: macOS asks for access to a protected folder when a file is opened.
+public struct SourceUnavailable: LocalizedError {
+    public let errorDescription: String?
+
+    init?(_ source: URL) {
+        let availability = ResultFile.availability(ofPath: source.path)
+        guard [.available, .noPermission].contains(availability) == false else { return nil }
+        errorDescription = ResultFile.describe(source, availability)
+    }
+}
+
+extension ResultFile {
+    public static func describe(_ file: URL, _ availability: Availability) -> String {
+        let name = file.lastPathComponent
+        return switch availability {
+        case .available, .moved: String(localized: "“\(name)” is available.")
+        case .missing: String(localized: "“\(name)” is no longer at \(file.deletingLastPathComponent().path). It was moved, renamed or deleted.")
+        case .volumeUnavailable(let volume): String(localized: "“\(name)” is on “\(volume)”, which isn't connected.")
+        case .noPermission: String(localized: "Nokren doesn't have permission to read “\(name)”.")
+        }
+    }
+}
+
 public enum ResultOperation: String, Sendable, CaseIterable, Identifiable {
     case convertImage
     case extractAudio

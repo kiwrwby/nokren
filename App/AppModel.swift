@@ -45,12 +45,15 @@ final class AppModel {
                 Task.detached(priority: .background) { DocumentCache.applyPolicy(policy) }
             }
         }
+        queue.onChange = { [history, queue] in history.trackUnfinished { queue.jobs } }
     }
 
     /// The work a running Nokren does on its own: cleaning staging and caches, watching the clipboard, checking
     /// results. Kept out of `init` because a second process that only hands its files to the running one must not
     /// clean the staging folder of that one's downloads.
     func start() {
+        history.restoreUnfinished()
+        Task.detached(priority: .background) { TemporaryFolder.recover() }
         Task.detached(priority: .background) { Downloader.removeStaleStaging() }
         let cachePolicy = settings.settings.documentCache
         Task.detached(priority: .background) { DocumentCache.applyPolicy(cachePolicy) }
@@ -62,6 +65,8 @@ final class AppModel {
         // Files change while Nokren is in the background; coming back is the moment to look again.
         NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.refreshResults() }
+            // Folders that couldn't be cleaned at launch: a tool was still writing, or their volume wasn't connected.
+            Task.detached(priority: .background) { TemporaryFolder.recover() }
         }
     }
 
@@ -266,7 +271,7 @@ final class AppModel {
     private func pendingTranscriptions(of job: Job) -> [TranscriptionOptions] {
         var options: [TranscriptionOptions] = []
         if case .transcribe(let request) = job.spec { options.append(request.options) }
-        for case .transcribe(let next) in chainSteps[job.id] ?? [] { options.append(next) }
+        for case .transcribe(let next) in job.followUps { options.append(next) }
         return options
     }
 
@@ -373,11 +378,11 @@ final class AppModel {
     }
 
     @discardableResult
-    private func enqueueDownload(_ link: URL, wholePlaylist: Bool = false) -> Job {
+    private func enqueueDownload(_ link: URL, wholePlaylist: Bool = false, followUps: [OperationPreset.Step] = []) -> Job {
         let current = settings.settings
         var options = current.download
         options.allowPlaylist = wholePlaylist
-        return queue.enqueue(.download(DownloadRequest(url: link, destination: current.downloadFolder, options: options)))
+        return queue.enqueue(.download(DownloadRequest(url: link, destination: current.downloadFolder, options: options)), followUps: followUps)
     }
 
     @discardableResult
@@ -392,9 +397,6 @@ final class AppModel {
 
     // MARK: Presets
 
-    /// The steps a preset still has to run on each job's outputs. Runtime only: a chain doesn't survive a relaunch, and
-    /// a failed or stopped step keeps its entry so Retry continues the chain.
-    @ObservationIgnored private var chainSteps: [Job.ID: [OperationPreset.Step]] = [:]
     /// The jobs a chain step started from each job's outputs, for callers that wait for a whole chain.
     @ObservationIgnored private var chainChildren: [Job.ID: [Job]] = [:]
 
@@ -413,13 +415,11 @@ final class AppModel {
         guard preset.isValid else { return [] }
         var jobs = inputs.filter(\.isFileURL).flatMap(expandFolder)
             .filter { preset.accepts(InputClassifier.kind(of: $0)) }
-            .map { enqueue(preset.steps[0], file: $0, origin: origin(of: $0), remaining: Array(preset.steps.dropFirst())) }
+            .map { queue.enqueue(settings.settings.spec(for: preset.steps[0], file: $0), origin: origin(of: $0), followUps: Array(preset.steps.dropFirst())) }
         if preset.acceptsLinks {
             let links = inputs.filter { !$0.isFileURL }
             for link in InputClassifier.links(in: links.map(\.absoluteString).joined(separator: " ")) {
-                let job = enqueueDownload(link)
-                chainSteps[job.id] = preset.steps
-                jobs.append(job)
+                jobs.append(enqueueDownload(link, followUps: preset.steps))
             }
         }
         if background { jobs.forEach(markBackground) }
@@ -449,36 +449,18 @@ final class AppModel {
         apply(OperationPreset(name: "", steps: [savedStep(operation)]), to: inputs, background: true)
     }
 
-    private func enqueue(_ step: OperationPreset.Step, file: URL, origin: Transfer.ID?, remaining: [OperationPreset.Step]) -> Job {
-        let current = settings.settings
-        let spec: JobSpec = switch step {
-        case .convertImage(let options):
-            .convertImage(ImageConversionRequest(source: file, destinationDirectory: current.imageDestination(for: file), options: options))
-        case .convertMedia(let options):
-            .convertMedia(MediaConversionRequest(source: file, destinationDirectory: current.mediaDestination(for: file), options: options))
-        case .transcribe(let options):
-            .transcribe(TranscriptionRequest(source: file, destinationDirectory: current.transcriptionOutputFolder ?? file.deletingLastPathComponent(), options: options))
-        case .convertDocument(let options):
-            .convertDocument(DocumentConversionRequest(source: file, destinationDirectory: current.documentOutputFolder ?? file.deletingLastPathComponent(), options: options))
-        }
-        let job = queue.enqueue(spec, origin: origin)
-        if !remaining.isEmpty { chainSteps[job.id] = remaining }
-        return job
-    }
-
-    /// Runs from `onFinish`, before waiters wake, so `chainOutputs` sees the next step's jobs. Intermediate files stay
-    /// where their step wrote them, like any result.
+    /// Runs from `onFinish`, before waiters wake, so `chainOutputs` sees the next step's jobs.
     private func continueChain(after job: Job) -> Bool {
-        guard case .succeeded(let outcome) = job.state, let steps = chainSteps.removeValue(forKey: job.id), let next = steps.first else { return false }
-        let inputs = outcome.outputs.filter { next.accepts(InputClassifier.kind(of: $0)) }
-        guard !inputs.isEmpty else {
+        guard case .succeeded = job.state, !job.followUps.isEmpty else { return false }
+        let children = queue.continueChain(after: job) { settings.settings.spec(for: $0, file: $1) }
+        guard !children.isEmpty else {
             Notifier.notify(title: String(localized: "Preset stopped"),
                             body: String(localized: "“\(job.title)” produced no file the next step can use."))
             return false
         }
-        let children = inputs.map { enqueue(next, file: $0, origin: job.id, remaining: Array(steps.dropFirst())) }
         if backgroundJobs.contains(job.id) { children.forEach(markBackground) }
         chainChildren[job.id] = children
+        history.flushUnfinished()
         return true
     }
 
@@ -652,17 +634,16 @@ final class AppModel {
             if let job = queue.jobs.first(where: { $0.id == transfer.id }) {
                 queue.retry(job)
             } else {
-                queue.enqueue(transfer.spec, origin: transfer.origin)
+                queue.enqueue(transfer.spec, origin: transfer.origin, followUps: transfer.followUps)
+                // The new job is the interrupted one going on; a failure stays as a record of what went wrong.
+                if transfer.status == .cancelled { history.remove([transfer.id]) }
             }
         }
     }
 
     /// Files on disk are never touched.
     func remove(_ ids: Set<Transfer.ID>) {
-        for id in ids {
-            chainSteps[id] = nil
-            chainChildren[id] = nil
-        }
+        for id in ids { chainChildren[id] = nil }
         queue.remove(ids)
         history.remove(ids)
     }
@@ -763,13 +744,7 @@ final class AppModel {
     }
 
     static func describe(_ file: ResultFile) -> String {
-        let name = file.recorded.lastPathComponent
-        switch ResultFile.availability(ofPath: file.url.path) {
-        case .available, .moved: return String(localized: "“\(name)” is available.")
-        case .missing: return String(localized: "“\(name)” is no longer at \(file.recorded.deletingLastPathComponent().path). It was moved, renamed or deleted.")
-        case .volumeUnavailable(let volume): return String(localized: "“\(name)” is on “\(volume)”, which isn't connected.")
-        case .noPermission: return String(localized: "Nokren doesn't have permission to read “\(name)”.")
-        }
+        ResultFile.describe(file.recorded, ResultFile.availability(ofPath: file.url.path))
     }
 
     func open(_ files: [ResultFile]) {
