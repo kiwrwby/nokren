@@ -29,8 +29,8 @@ struct TemporaryFolderTests {
         return folder.url
     }
 
-    private func rewriteRecord(_ edit: (inout [String: Any]) -> Void) throws {
-        let file = registry.appending(path: try #require(records().first))
+    private func rewriteRecord(_ file: URL? = nil, _ edit: (inout [String: Any]) -> Void) throws {
+        let file = try file ?? registry.appending(path: try #require(records().first))
         var json = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
         edit(&json)
         try JSONSerialization.data(withJSONObject: json).write(to: file)
@@ -165,7 +165,8 @@ struct TemporaryFolderTests {
         try fileManager.copyItem(at: record, to: registry.appending(path: "\(UUID().uuidString).json"))
         try Data("{}".utf8).write(to: registry.appending(path: "..json"))
         try Data("not json".utf8).write(to: registry.appending(path: "\(UUID().uuidString).json"))
-        try rewriteRecord { _ in }
+        // By name: the registry now also holds the files written above, in no particular order.
+        try rewriteRecord(record) { _ in }
         let forged = try JSONSerialization.jsonObject(with: Data(contentsOf: record)) as? [String: Any]
         for directory in ["relative/path", base.path + "/output/../output", ""] {
             var json = try #require(forged)
