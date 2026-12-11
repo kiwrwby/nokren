@@ -178,7 +178,16 @@ class ChromiumDriver {
     const { sessionId } = await this.send("Target.attachToTarget", { targetId, flatten: true });
     this.session = sessionId;
     await sleep(1000);
-    const id = await this.eval(`const [tab] = await chrome.tabs.query({ url: ${JSON.stringify(url.split("#")[0])} }); return tab?.id ?? (await chrome.tabs.query({})).find((t) => t.url?.startsWith(${JSON.stringify(new URL(url).origin)}))?.id;`);
+    // A slow first load has no URL yet; without its id the popup would act on its own tab, where every action is off.
+    // about: pages hide their URL from the extension, so for them that fallback is the test.
+    const web = url.startsWith("http");
+    let id;
+    for (let attempt = 0; attempt < 40; attempt++) {
+      id = await this.eval(`const [tab] = await chrome.tabs.query({ url: ${JSON.stringify(url.split("#")[0])} }); return tab?.id ?? (await chrome.tabs.query({})).find((t) => t.url?.startsWith(${JSON.stringify(new URL(url).origin)}))?.id;`);
+      if (id !== undefined || !web) break;
+      await sleep(500);
+    }
+    assert(id !== undefined || !web, `no tab with ${url}`);
     await this.send("Page.navigate", { url: `${this.base}/popup.html?tab=${id}` }, sessionId);
     await sleep(1500);
   }
