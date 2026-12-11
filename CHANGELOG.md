@@ -1,0 +1,21 @@
+# Changelog
+
+## 0.1.0 — first public beta
+
+First release. Everything below is new.
+
+- Downloads with yt-dlp: video (H.264/AAC MP4 by default) or audio only, from the app, the menu bar, the browser extension, the CLI and the MCP server.
+- Image conversion to JPEG, PNG, WebP, AVIF and HEIC with resizing and metadata removal.
+- Audio and video conversion with ffmpeg (not bundled).
+- PDF to Markdown with Fast, Balanced and Agent-Ready presets, on-device OCR and password-protected PDFs.
+- On-device transcription with WhisperKit, with optional speaker identification.
+- Link cleaning, also from the clipboard.
+- Presets: chains of steps with retry from the failed step, also after a crash.
+- Menu bar item, Finder Quick Actions, Share › Nokren, Shortcuts actions.
+- Browser extension for Firefox and Chromium browsers (load unpacked).
+- `nokren` CLI, MCP server limited to given folders, Agent Skill.
+- 30 interface languages; English and Russian reviewed, the rest drafts.
+- Crash recovery: unfinished jobs come back as Interrupted, and leftover partial files are removed.
+- A move to another volume removes the source only after the copy is complete and verified.
+
+Known limitations: ad hoc signature without notarization (Open Anyway once), no automatic updates, no Safari extension, not yet run on Intel Macs or on macOS 26.

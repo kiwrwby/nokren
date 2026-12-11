@@ -7,9 +7,19 @@
 
 ## What it is
 
-Local-first macOS multitool: download video and audio with yt-dlp, convert and compress images, convert media with ffmpeg, transcribe speech on-device with WhisperKit, turn PDFs into Markdown agents can read in parts, and clean tracking parameters out of links. No accounts, no telemetry, nothing leaves the Mac except the downloads you ask for.
+Nokren is a native macOS app that downloads, converts and transcribes on your Mac. It has no accounts, no telemetry and no server of its own; files are processed locally, and the network is used only for the downloads you start. It is free.
 
-Requires macOS 26+. Development: Xcode 27, Swift 6, [XcodeGen](https://github.com/yonaskolb/XcodeGen).
+- Downloads: video and audio from the sites yt-dlp supports, as H.264/AAC MP4 by default or audio only.
+- Images: JPEG, PNG, WebP, AVIF and HEIC, with resizing and removal of location and camera data.
+- Audio and video: conversion with ffmpeg (MP3, M4A, FLAC, WAV, Opus; MP4, MKV, WebM, MOV with H.264, HEVC or VP9), hardware-encoded where macOS allows.
+- Documents: PDFs to Markdown in three presets. Fast and Balanced give one `.md`; Agent-Ready gives a folder with an index, sections an agent can read one at a time, page markers and the figures. Scanned pages are read with on-device OCR. Password-protected PDFs work; the password stays in memory.
+- Transcription: on-device speech to text with WhisperKit (Tiny to Large v3, plus English-only models) into TXT, SRT, VTT or JSON, with optional speaker identification. Models are downloaded only when you ask.
+- Links: removes tracking parameters and unwraps redirect links, also straight from the clipboard.
+- Presets: named chains of steps, such as convert a video, extract its audio, then transcribe it. Each step writes a new file; a failed or stopped step can be retried from where it stopped.
+- Everywhere on the Mac: a menu bar item you can drop files and links on, Finder Quick Actions, Share › Nokren in other apps, Shortcuts actions, and a browser extension for Firefox and Chromium browsers.
+- For agents: the `nokren` CLI, a local MCP server limited to the folders you name, and an Agent Skill.
+
+Nothing is overwritten. Results get a free name (`name 2.ext`) next to the original or in the folder you pick, and originals are never modified.
 
 <p align="center">
   <img src="./docs/assets/nokren-transfers.webp" alt="The transfers table with finished image, PDF, transcription and download jobs and one video conversion in progress" width="100%">
@@ -19,11 +29,45 @@ Requires macOS 26+. Development: Xcode 27, Swift 6, [XcodeGen](https://github.co
   <img src="./docs/assets/nokren-transcribe.webp" alt="The transcription sheet with the Small model on this Mac" width="49%">
 </p>
 
+## Requirements
+
+- macOS 26 or later. The app is universal (Apple silicon and Intel); so far it has been run on Apple silicon only.
+- ffmpeg for audio and video conversion. It isn't bundled; the media sheet offers Install with Homebrew when Homebrew is present. Transcription of WAV, AIFF, M4A, MP3 and the audio of MP4 and MOV works without it.
+- yt-dlp for downloads, installed from Settings › Tools (checked against its published SHA-256).
+- Disk space for transcription models: 79 MB to 3.1 GB per model.
+
+## Install
+
+1. Download `Nokren-<version>.dmg` from the GitHub release and compare its SHA-256 with `Nokren-<version>.sha256`: `shasum -a 256 Nokren-0.1.0.dmg`.
+2. Drag Nokren to Applications and open it from there.
+3. The build is signed ad hoc, without an Apple Developer ID, and isn't notarized, so macOS blocks the first launch ("Apple could not verify…"). Open System Settings › Privacy & Security, scroll to the message about Nokren and click Open Anyway, then confirm. It may be needed again after installing an update. Gatekeeper stays on for everything else; don't remove the quarantine attribute or turn Gatekeeper off.
+
+Share › Nokren: macOS adds new share extensions turned off. Turn Nokren on in System Settings › General › Login Items & Extensions › Sharing, or in the list of extensions at the end of any Share menu. Settings › General › Share Menu › Open Extension Settings… goes straight there.
+
+Browser extension: it isn't in the Chrome Web Store or on addons.mozilla.org yet. Load `Extension/` from this repository unpacked (Chrome: `chrome://extensions` › Developer mode › Load unpacked; Firefox: `about:debugging` › This Firefox › Load Temporary Add-on, which lasts until Firefox quits). Nokren registers its helper with every installed browser at launch; Settings › Browser Extension shows the state.
+
+Command line and agents: Settings › Tools › Command Line and Agents copies the commands that link the bundled `nokren` onto PATH, register the MCP server with Claude Code or Codex, and link the Agent Skill. Nokren never edits an agent's configuration itself.
+
+## Examples
+
+- Drop a folder of HEIC photos on the window, pick WebP and a size, Convert: `.webp` files appear next to the originals.
+- Paste a video link with Add Link (⌘L), pick Audio Only: the audio lands in Downloads.
+- Drop a PDF on the menu bar icon and run Agent-Ready Markdown: a `<name> Markdown/` folder with sections and figures.
+- In Finder, right-click recordings › Quick Actions › Apply Preset (set up once in Shortcuts) to run Audio and Transcript on them.
+- `nokren transcribe --model small --format txt,srt talk.mp4` from Terminal.
+
+## Known limitations
+
+- No Developer ID signature or notarization (see Install); no automatic updates: install the next release over the old one.
+- Safari isn't supported; the browser extension isn't in the browser stores.
+- ffmpeg isn't bundled.
+- English and Russian have had a human pass. The other 28 languages are drafts: their placeholders, plurals and label widths are machine-checked, but no native speaker has read them, and 163–213 strings per language are marked for review.
+- Not yet verified on an Intel Mac or on macOS 26 itself (built for both, tested on macOS 27).
+- VoiceOver and keyboard-only use are designed for but haven't had a full manual pass.
+
 ## Status
 
-Implemented: downloads (yt-dlp), image conversion (ImageIO, libwebp), audio and video conversion (ffmpeg), on-device transcription (WhisperKit), PDF to Markdown with figures, link cleaning and clipboard cleaning, the `nokren` CLI, the MCP server (stdio), the Agent Skill, the browser extension for Firefox and Chromium, and Share › Nokren in the Share menu of any app.
-
-Not done: the Safari extension, a bundled ffmpeg and an update mechanism. Developer ID signing and notarization are blocked: there is no signing identity yet.
+Version 0.1.0, public beta. Implemented: everything listed above. Not done: the Safari extension, a bundled ffmpeg, an update mechanism and store listings for the browser extension. Changes: [CHANGELOG.md](CHANGELOG.md).
 
 ## Job flow
 
@@ -45,6 +89,8 @@ window · menu bar · Finder · Share  browser extension      nokren mcp serve
 Every surface describes an operation as a `JobSpec`. The app, the browser extension and the MCP server queue it on a `JobQueue` (separate network and local lanes); the CLI runs it on `JobEngine` directly. Results go to a hidden temp file and are published with an exclusive rename, so an existing file is never replaced (`name 2.ext`). Details: [architecture.md](docs/architecture.md).
 
 ## Build
+
+Xcode 27, Swift 6, [XcodeGen](https://github.com/yonaskolb/XcodeGen).
 
 ```sh
 swift test                      # engine tests
