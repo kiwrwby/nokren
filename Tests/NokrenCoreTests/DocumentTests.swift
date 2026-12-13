@@ -72,6 +72,17 @@ final class DocumentTests {
         #expect(DocumentConverter.pageList(Array(stride(from: 1, through: 19, by: 2))) == "1, 3, 5, 7, 9, 11, 13, 15 and 2 more")
     }
 
+    /// The inspector, the CLI and the MCP server showed "in 1 chunks"; the CLI and the server have no catalog to pluralize with.
+    @Test func notesCountOneChunkInTheSingular() async throws {
+        let url = scratch.appending(path: "one-chunk.pdf")
+        let text = NSMutableAttributedString(attributedString: DocumentFixtures.heading("Note"))
+        text.append(DocumentFixtures.paragraph("A short page with a single section, long enough to have a text layer."))
+        DocumentFixtures.textPDF(text, to: url)
+        let (_, index, _) = try await convert(url)
+        try #require(index.chunks.count == 1)
+        #expect(DocumentConverter.notes(index).contains { $0.hasSuffix("tokens in 1 chunk.") }, "\(DocumentConverter.notes(index))")
+    }
+
     @Test func vectorFigureClusteringStaysBoundedOnDensePages() throws {
         let page = PDFPage()
         page.setBounds(CGRect(x: 0, y: 0, width: 612, height: 792), for: .mediaBox)

@@ -136,8 +136,11 @@ public struct DocumentConverter: Sendable {
         if !tables.isEmpty { notes.append(String(localized: "Pages with tables: \(pageList(tables)). Check the tables against the PDF.")) }
         let math = index.warnings.filter { $0.message.hasPrefix("Mathematical") }.compactMap(\.page)
         if !math.isEmpty { notes.append(String(localized: "Pages with math kept as plain text: \(pageList(math)).")) }
-        if !index.assets.isEmpty { notes.append(String(localized: "\(index.assets.count) figures saved under assets/.")) }
-        notes.append(String(localized: "About \(index.documentTokens.formatted()) tokens in \(index.chunks.count) chunks."))
+        // Inflected, not plural variants: the CLI and the MCP server have no catalog, and English must still say "1 chunk".
+        if !index.assets.isEmpty {
+            notes.append(String(AttributedString(localized: "^[\(index.assets.count) figures](inflect: true) saved under assets/.").characters))
+        }
+        notes.append(String(AttributedString(localized: "About \(index.documentTokens.formatted()) tokens in ^[\(index.chunks.count) chunks](inflect: true).").characters))
         return notes
     }
 
