@@ -69,6 +69,9 @@ public enum BrowserDownloadSandbox {
         var environment = base.filter { !$0.key.lowercased().hasSuffix("_proxy") }
         for key in ["http_proxy", "https_proxy", "HTTP_PROXY", "HTTPS_PROXY"] { environment[key] = proxy }
         environment["DENO_DIR"] = denoDirectory.path
+        // The profile lets writes into Foundation's temporary folder; yt-dlp's PyInstaller bootloader unpacks into
+        // $TMPDIR, which an MCP client can set to anywhere else.
+        environment["TMPDIR"] = FileManager.default.temporaryDirectory.path
         return environment
     }
 

@@ -79,6 +79,24 @@ struct BrowserDownloadSandboxTests {
         #expect(try await run(sandbox, ["-p", profile, "/usr/bin/open", "-g", "-a", "Calculator"]) != 0)
     }
 
+    /// An MCP client may start Nokren with $TMPDIR outside the folders the profile lets yt-dlp write to; the bootloader
+    /// failed with "Could not create temporary directory".
+    @Test func ytdlpStartsWhenTheCallersTemporaryFolderIsElsewhere() async throws {
+        // Outside Foundation's temporary folder (/var/folders/…), which the profile allows.
+        let elsewhere = URL(filePath: "/private/tmp/nokren-tmpdir-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: elsewhere, withIntermediateDirectories: true)
+        defer {
+            try? FileManager.default.removeItem(at: folder)
+            try? FileManager.default.removeItem(at: elsewhere)
+        }
+        let staging = folder.appending(path: "staging", directoryHint: .isDirectory)
+        let profile = BrowserDownloadSandbox.profile(proxyPort: 1, writable: [staging, FileManager.default.temporaryDirectory])
+        var base = Toolchain.discover().childEnvironment
+        base["TMPDIR"] = elsewhere.path
+        let environment = BrowserDownloadSandbox.environment(base, proxy: "http://nokren:t@127.0.0.1:1", denoDirectory: folder.appending(path: "deno"))
+        #expect(try await run(BrowserDownloadSandbox.executable, ["-p", profile, ytdlp.path, "--version"], environment: environment) == 0)
+    }
+
     @Test func restrictionsSitBeforeTheURLAndTheTokenStaysOutOfLogs() {
         let restricted = BrowserDownloadSandbox.restrict(["--newline", "--", "https://a.example/v"])
         #expect(restricted == ["--newline", "--use-extractors", "default,-generic", "--no-cache-dir", "--", "https://a.example/v"])
@@ -86,7 +104,7 @@ struct BrowserDownloadSandboxTests {
         #expect(BrowserDownloadSandbox.scrub(["ERROR: Unable to connect to proxy http://nokren:abc@127.0.0.1:9"], token: "abc") == ["ERROR: Unable to connect to proxy http://nokren:…@127.0.0.1:9"])
         let environment = BrowserDownloadSandbox.environment(["HTTPS_PROXY": "http://evil", "all_proxy": "x", "no_proxy": "*", "PATH": "/bin"],
                                                              proxy: "http://nokren:abc@127.0.0.1:9", denoDirectory: URL(filePath: "/tmp/d"))
-        #expect(environment == ["PATH": "/bin", "DENO_DIR": "/tmp/d", "http_proxy": "http://nokren:abc@127.0.0.1:9", "https_proxy": "http://nokren:abc@127.0.0.1:9",
+        #expect(environment == ["PATH": "/bin", "DENO_DIR": "/tmp/d", "TMPDIR": FileManager.default.temporaryDirectory.path, "http_proxy": "http://nokren:abc@127.0.0.1:9", "https_proxy": "http://nokren:abc@127.0.0.1:9",
                                 "HTTP_PROXY": "http://nokren:abc@127.0.0.1:9", "HTTPS_PROXY": "http://nokren:abc@127.0.0.1:9"])
     }
 }
