@@ -79992,6 +79992,185 @@
         }
       }
     },
+    "Quitting cancels it. Partially downloaded files are removed." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "يؤدي الإنهاء إلى إيقاف هذه المهمة. وتُحذف الملفات التي نُزّلت جزئيًا."
+          }
+        },
+        "be" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Выхад спыніць яго. Часткова спампаваныя файлы будуць выдалены."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "প্রস্থান করলে কাজটি থেমে যাবে। আংশিক ডাউনলোড হওয়া ফাইল মুছে ফেলা হবে।"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ukončení tuto úlohu zastaví. Částečně stažené soubory se smažou."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Beim Beenden wird der laufende Auftrag abgebrochen. Teilweise heruntergeladene Dateien werden gelöscht."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Al salir se cancela la tarea en curso. Los archivos descargados parcialmente se eliminan."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Al salir se cancela la tarea en curso. Los archivos descargados parcialmente se eliminan."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Quitter annule la tâche en cours. Les fichiers partiellement téléchargés sont supprimés."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "बाहर निकलने पर यह काम रुक जाएगा। आंशिक रूप से डाउनलोड हुई फ़ाइलें डिलीट कर दी जाएँगी।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Keluar akan menghentikan pekerjaan tersebut. File yang baru terunduh sebagian akan dihapus."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Uscendo, l’attività in corso viene interrotta. I file scaricati parzialmente vengono eliminati."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "終了するとジョブは停止します。途中までダウンロードされたファイルは削除されます。"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Шығу оны тоқтатады. Жартылай жүктеп алынған файлдар жойылады."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "종료하면 작업이 중단됩니다. 일부만 다운로드된 파일은 삭제됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Bij het stoppen wordt de lopende taak geannuleerd. Gedeeltelijk gedownloade bestanden worden verwijderd."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Zakończenie zatrzyma to zadanie. Częściowo pobrane pliki zostaną usunięte."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Encerrar cancela a tarefa em andamento. Os arquivos baixados parcialmente são apagados."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sair cancela a tarefa em curso. Os ficheiros parcialmente descarregados são apagados."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "При выходе она будет остановлена. Частично скачанные файлы будут удалены."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Om du avslutar stoppas det. Delvis hämtade filer raderas."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "การออกจะหยุดงานนี้ ไฟล์ที่ดาวน์โหลดไม่ครบจะถูกลบ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Çıkmak bunu durdurur. Kısmen indirilmiş dosyalar silinir."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Вихід зупинить його. Частково завантажені файли буде видалено."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "باہر نکلنے سے یہ کام رک جائے گا۔ جزوی طور پر ڈاؤن لوڈ شدہ فائلیں حذف کر دی جائیں گی۔"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Chiqish uni toʻxtatadi. Qisman yuklab olingan fayllar oʻchiriladi."
+          }
+        },
+        "uz-Cyrl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Чиқиш уни тўхтатади. Қисман юклаб олинган файллар ўчирилади."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Thoát sẽ dừng tác vụ này. Các tệp tải về dở dang sẽ bị xóa."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "退出会停止此任务，部分下载的文件将被删除。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "結束會停止此工作，部分下載的檔案會被刪除。"
+          }
+        }
+      }
+    },
     "Quitting cancels them. Partially downloaded files are removed." : {
       "localizations" : {
         "ar" : {

@@ -142,7 +142,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard running > 0 else { return stopWork(then: sender) }
         let alert = NSAlert()
         alert.messageText = running == 1 ? String(localized: "A job is still running") : String(localized: "\(running) jobs are still running")
-        alert.informativeText = String(localized: "Quitting cancels them. Partially downloaded files are removed.")
+        alert.informativeText = running == 1 ? String(localized: "Quitting cancels it. Partially downloaded files are removed.")
+            : String(localized: "Quitting cancels them. Partially downloaded files are removed.")
         alert.addButton(withTitle: String(localized: "Quit"))
         alert.addButton(withTitle: String(localized: "Keep Running"))
         guard alert.runModal() == .alertFirstButtonReturn else { return .terminateCancel }
