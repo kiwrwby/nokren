@@ -47,7 +47,8 @@ public protocol MCPToolHandler: Sendable {
 public actor MCPServer {
     public static let modernVersions = ["2026-07-28"]
     public static let legacyVersions = ["2025-11-25", "2025-06-18", "2025-03-26"]
-    public static let serverInfo: JSONValue = ["name": "nokren", "title": "Nokren", "version": "0.1.0"]
+    public static let version = "0.1.0"
+    public static let serverInfo: JSONValue = ["name": "nokren", "title": "Nokren", "version": .string(version)]
     static let maxInFlight = 32
 
     private let handler: any MCPToolHandler

@@ -38,6 +38,7 @@ usage:
   nokren mcp serve [--root DIR]... [--max-model-download-mb N]
                   (MCP server on stdin/stdout for agents; tools may use only the roots, default: the current folder;
                    a call may download a transcription model up to N MB, default 1024)
+  nokren --help | --version
 """
 
 /// Cache leases the process holds until it exits: `exit` runs no defers, and a local would be released
@@ -70,7 +71,8 @@ struct Arguments {
     var values: [String: String] = [:]
     var positional: [String] = []
 
-    init(_ raw: ArraySlice<String>, valued: Set<String>) {
+    /// An option outside `valued` and `known` is refused: a mistyped `--lossles` must not run with other settings.
+    init(_ raw: ArraySlice<String>, valued: Set<String>, known: Set<String> = []) {
         var iterator = raw.makeIterator()
         while let arg = iterator.next() {
             if arg == "--" {
@@ -79,6 +81,7 @@ struct Arguments {
                 guard let value = iterator.next() else { fail("\(arg) needs a value") }
                 values[arg] = value
             } else if arg.hasPrefix("--") {
+                guard known.contains(arg) else { fail("unknown option \(arg)\n\(usage)") }
                 flags.insert(arg)
             } else {
                 positional.append(arg)
@@ -212,12 +215,23 @@ func recoverTemporaryFolders() {
 
 let argv = CommandLine.arguments
 guard argv.count >= 2 else { fail(usage) }
+switch argv[1] {
+case "--help", "-h", "help":
+    print(usage)
+    exit(0)
+case "--version":
+    print("nokren \(MCPServer.version)")
+    exit(0)
+default:
+    break
+}
 let settings = NokrenSettings()
 recoverTemporaryFolders()
 
 switch argv[1] {
 case "download":
-    let args = Arguments(argv.dropFirst(2), valued: ["--audio-format", "--max-height", "--to"])
+    let args = Arguments(argv.dropFirst(2), valued: ["--audio-format", "--max-height", "--to"],
+                         known: ["--audio", "--no-compatible", "--compatible", "--subs", "--playlist", "--no-playlist"])
     var options = settings.download
     if args.flags.contains("--audio") { options.mode = .audio }
     if let format = args.values["--audio-format"] {
@@ -240,7 +254,7 @@ case "download":
     exit(ok ? 0 : 1)
 
 case "convert":
-    let args = Arguments(argv.dropFirst(2), valued: ["--format", "--quality", "--max-size", "--to"])
+    let args = Arguments(argv.dropFirst(2), valued: ["--format", "--quality", "--max-size", "--to"], known: ["--lossless", "--keep-metadata"])
     var options = settings.image
     if let format = args.values["--format"] {
         guard let parsed = ImageFormat(rawValue: format == "jpg" ? "jpeg" : format) else { fail("unknown format \(format)") }
@@ -266,7 +280,7 @@ case "convert":
     exit(ok ? 0 : 1)
 
 case "audio":
-    let args = Arguments(argv.dropFirst(2), valued: ["--format", "--quality", "--to"])
+    let args = Arguments(argv.dropFirst(2), valued: ["--format", "--quality", "--to"], known: ["--reencode"])
     var options = settings.media
     options.purpose = .extractAudio
     if let format = args.values["--format"] {
@@ -289,7 +303,7 @@ case "audio":
     exit(ok ? 0 : 1)
 
 case "video":
-    let args = Arguments(argv.dropFirst(2), valued: ["--format", "--codec", "--quality", "--max-height", "--to"])
+    let args = Arguments(argv.dropFirst(2), valued: ["--format", "--codec", "--quality", "--max-height", "--to"], known: ["--copy"])
     var options = settings.media
     options.purpose = .convertVideo
     if let format = args.values["--format"] {
@@ -319,7 +333,8 @@ case "video":
     exit(ok ? 0 : 1)
 
 case "transcribe":
-    let args = Arguments(argv.dropFirst(2), valued: ["--model", "--language", "--format", "--to", "--max-download-mb", "--vocabulary", "--speakers", "--speaker-names"])
+    let args = Arguments(argv.dropFirst(2), valued: ["--model", "--language", "--format", "--to", "--max-download-mb", "--vocabulary", "--speakers", "--speaker-names"],
+                         known: ["--translate", "--download-model", "--json"])
     // Before any model talk: a sandbox without IOSurface can't run Core ML, downloaded model or not.
     if !SandboxProbe.canCreateIOSurface { fail("error: \(TranscriptionError.computeUnavailable.localizedDescription)") }
     let maxDownloadBytes = downloadLimit(args)
@@ -395,7 +410,7 @@ case "transcribe":
 
 case "link":
     guard argv.count >= 3, argv[2] == "clean" else { fail(usage) }
-    let args = Arguments(argv.dropFirst(3), valued: ["--except", "--strip"])
+    let args = Arguments(argv.dropFirst(3), valued: ["--except", "--strip"], known: ["--json", "--copy"])
     let list: (String) -> [String] = { args.values[$0]?.split(separator: ",").map(String.init) ?? [] }
     let cleaner = LinkCleaner(rules: LinkRules.standard.adding(exceptions: list("--except"), parameters: list("--strip")))
     var inputs = args.positional
@@ -431,7 +446,7 @@ case "doc":
     guard argv.count >= 3 else { fail(usage) }
     let interactive = isatty(STDERR_FILENO) == 1
     if ProcessInfo.processInfo.environment["NOKREN_DEBUG"] != "1" { silenceLibraryLogs() }
-    let args = Arguments(argv.dropFirst(3), valued: ["--preset", "--password", "--to", "--chunk", "--section", "--pages"])
+    let args = Arguments(argv.dropFirst(3), valued: ["--preset", "--password", "--to", "--chunk", "--section", "--pages"], known: ["--json", "--ocr"])
     let json = args.flags.contains("--json")
     let password = args.values["--password"]
     let encoder = JSONEncoder()
@@ -669,7 +684,7 @@ case "mcp":
     await MCPStdio.serve(policy: policy, modelDownloadLimit: modelLimit)
 
 case "models":
-    let args = Arguments(argv.dropFirst(2), valued: ["--name", "--repo", "--folder", "--revision", "--tokenizer", "--max-download-mb"])
+    let args = Arguments(argv.dropFirst(2), valued: ["--name", "--repo", "--folder", "--revision", "--tokenizer", "--max-download-mb"], known: ["--json"])
     let models = TranscriptionModelSettings.current
     let store = models.folder ?? TranscriptionModel.defaultDirectory
     switch args.positional.first {
@@ -746,7 +761,7 @@ case "models":
     }
 
 case "languages":
-    let args = Arguments(argv.dropFirst(2), valued: ["--model"])
+    let args = Arguments(argv.dropFirst(2), valued: ["--model"], known: ["--json"])
     let store = TranscriptionModelSettings.current.folder ?? TranscriptionModel.defaultDirectory
     let model = args.values["--model"].map { TranscriptionModel.shortNames[$0] ?? $0 }
     let codes = TranscriptionLanguages.supported(multilingual: model.map { TranscriptionModel.isMultilingual($0, store: store) } ?? true)
