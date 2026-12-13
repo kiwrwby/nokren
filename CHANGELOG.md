@@ -18,4 +18,4 @@ First release. Everything below is new.
 - Crash recovery: unfinished jobs come back as Interrupted, and leftover partial files are removed.
 - A move to another volume removes the source only after the copy is complete and verified.
 
-Known limitations: ad hoc signature without notarization (Open Anyway once), no automatic updates, no Safari extension, not yet run on Intel Macs or on macOS 26.
+Known limitations: ad hoc signature without notarization (Open Anyway once), no automatic updates, no Safari extension, no transcription on Intel Macs, not yet run on Intel Macs or on macOS 26.

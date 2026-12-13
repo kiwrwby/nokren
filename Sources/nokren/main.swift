@@ -335,8 +335,8 @@ case "video":
 case "transcribe":
     let args = Arguments(argv.dropFirst(2), valued: ["--model", "--language", "--format", "--to", "--max-download-mb", "--vocabulary", "--speakers", "--speaker-names"],
                          known: ["--translate", "--download-model", "--json"])
-    // Before any model talk: a sandbox without IOSurface can't run Core ML, downloaded model or not.
-    if !SandboxProbe.canCreateIOSurface { fail("error: \(TranscriptionError.computeUnavailable.localizedDescription)") }
+    // Before any model talk: an Intel Mac or a sandbox without IOSurface can't transcribe, downloaded model or not.
+    if let error = WhisperKitEngine.unavailable { fail("error: \(error.localizedDescription)") }
     let maxDownloadBytes = downloadLimit(args)
     let models = TranscriptionModelSettings.current
     let store = models.folder ?? TranscriptionModel.defaultDirectory

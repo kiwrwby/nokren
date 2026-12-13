@@ -71615,6 +71615,185 @@
         }
       }
     },
+    "On-device transcription needs a Mac with Apple silicon in this version." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "يتطلب التفريغ النصي على الجهاز جهاز Mac بشريحة Apple في هذا الإصدار."
+          }
+        },
+        "be" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "У гэтай версіі транскрыпцыя на прыладзе патрабуе Mac з чыпам Apple."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "এই সংস্করণে ডিভাইসে ট্রান্সক্রিপশনের জন্য Apple চিপযুক্ত Mac প্রয়োজন।"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Přepis na zařízení vyžaduje v této verzi Mac s čipem Apple."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Die Transkription auf dem Gerät erfordert in dieser Version einen Mac mit Apple Chip."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "En esta versión, la transcripción en el dispositivo requiere un Mac con chip de Apple."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "En esta versión, la transcripción en el dispositivo requiere una Mac con chip de Apple."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dans cette version, la transcription sur l’appareil nécessite un Mac doté d’une puce Apple."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "इस संस्करण में डिवाइस पर ट्रांसक्रिप्शन के लिए Apple चिप वाला Mac ज़रूरी है।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pada versi ini, transkripsi di perangkat memerlukan Mac dengan chip Apple."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "In questa versione, la trascrizione sul dispositivo richiede un Mac con chip Apple."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "このバージョンでは、デバイス上での文字起こしにAppleシリコン搭載のMacが必要です。"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Бұл нұсқада құрылғыдағы транскрипция үшін Apple чипі бар Mac қажет."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "이 버전에서 기기 내 받아쓰기를 사용하려면 Apple 실리콘이 탑재된 Mac이 필요합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "In deze versie vereist transcriptie op het apparaat een Mac met Apple-chip."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "W tej wersji transkrypcja na urządzeniu wymaga Maca z czipem Apple."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nesta versão, a transcrição no dispositivo requer um Mac com chip da Apple."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nesta versão, a transcrição no dispositivo requer um Mac com chip Apple."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "В этой версии расшифровка на устройстве работает только на Mac с чипом Apple."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "I den här versionen kräver transkribering på enheten en Mac med Apple-chip."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ในเวอร์ชันนี้ การถอดเสียงบนอุปกรณ์ต้องใช้ Mac ที่มีชิป Apple"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Bu sürümde cihaz üzerinde yazıya dökme, Apple çipli bir Mac gerektirir."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "У цій версії транскрипція на пристрої потребує Mac із чипом Apple."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "اس ورژن میں ڈیوائس پر ٹرانسکرپشن کے لیے Apple چپ والا Mac ضروری ہے۔"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ushbu versiyada qurilmada transkripsiya qilish uchun Apple chipli Mac kerak."
+          }
+        },
+        "uz-Cyrl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ушбу версияда қурилмада транскрипция қилиш учун Apple чипли Mac керак."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Trong phiên bản này, phiên âm trên thiết bị cần máy Mac có chip Apple."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "在此版本中，设备端转写需要搭载 Apple 芯片的 Mac。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "在此版本中，裝置端轉寫需要搭載 Apple 晶片的 Mac。"
+          }
+        }
+      }
+    },
     "Only http and https links can be downloaded." : {
       "extractionState" : "manual",
       "localizations" : {

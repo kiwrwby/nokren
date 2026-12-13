@@ -113,6 +113,7 @@ public enum TranscriptionError: Error, LocalizedError, DiagnosticError, Equatabl
     case modelTooLarge(String, bytes: Int64, limit: Int64)
     case notEnoughSpace(String, needed: Int64, available: Int64)
     case computeUnavailable
+    case needsAppleSilicon
     case noSpeech(String)
     case speakerModelMissing
     case speakerModelDownloadFailed(String)
@@ -141,6 +142,8 @@ public enum TranscriptionError: Error, LocalizedError, DiagnosticError, Equatabl
             String(localized: "Not enough free space for the \(name) model: it needs \(megabytes(needed)) including headroom, \(megabytes(available)) is free.")
         case .computeUnavailable:
             String(localized: "On-device transcription can't run in this process: Core ML needs IOSurface access, which agent sandboxes such as Codex workspace-write block. Run the transcription outside the sandbox.")
+        case .needsAppleSilicon:
+            String(localized: "On-device transcription needs a Mac with Apple silicon in this version.")
         case .noSpeech(let name):
             String(localized: "No speech was found in “\(name)”.")
         case .speakerModelMissing:

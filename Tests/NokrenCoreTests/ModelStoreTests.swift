@@ -66,6 +66,16 @@ struct ModelStoreTests {
         #expect(SandboxProbe.canCreateIOSurface)
     }
 
+    /// Run with `swift test --arch x86_64` under Rosetta for the Intel side.
+    @Test func intelIsRefusedBeforeWhisperKitRuns() {
+        #if arch(x86_64)
+        #expect(WhisperKitEngine.unavailable == .needsAppleSilicon)
+        #expect(throws: TranscriptionError.needsAppleSilicon) { try WhisperKitEngine().checkAvailability() }
+        #else
+        #expect(WhisperKitEngine.unavailable == nil)
+        #endif
+    }
+
     /// The CLI under a profile that denies only IOSurface, as Codex's does: a clear error and exit 2, not
     /// WhisperKit's uncaught AVAudioFile exception (SIGABRT) or a generic failure.
     @Test(.enabled(if: BrowserDownloadSandbox.isAvailable))

@@ -154,7 +154,7 @@ public final class NokrenTools: MCPToolHandler {
             "transcription_download_policy": .string(settings.policy.rawValue),
             "speaker_model": ["downloaded": .bool(SpeakerModel.isDownloaded(store: store)), "megabytes": .int(Int64(SpeakerModel.megabytes)),
                               "max_speakers": .int(Int64(SpeakerModel.maxSpeakerCount))],
-            "transcription_available": .bool(SandboxProbe.canCreateIOSurface),
+            "transcription_available": .bool(WhisperKitEngine.unavailable == nil),
             "model_download_limit_mb": .int(modelDownloadLimit / 1_000_000),
             "limits": [
                 "max_active_jobs": .int(Int64(Self.maxActiveJobs)), "max_wait_seconds": .int(Int64(Self.maxWaitSeconds)),
@@ -265,7 +265,7 @@ public final class NokrenTools: MCPToolHandler {
 
 
     private func transcribe(_ args: Arguments) async throws -> MCPToolResult {
-        guard SandboxProbe.canCreateIOSurface else { throw ToolError(TranscriptionError.computeUnavailable.localizedDescription) }
+        if let error = WhisperKitEngine.unavailable { throw ToolError(error.localizedDescription) }
         let source = try mediaSource(args)
         let models = modelSettings()
         let store = models.folder ?? TranscriptionModel.defaultDirectory

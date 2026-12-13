@@ -1,6 +1,6 @@
 # Installing Nokren for agents
 
-Requires macOS 26 or later on Apple silicon or Intel.
+Requires macOS 26 or later on Apple silicon or Intel. Transcription needs Apple silicon: on Intel `nokren transcribe` exits 2 with an error and `nokren_capabilities` reports `transcription_available: false`.
 
 ## The `nokren` command
 

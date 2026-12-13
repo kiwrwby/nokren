@@ -29,7 +29,7 @@ Observed on 2026-11-23 with a logging stub: Claude Code 2.1.316 sends `server/di
 
 | Tool | Does | Returns |
 |---|---|---|
-| `nokren_capabilities` | Roots, installed yt-dlp/ffmpeg/JS runtime/sandbox, downloaded models and the speaker model, `transcription_available` (false inside a sandbox without IOSurface), `model_download_limit_mb`, writable image formats, limits | immediately |
+| `nokren_capabilities` | Roots, installed yt-dlp/ffmpeg/JS runtime/sandbox, downloaded models and the speaker model, `transcription_available` (false inside a sandbox without IOSurface and on Intel), `model_download_limit_mb`, writable image formats, limits | immediately |
 | `nokren_clean_link` | `LinkCleaner` on 1–100 links, optional host exceptions and extra parameters | immediately |
 | `nokren_download_media` | `JobSpec.download`, confined like browser links, one item per call (`--playlist-items 1:1`: `--no-playlist` alone still fetches every entry of a link that is only a playlist) | job |
 | `nokren_convert_image` | `JobSpec.convertImage` | job |

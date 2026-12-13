@@ -6,10 +6,19 @@ import WhisperKit
 public struct WhisperKitEngine: TranscriptionEngine {
     public init() {}
 
-    /// Without IOSurface, Core ML can't run and WhisperKit's AVAudioFile reader raises an uncatchable Objective-C
-    /// exception; refuse first.
+    /// Why transcription can't run in this process, checked before any model or source handling. Without IOSurface,
+    /// Core ML can't run and WhisperKit's AVAudioFile reader raises an uncatchable Objective-C exception.
+    public static var unavailable: TranscriptionError? {
+        #if arch(x86_64)
+        // WhisperKit 1.1.1 fills its Float16 Core ML inputs with 4-byte Floats on Intel and writes past them (SIGSEGV).
+        .needsAppleSilicon
+        #else
+        SandboxProbe.canCreateIOSurface ? nil : .computeUnavailable
+        #endif
+    }
+
     public func checkAvailability() throws {
-        guard SandboxProbe.canCreateIOSurface else { throw TranscriptionError.computeUnavailable }
+        if let error = Self.unavailable { throw error }
     }
 
     public func transcribe(audioFile: URL, options: TranscriptionOptions,
