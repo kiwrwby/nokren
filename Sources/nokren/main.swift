@@ -248,7 +248,8 @@ case "download":
     // --no-playlist was the opt-out before the default flipped; it is still accepted and changes nothing.
     options.allowPlaylist = args.flags.contains("--playlist")
     let destination = folder(args.values["--to"]) ?? settings.downloadFolder
-    let links = InputClassifier.links(in: args.positional.joined(separator: " "))
+    let (links, skipped) = InputClassifier.scan(args.positional.joined(separator: " "))
+    for word in skipped { log("skipped, not a web link: \(word)") }
     guard !links.isEmpty else { fail("no http(s) links given\n\(usage)") }
     let ok = await run(links.map { .download(DownloadRequest(url: $0, destination: destination, options: options)) }, concurrency: 3)
     exit(ok ? 0 : 1)
