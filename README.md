@@ -32,7 +32,7 @@ Nothing is overwritten. Results get a free name (`name 2.ext`) next to the origi
 ## Requirements
 
 - macOS 26 or later. The app is universal (Apple silicon and Intel); so far it has been run on Apple silicon only.
-- Transcription needs Apple silicon. On Intel the WhisperKit version Nokren uses crashes, so the app, the CLI and the MCP server refuse to start it.
+- Transcription needs Apple silicon. On Intel the WhisperKit version Nokren uses crashes, so the app, the CLI and the MCP server refuse to start it and don't download models.
 - ffmpeg for audio and video conversion. It isn't bundled; the media sheet offers Install with Homebrew when Homebrew is present. Transcription of WAV, AIFF, M4A, MP3 and the audio of MP4 and MOV works without it.
 - yt-dlp for downloads, installed from Settings › Tools (checked against its published SHA-256).
 - Disk space for transcription models: 79 MB to 3.1 GB per model.
