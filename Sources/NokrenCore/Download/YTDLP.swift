@@ -359,16 +359,40 @@ public struct Downloader: Sendable {
     static func publish(staging: URL, into destination: URL) throws -> [String: URL] {
         var moved: [String: URL] = [:]
         // Relative subpaths sidestep /var vs /private/var and on-disk case differences of the root.
-        for relative in try FileManager.default.subpathsOfDirectory(atPath: staging.path) {
+        let files = try FileManager.default.subpathsOfDirectory(atPath: staging.path).filter { relative in
             let file = staging.appending(path: relative)
-            guard (try? file.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true,
-                  !["part", "ytdl"].contains(file.pathExtension) else { continue }
-            let subfolders = relative.split(separator: "/").dropLast().map(String.init)
+            return (try? file.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true && !["part", "ytdl"].contains(file.pathExtension)
+        }
+        for (stem, group) in companions(files) {
+            let subfolders = group[0].split(separator: "/").dropLast().map(String.init)
             let directory = subfolders.reduce(destination) { $0.appending(path: $1, directoryHint: .isDirectory) }
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-            moved[relative] = try OutputFile.place(file, directory: directory)
+            let urls = group.map { staging.appending(path: $0) }
+            let placed = group.count == 1 ? [try OutputFile.place(urls[0], directory: directory)]
+                : try OutputFile.placeGroup(urls, stem: stem, directory: directory)
+            for (relative, url) in zip(group, placed) { moved[relative] = url }
         }
         return moved
+    }
+
+    /// Groups each file with the ones named after it in the same folder ("Clip.mp4" with "Clip.en.vtt" and
+    /// "Clip.ru.vtt"), so a name collision renumbers them together. Shorter names claim first; the stem is the
+    /// shared name start, the first file's name without its extension.
+    static func companions(_ relatives: [String]) -> [(stem: String, files: [String])] {
+        var groups: [(stem: String, files: [String])] = []
+        var claimed = Set<String>()
+        for relative in relatives.sorted(by: { ($0.count, $0) < ($1.count, $1) }) where !claimed.contains(relative) {
+            let folder = (relative as NSString).deletingLastPathComponent
+            let name = (relative as NSString).lastPathComponent
+            let stem = (name as NSString).deletingPathExtension
+            let members = [relative] + relatives.filter { other in
+                other != relative && !claimed.contains(other) && (other as NSString).deletingLastPathComponent == folder
+                    && (other as NSString).lastPathComponent.hasPrefix(stem + ".")
+            }.sorted()
+            claimed.formUnion(members)
+            groups.append((stem, members))
+        }
+        return groups
     }
 
     /// yt-dlp echoes the `--paths` we gave it; accept the symlink-resolved spellings too.

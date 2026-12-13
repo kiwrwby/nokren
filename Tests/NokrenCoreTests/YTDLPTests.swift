@@ -150,6 +150,42 @@ struct DownloadPublishTests {
         #expect(FileManager.default.fileExists(atPath: destination.appending(path: "Channel/clip.en.vtt").path))
         #expect(!FileManager.default.fileExists(atPath: destination.appending(path: "other.webm.part").path))
     }
+
+    /// A collision renumbers a video and its subtitles together; a taken name anywhere in the group moves all of
+    /// them on, and nothing already there is replaced.
+    @Test func subtitlesKeepTheirVideosNameThroughCollisions() throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: "nokren-publish-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let destination = root.appending(path: "dest")
+        try FileManager.default.createDirectory(at: destination, withIntermediateDirectories: true)
+        func download(_ attempt: Int) throws -> [String: URL] {
+            let staging = root.appending(path: "staging\(attempt)")
+            try FileManager.default.createDirectory(at: staging, withIntermediateDirectories: true)
+            for name in ["Clip [id].mp4", "Clip [id].en.vtt", "Clip [id].ru.vtt"] {
+                try Data("\(name) #\(attempt)".utf8).write(to: staging.appending(path: name))
+            }
+            return try Downloader.publish(staging: staging, into: destination)
+        }
+        func text(_ name: String) throws -> String { try String(contentsOf: destination.appending(path: name), encoding: .utf8) }
+
+        _ = try download(1)
+        // Only a subtitle of the next number is taken, by an unrelated file: the whole second download skips to 3.
+        try Data("unrelated".utf8).write(to: destination.appending(path: "Clip [id] 2.ru.vtt"))
+        let second = try download(2)
+        let third = try download(3)
+
+        #expect(try text("Clip [id].mp4") == "Clip [id].mp4 #1")
+        #expect(try text("Clip [id].en.vtt") == "Clip [id].en.vtt #1")
+        #expect(try text("Clip [id] 2.ru.vtt") == "unrelated")
+        #expect(!FileManager.default.fileExists(atPath: destination.appending(path: "Clip [id] 2.mp4").path))
+        #expect(!FileManager.default.fileExists(atPath: destination.appending(path: "Clip [id] 2.en.vtt").path))
+        #expect(second["Clip [id].mp4"]?.lastPathComponent == "Clip [id] 3.mp4")
+        #expect(second["Clip [id].en.vtt"]?.lastPathComponent == "Clip [id] 3.en.vtt")
+        #expect(try text("Clip [id] 3.ru.vtt") == "Clip [id].ru.vtt #2")
+        #expect(third.values.map(\.lastPathComponent).sorted() == ["Clip [id] 4.en.vtt", "Clip [id] 4.mp4", "Clip [id] 4.ru.vtt"])
+        let names = try FileManager.default.contentsOfDirectory(atPath: destination.path)
+        #expect(names.count == 10, "3 downloads × 3 files + the unrelated one, no temporary folder left: \(names)")
+    }
 }
 
 /// A fake yt-dlp (shell script) lets us test Downloader's process handling without the network.

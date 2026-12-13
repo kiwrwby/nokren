@@ -12,41 +12,47 @@ public enum OutputFile {
     public static func commit(_ temporary: URL, directory: URL, baseName: String, fileExtension: String) throws -> URL {
         for attempt in 1...10_000 {
             let target = candidate(directory: directory, baseName: baseName, fileExtension: fileExtension, attempt: attempt)
-            if renamex_np(temporary.path, target.path, UInt32(RENAME_EXCL)) == 0 { return target }
-            var failure = errno
-            if failure == ENOTSUP || failure == EINVAL {
-                // exFAT/FAT/some SMB volumes lack RENAME_EXCL: reserve the name with an empty file or folder (rename
-                // replaces only its own kind), then replace the placeholder.
-                var info = stat()
-                let isFolder = lstat(temporary.path, &info) == 0 && info.st_mode & S_IFMT == S_IFDIR
-                let reserved: Bool
-                if isFolder {
-                    reserved = mkdir(target.path, 0o755) == 0
-                } else {
-                    let descriptor = open(target.path, O_CREAT | O_EXCL | O_WRONLY | O_CLOEXEC, 0o644)
-                    reserved = descriptor >= 0
-                    if reserved { close(descriptor) }
-                }
-                var placeholder = stat()
-                if reserved, lstat(target.path, &placeholder) == 0 {
-                    if rename(temporary.path, target.path) == 0 { return target }
-                    failure = errno
-                    // Only our placeholder, still empty: someone may have written to that name in between.
-                    var now = stat()
-                    if lstat(target.path, &now) == 0, now.st_ino == placeholder.st_ino, now.st_dev == placeholder.st_dev {
-                        _ = isFolder ? rmdir(target.path) : (now.st_size == 0 ? unlink(target.path) : 0)
-                    }
-                } else if reserved {
-                    failure = errno
-                } else {
-                    failure = errno
-                }
-            }
-            guard failure == EEXIST else {
-                throw POSIXError(POSIXErrorCode(rawValue: failure) ?? .EIO, userInfo: [NSFilePathErrorKey: target.path])
-            }
+            if try claim(temporary, as: target) { return target }
         }
         throw CocoaError(.fileWriteFileExists)
+    }
+
+    /// Renames `temporary` to `target` unless something already has that name: false then, nothing replaced.
+    static func claim(_ temporary: URL, as target: URL) throws -> Bool {
+        if renamex_np(temporary.path, target.path, UInt32(RENAME_EXCL)) == 0 { return true }
+        var failure = errno
+        if failure == ENOTSUP || failure == EINVAL {
+            // exFAT/FAT/some SMB volumes lack RENAME_EXCL: reserve the name with an empty file or folder (rename
+            // replaces only its own kind), then replace the placeholder.
+            var info = stat()
+            let isFolder = lstat(temporary.path, &info) == 0 && info.st_mode & S_IFMT == S_IFDIR
+            let reserved: Bool
+            if isFolder {
+                reserved = mkdir(target.path, 0o755) == 0
+            } else {
+                let descriptor = open(target.path, O_CREAT | O_EXCL | O_WRONLY | O_CLOEXEC, 0o644)
+                reserved = descriptor >= 0
+                if reserved { close(descriptor) }
+            }
+            var placeholder = stat()
+            if reserved, lstat(target.path, &placeholder) == 0 {
+                if rename(temporary.path, target.path) == 0 { return true }
+                failure = errno
+                // Only our placeholder, still empty: someone may have written to that name in between.
+                var now = stat()
+                if lstat(target.path, &now) == 0, now.st_ino == placeholder.st_ino, now.st_dev == placeholder.st_dev {
+                    _ = isFolder ? rmdir(target.path) : (now.st_size == 0 ? unlink(target.path) : 0)
+                }
+            } else if reserved {
+                failure = errno
+            } else {
+                failure = errno
+            }
+        }
+        guard failure == EEXIST else {
+            throw POSIXError(POSIXErrorCode(rawValue: failure) ?? .EIO, userInfo: [NSFilePathErrorKey: target.path])
+        }
+        return false
     }
 
     /// Moves `file` into `directory` under a free name; across volumes it is copied, then removed. Blocking, so off the
@@ -69,6 +75,46 @@ public enum OutputFile {
             try? FileManager.default.removeItem(at: file)
             return placed
         }
+    }
+
+    /// Moves files that belong together (a video and its subtitles, all named `stem` + something) into `directory`
+    /// under one shared suffix: "Clip 2.mp4" comes with "Clip 2.en.vtt", never "Clip.en 2.vtt". When any of the names
+    /// is taken, the whole group moves on to the next number. Returns the new URLs in the order of `files`.
+    public static func placeGroup(_ files: [URL], stem: String, directory: URL) throws -> [URL] {
+        precondition(files.allSatisfy { $0.lastPathComponent.hasPrefix(stem) })
+        let staging = try TemporaryFolder(in: directory)
+        defer { staging.remove() }
+        // First onto the destination's volume, so the shared-name step below is plain renames that can be undone.
+        var local: [URL] = []
+        for file in files {
+            let target = staging.url.appending(path: file.lastPathComponent)
+            if rename(file.path, target.path) != 0 {
+                guard errno == EXDEV else {
+                    throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO, userInfo: [NSFilePathErrorKey: file.path])
+                }
+                try FileCopy.copy(file, to: target)
+                guard let original = FileCopy.tally(file.path), FileCopy.tally(target.path) == original else {
+                    throw CocoaError(.fileWriteUnknown, userInfo: [NSFilePathErrorKey: file.path])
+                }
+                try? FileManager.default.removeItem(at: file)
+            }
+            local.append(target)
+        }
+        for attempt in 1...10_000 {
+            let suffix = attempt == 1 ? "" : " \(attempt)"
+            var placed: [(from: URL, to: URL)] = []
+            for file in local {
+                let target = directory.appending(path: stem + suffix + file.lastPathComponent.dropFirst(stem.count))
+                guard try claim(file, as: target) else { break }
+                placed.append((file, target))
+            }
+            if placed.count == local.count { return placed.map(\.to) }
+            // Put this attempt's files back; they are ours, just renamed, and their staging names are free.
+            for entry in placed.reversed() where rename(entry.to.path, entry.from.path) != 0 {
+                throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO, userInfo: [NSFilePathErrorKey: entry.to.path])
+            }
+        }
+        throw CocoaError(.fileWriteFileExists)
     }
 
     public static func size(of url: URL) -> Int64? {
