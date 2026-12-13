@@ -98,6 +98,10 @@ public struct PDFExtractor: Sendable {
         let visionPages = (options.runsOCR ? ocrPages : []) + tablePages
         // Pages render one at a time (PDFKit isn't thread-safe); recognition overlaps. Results are applied in page order.
         var recognized: [Int: Result<DocumentObservation?, any Error>] = [:]
+        // The first recognition in a fresh app can take most of a minute (Vision compiles its model); say what is waiting.
+        if let first = visionPages.first {
+            progress(JobProgress(fraction: 0.3, phase: sources[first] == .empty ? "Recognizing Text" : "Finding Tables"))
+        }
         try await withThrowingTaskGroup(of: (Int, Result<DocumentObservation?, any Error>).self) { group in
             var inFlight = 0
             func collect() async throws {
