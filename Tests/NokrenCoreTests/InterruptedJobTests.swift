@@ -95,6 +95,21 @@ struct InterruptedJobTests {
         #expect(restored.entries.first { $0.id == job.id }?.outputs.isEmpty == false)
     }
 
+    /// Each Retry used to add another entry with the same id: after a restart the job showed up once per attempt.
+    @Test func aRetriedJobKeepsOneEntry() async throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let history = HistoryStore(fileURL: file)
+        let queue = queue(history)
+        let job = queue.enqueue(image("fail.png"))
+        await queue.finished(job)
+        for _ in 0..<3 {
+            queue.retry(job)
+            await queue.finished(job)
+        }
+        #expect(history.entries.count { $0.id == job.id } == 1)
+        #expect(HistoryStore(fileURL: file).entries.count { $0.id == job.id } == 1)
+    }
+
     @Test func nothingIsLeftWhenEverythingFinished() async throws {
         defer { try? FileManager.default.removeItem(at: folder) }
         let history = HistoryStore(fileURL: file)

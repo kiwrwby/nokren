@@ -96,7 +96,9 @@ public final class HistoryStore {
         unfinishedURL = fileURL.deletingLastPathComponent().appending(path: "unfinished.json")
         guard let data = try? Data(contentsOf: fileURL) else { return }
         do {
-            entries = try JSONDecoder().decode(LossyArray<HistoryEntry>.self, from: data).elements
+            var seen = Set<UUID>()
+            // Earlier versions wrote a retried job once per attempt; the newest one comes first.
+            entries = try JSONDecoder().decode(LossyArray<HistoryEntry>.self, from: data).elements.filter { seen.insert($0.id).inserted }
         } catch {
             // The next save would replace it.
             try? data.write(to: fileURL.deletingPathExtension().appendingPathExtension("unreadable.json"), options: .atomic)
@@ -184,6 +186,8 @@ public final class HistoryStore {
         default:
             return
         }
+        // A retried job finishes again under the same id: its entry is replaced, not added.
+        entries.removeAll { $0.id == job.id }
         entries.insert(entry, at: 0)
         trim()
         save()
