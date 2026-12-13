@@ -11,6 +11,24 @@ struct InputClassifierTests {
         #expect(InputClassifier.links(in: text).map(\.absoluteString) == ["https://youtu.be/abc", "https://vimeo.com/1"])
     }
 
+    @Test func acceptsAddressesWithoutSchemeOnlyWhenUnambiguous() {
+        let text = """
+        youtube.com/watch?v=jNQXAC9IVRw www.example.org vimeo.com/1#t=5
+        README.md notes.txt me@mail.com/x e.g./x localhost:8080/x 1.2/3 example.com:8080/x bad..com/x a\\b.com/x
+        """
+        let (links, skipped) = InputClassifier.scan(text)
+        #expect(links.map(\.absoluteString) == ["https://youtube.com/watch?v=jNQXAC9IVRw", "https://www.example.org", "https://vimeo.com/1#t=5"])
+        #expect(skipped == ["README.md", "notes.txt", "me@mail.com/x", "e.g./x", "localhost:8080/x", "1.2/3", "example.com:8080/x",
+                            "bad..com/x", "a\\b.com/x"])
+    }
+
+    /// The same video pasted twice, once with a share tracker, downloads once; a different start time is a different link.
+    @Test func aLinkRepeatedWithOnlyTrackingChangedCountsOnce() {
+        let text = "https://youtu.be/abc https://youtu.be/abc?si=XyZ youtu.be/abc https://youtu.be/abc?t=30"
+        #expect(InputClassifier.scan(text).links.map(\.absoluteString) == ["https://youtu.be/abc", "https://youtu.be/abc?t=30"])
+        #expect(InputClassifier.scan(text).skipped.isEmpty)
+    }
+
     @Test func classifiesByType() {
         #expect(InputClassifier.kind(of: URL(filePath: "/x/a.HEIC")) == .image)
         #expect(InputClassifier.kind(of: URL(filePath: "/x/a.mov")) == .video)

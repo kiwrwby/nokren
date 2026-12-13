@@ -2,6 +2,13 @@ import Foundation
 import NokrenCore
 
 enum Formatting {
+    /// What a link field will skip, from `InputClassifier.scan`. The first few words are enough to recognize the typo.
+    static func notLinks(_ skipped: [String]) -> String {
+        let shown = skipped.prefix(3).map { $0.count > 40 ? $0.prefix(39) + "…" : $0 }
+        let list = shown.joined(separator: ", ") + (skipped.count > shown.count ? ", …" : "")
+        return String(localized: "Not recognized as a link: \(list)")
+    }
+
     static func bytes(_ value: Int64) -> String {
         value.formatted(.byteCount(style: .file, spellsOutZero: false))
     }

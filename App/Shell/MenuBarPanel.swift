@@ -8,6 +8,8 @@ struct MenuBarPanel: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.openWindow) private var openWindow
     @State private var quickLink = ""
+    /// Words the last Add couldn't read as links; cleared as soon as the field is typed in again.
+    @State private var quickLinkSkipped: [String] = []
     @State private var isDropTargeted = false
     @State private var previewURL: URL?
     @State private var previewItems: [URL] = []
@@ -56,6 +58,13 @@ struct MenuBarPanel: View {
             // 240 pt in Ukrainian and Belarusian.
             TextField("Paste a link to download", text: $quickLink)
                 .onSubmit(addQuickLink)
+                .onChange(of: quickLink) { if !quickLink.isEmpty { quickLinkSkipped = [] } }
+            if !quickLinkSkipped.isEmpty {
+                Label(Formatting.notLinks(quickLinkSkipped), systemImage: "exclamationmark.triangle")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
             HStack(spacing: Theme.Space.small) {
                 Spacer()
                 cleanButton
@@ -105,8 +114,11 @@ struct MenuBarPanel: View {
     }
 
     private func addQuickLink() {
-        guard !model.startQuickDownloads(quickLink).isEmpty else { return }
-        quickLink = ""
+        let skipped = InputClassifier.scan(quickLink).skipped
+        let started = !model.startQuickDownloads(quickLink).isEmpty
+        if started { quickLink = "" }
+        quickLinkSkipped = skipped
+        if !skipped.isEmpty { AccessibilityNotification.Announcement(Formatting.notLinks(skipped)).post() }
     }
 
     // MARK: Drop area and actions

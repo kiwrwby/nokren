@@ -11,7 +11,8 @@ struct DownloadSheet: View {
         _text = State(initialValue: links.map(\.absoluteString).joined(separator: "\n"))
     }
 
-    private var links: [URL] { InputClassifier.links(in: text) }
+    private var scanned: (links: [URL], skipped: [String]) { InputClassifier.scan(text) }
+    private var links: [URL] { scanned.links }
 
     var body: some View {
         @Bindable var store = model.settings
@@ -31,6 +32,11 @@ struct DownloadSheet: View {
                     TextField("Links", text: $text, prompt: Text("Paste one or more links"), axis: .vertical)
                         .lineLimit(2...6)
                         .labelsHidden()
+                    let skipped = scanned.skipped
+                    if !skipped.isEmpty {
+                        Label(Formatting.notLinks(skipped), systemImage: "exclamationmark.triangle")
+                            .foregroundStyle(.secondary)
+                    }
                 }
                 Section("Format") {
                     Picker("Download", selection: $store.settings.download.mode) {
