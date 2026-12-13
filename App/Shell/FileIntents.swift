@@ -76,6 +76,9 @@ struct ApplyPresetIntent: AppIntent {
     func perform() async throws -> some IntentResult & ReturnsValue<[IntentFile]> {
         let model = try runningModel()
         guard let saved = model.presets.first(where: { $0.id == preset.id }) else { throw IntentFailure.presetMissing }
+        if let reason = model.transcriptionUnavailable, saved.steps.contains(where: { if case .transcribe = $0 { true } else { false } }) {
+            throw AppModel.JobFailed(title: saved.name, message: reason.localizedDescription)
+        }
         let urls = files.compactMap(\.fileURL)
         guard urls.count == files.count else { throw IntentFailure.notOnDisk }
         let jobs = model.apply(saved, to: urls, background: true)

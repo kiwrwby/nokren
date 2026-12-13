@@ -15,6 +15,11 @@ struct TranscriptionSettings: View {
         let folder = TranscriptionModel.modelsDirectory
         let installed = TranscriptionModel.installed(store: folder)
         Form {
+            if let reason = model.transcriptionUnavailable {
+                Section {
+                    Label(reason.localizedDescription, systemImage: "exclamationmark.triangle")
+                }
+            }
             Section {
                 Picker("Model Downloads", selection: $store.settings.transcriptionModels.policy) {
                     Text("Always Ask").tag(ModelDownloadPolicy.ask)

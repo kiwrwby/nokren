@@ -44,6 +44,10 @@ struct MediaSheet: View {
                     Section("Video") {
                         VideoOptionsControls(options: $store.settings.media)
                     }
+                case .transcribe where model.transcriptionUnavailable != nil:
+                    Section("Transcription") {
+                        Label(model.transcriptionUnavailable?.localizedDescription ?? "", systemImage: "exclamationmark.triangle")
+                    }
                 case .transcribe:
                     Section("Transcription") {
                         TranscriptionModelPicker(name: $store.settings.transcription.model)
@@ -141,6 +145,7 @@ struct MediaSheet: View {
 
     private var primaryEnabled: Bool {
         if Mode(rawValue: mode) == .transcribe {
+            if model.transcriptionUnavailable != nil { return false }
             let options = model.settings.settings.transcription
             let canDownload = model.settings.settings.transcriptionModels.policy == .automatic
             if options.identifiesSpeakers, !canDownload, !SpeakerModel.isDownloaded() { return false }
@@ -235,6 +240,7 @@ struct ModelDownloadRow: View {
                 Button(sizeLabel.map { String(localized: "Download · ~\($0)") } ?? String(localized: "Download")) {
                     model.downloadTranscriptionModel(name)
                 }
+                .disabled(model.transcriptionUnavailable != nil)
             }
         } label: {
             Text(title)
@@ -243,7 +249,8 @@ struct ModelDownloadRow: View {
                     .foregroundStyle(.red)
             }
         }
-        .help("WhisperKit Core ML models are fetched from Hugging Face on request; Settings › Transcription manages them.")
+        .help(model.transcriptionUnavailable?.localizedDescription
+              ?? String(localized: "WhisperKit Core ML models are fetched from Hugging Face on request; Settings › Transcription manages them."))
     }
 
     /// The separator stays in the localized string: inside the argument it ended up wherever a language puts "%@".

@@ -9,6 +9,8 @@ final class AppModel {
     let history = HistoryStore()
     /// For PDFs whose sheet is open or whose jobs haven't finished; see `forgetPasswords`.
     let documentPasswords: DocumentPasswords
+    /// Why this Mac can't transcribe (Intel in this version); then no model is worth downloading.
+    let transcriptionUnavailable = WhisperKitEngine.unavailable
     let queue: JobQueue
 
     var intake: Intake?
@@ -331,6 +333,10 @@ final class AppModel {
 
     private func download(_ name: String, _ fetch: @escaping (@escaping @Sendable (Double) -> Void) async throws -> URL) {
         guard modelDownloads[name] == nil, importingModel != name else { return }
+        if let transcriptionUnavailable {
+            modelDownloadFailures[name] = transcriptionUnavailable.localizedDescription
+            return
+        }
         modelDownloadFailures[name] = nil
         let download = ModelDownload()
         modelDownloads[name] = download
@@ -421,7 +427,11 @@ final class AppModel {
     func presets(for inputs: [URL]) -> [OperationPreset] {
         let kinds = Set(inputs.filter(\.isFileURL).flatMap(expandFolder).map(InputClassifier.kind(of:)))
         let hasLinks = inputs.contains { !$0.isFileURL }
-        return presets.filter { preset in (hasLinks && preset.acceptsLinks) || kinds.contains(where: preset.accepts) }
+        return presets.filter { preset in
+            // A chain that ends in transcription would only get as far as the audio on a Mac that can't transcribe.
+            if transcriptionUnavailable != nil, preset.steps.contains(where: { if case .transcribe = $0 { true } else { false } }) { return false }
+            return (hasLinks && preset.acceptsLinks) || kinds.contains(where: preset.accepts)
+        }
     }
 
     /// Files go to the first step, links are downloaded first; inputs the preset can't take are skipped.

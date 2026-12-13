@@ -182,7 +182,13 @@ func downloadLimit(_ args: Arguments) -> Int64? {
     return megabytes * 1_000_000
 }
 
+/// A model is no use on a Mac that can't transcribe at all; a sandbox without IOSurface may still fetch one for later.
+func refuseModelDownloadOnIntel() {
+    if case .needsAppleSilicon? = WhisperKitEngine.unavailable { fail("error: \(TranscriptionError.needsAppleSilicon.localizedDescription)") }
+}
+
 func downloadModel(_ source: TranscriptionModel.Source, store: URL, policy: ModelDownloadPolicy, maxBytes: Int64?) async {
+    refuseModelDownloadOnIntel()
     let reported = Mutex(-1)
     do {
         _ = try await TranscriptionModel.download(source, maxBytes: maxBytes, store: store, policy: policy) { fraction in
@@ -195,6 +201,7 @@ func downloadModel(_ source: TranscriptionModel.Source, store: URL, policy: Mode
 }
 
 func downloadSpeakerModel(store: URL, policy: ModelDownloadPolicy) async {
+    refuseModelDownloadOnIntel()
     do {
         _ = try await SpeakerModel.download(store: store, policy: policy)
     } catch {
