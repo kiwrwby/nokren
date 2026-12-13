@@ -23,9 +23,17 @@ public enum InputClassifier {
                 skipped.append(String(token))
                 continue
             }
-            if seen.insert(cleaner.clean(url.absoluteString).cleaned).inserted { links.append(url) }
+            if seen.insert(sameLinkKey(cleaner.clean(url.absoluteString).cleaned)).inserted { links.append(url) }
         }
         return (links, skipped)
+    }
+
+    /// "www." and the case of the host don't make a different page in practice; the scheme is left to http(s).
+    private static func sameLinkKey(_ link: String) -> String {
+        guard var parts = URLComponents(string: link), let host = parts.host?.lowercased() else { return link }
+        parts.host = host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
+        parts.scheme = "https"
+        return parts.string ?? link
     }
 
     private static func link(_ text: String) -> URL? {

@@ -24,7 +24,7 @@ struct InputClassifierTests {
 
     /// The same video pasted twice, once with a share tracker, downloads once; a different start time is a different link.
     @Test func aLinkRepeatedWithOnlyTrackingChangedCountsOnce() {
-        let text = "https://youtu.be/abc https://youtu.be/abc?si=XyZ youtu.be/abc https://youtu.be/abc?t=30"
+        let text = "https://youtu.be/abc https://youtu.be/abc?si=XyZ youtu.be/abc http://WWW.youtu.be/abc https://youtu.be/abc?t=30"
         #expect(InputClassifier.scan(text).links.map(\.absoluteString) == ["https://youtu.be/abc", "https://youtu.be/abc?t=30"])
         #expect(InputClassifier.scan(text).skipped.isEmpty)
     }
