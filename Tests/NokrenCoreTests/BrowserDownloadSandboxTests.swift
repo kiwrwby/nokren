@@ -90,7 +90,8 @@ struct BrowserDownloadSandboxTests {
             try? FileManager.default.removeItem(at: elsewhere)
         }
         let staging = folder.appending(path: "staging", directoryHint: .isDirectory)
-        let profile = BrowserDownloadSandbox.profile(proxyPort: 1, writable: [staging, FileManager.default.temporaryDirectory])
+        let profile = BrowserDownloadSandbox.profile(proxyPort: 1, writable: [staging, FileManager.default.temporaryDirectory],
+                                                     readable: [ytdlp.deletingLastPathComponent()])
         var base = Toolchain.discover().childEnvironment
         base["TMPDIR"] = elsewhere.path
         let environment = BrowserDownloadSandbox.environment(base, proxy: "http://nokren:t@127.0.0.1:1", denoDirectory: folder.appending(path: "deno"))
