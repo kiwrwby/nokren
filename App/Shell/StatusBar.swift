@@ -26,8 +26,10 @@ struct StatusBar: View {
 
     private func bar(speed: Double, completed: Int?, tools: Bool) -> some View {
         HStack(spacing: Theme.Space.large) {
+            // Hidden, not removed, while nothing transfers: the bar keeps its width instead of jumping.
             Label("\(Formatting.bytes(Int64(speed)))/s", systemImage: "arrow.down")
-                .opacity(speed > 0 ? 1 : 0.45)
+                .opacity(speed > 0 ? 1 : 0)
+                .accessibilityHidden(speed <= 0)
             Text("\(model.activeJobCount) active")
             if let completed {
                 Text("\(completed) completed")

@@ -307,7 +307,9 @@ final class MediaProgressTracker: @unchecked Sendable {
         current.bytesDone = bytes
         let elapsed = now.timeIntervalSince(lastTime)
         guard elapsed >= 0.5 else { return }
-        current.bytesPerSecond = max(0, Double(bytes - lastSize) / elapsed)
+        // ffmpeg's muxer holds output back in bursts: an interval without growth says nothing about speed.
+        let rate = Double(bytes - lastSize) / elapsed
+        current.bytesPerSecond = rate > 0 ? rate : nil
         lastSize = bytes
         lastTime = now
     }

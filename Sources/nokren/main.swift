@@ -98,7 +98,7 @@ func describe(_ progress: JobProgress) -> String {
     var parts: [String] = []
     if let fraction = progress.fraction { parts.append(String(format: "%5.1f%%", fraction * 100)) }
     if let phase = progress.phase { parts.append(phase) }
-    if let speed = progress.bytesPerSecond {
+    if let speed = progress.bytesPerSecond, speed > 0 {
         parts.append(ByteCountFormatter.string(fromByteCount: Int64(speed), countStyle: .file) + "/s")
     }
     if let index = progress.itemIndex, let count = progress.itemCount { parts.append("item \(index)/\(count)") }

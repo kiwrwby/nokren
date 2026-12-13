@@ -28,6 +28,18 @@ import Testing
         #expect(second[0].bytesPerSecond == 1_000_000)
     }
 
+    /// The muxer writes in bursts; a stretch without growth showed "0 bytes/s" while the conversion ran.
+    @Test func anIntervalWithoutOutputHasNoSpeed() {
+        let start = Date(timeIntervalSinceReferenceDate: 0)
+        let tracker = MediaProgressTracker(duration: 10, now: start)
+        let held = feed(tracker, block(size: "0", microseconds: "1000000"), at: start + 1)
+        _ = feed(tracker, block(size: "1000000", microseconds: "2000000"), at: start + 2)
+        let stalled = feed(tracker, block(size: "1000000", microseconds: "3000000"), at: start + 3)
+        #expect(held[0].bytesPerSecond == nil)
+        #expect(stalled[0].bytesPerSecond == nil)
+        #expect(stalled[0].fraction == 0.3)
+    }
+
     @Test func notAvailableValuesKeepTheLastKnownProgress() {
         let start = Date(timeIntervalSinceReferenceDate: 0)
         let tracker = MediaProgressTracker(duration: 10, now: start)

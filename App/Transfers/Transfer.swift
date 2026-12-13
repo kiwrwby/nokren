@@ -76,7 +76,7 @@ struct Transfer: Identifiable {
 
     var change: Double? { outcome.flatMap(Formatting.change) }
 
-    var speed: Double? { status == .active ? progress?.bytesPerSecond : nil }
+    var speed: Double? { status == .active ? progress?.bytesPerSecond.flatMap { $0 > 0 ? $0 : nil } : nil }
 
     var secondsRemaining: Int? { status == .active ? progress?.secondsRemaining : nil }
 

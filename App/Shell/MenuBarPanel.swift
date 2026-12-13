@@ -364,7 +364,7 @@ struct MenuBarPanel: View {
 
     private var footer: some View {
         HStack {
-            if model.activeJobCount > 0 {
+            if model.activeJobCount > 0, model.totalSpeed > 0 {
                 Label("\(Formatting.bytes(Int64(model.totalSpeed)))/s", systemImage: "arrow.down")
                     .monospacedDigit()
                     .foregroundStyle(.secondary)

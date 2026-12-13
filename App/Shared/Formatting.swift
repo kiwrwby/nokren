@@ -23,7 +23,7 @@ enum Formatting {
         if let done = progress.bytesDone, let total = progress.bytesTotal, total > 1024 {
             parts.append(String(localized: "\(bytes(done)) of \(bytes(total))"))
         }
-        if let speed = progress.bytesPerSecond { parts.append("\(bytes(Int64(speed)))/s") }
+        if let speed = progress.bytesPerSecond, speed > 0 { parts.append("\(bytes(Int64(speed)))/s") }
         if let eta = progress.secondsRemaining { parts.append(duration(eta)) }
         if let index = progress.itemIndex, let count = progress.itemCount { parts.append("\(index)/\(count)") }
         return parts.isEmpty ? String(localized: "Starting") : parts.joined(separator: " · ")
