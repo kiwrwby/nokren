@@ -42,6 +42,24 @@ final class MediaConverterTests: XCTestCase {
 
     // MARK: Audio extraction
 
+    /// The media sheet remembers Convert Video; an audio file then failed with "ffmpeg couldn't convert" and ffmpeg's log.
+    func testConvertingAudioAsVideoSaysThereIsNoVideo() async throws {
+        let source = scratch.appending(path: "memo.m4a")
+        let made = try await ProcessRunner.run(toolchain.ffmpeg!, arguments: [
+            "-hide_banner", "-y", "-f", "lavfi", "-i", "sine=frequency=440", "-t", "1", "-c:a", "aac", source.path,
+        ])
+        XCTAssertEqual(made.exitCode, 0, "fixture generation failed: \(made.stderrTail)")
+        var options = MediaConversionOptions()
+        options.purpose = .convertVideo
+        do {
+            _ = try await MediaConverter(toolchain: toolchain).run(MediaConversionRequest(source: source, destinationDirectory: scratch, options: options)) { _ in }
+            XCTFail("an audio file converted as video")
+        } catch MediaConversionError.noVideoStream(let name) {
+            XCTAssertEqual(name, "memo.m4a")
+        }
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: scratch.path), ["memo.m4a"])
+    }
+
     func testExtractsAudioIntoEveryFormat() async throws {
         let source = try await makeVideo(name: "input.mp4")
         for format in MediaConversionOptions.AudioFormat.allCases {

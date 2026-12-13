@@ -4,6 +4,7 @@ public enum MediaConversionError: Error, LocalizedError, DiagnosticError {
     case ffmpegMissing
     case unreadable(String)
     case noAudioStream(String)
+    case noVideoStream(String)
     case encodeFailed(String, log: [String])
 
     public var errorDescription: String? {
@@ -14,6 +15,8 @@ public enum MediaConversionError: Error, LocalizedError, DiagnosticError {
             String(localized: "“\(name)” doesn't look like a media file Nokren can read.")
         case .noAudioStream(let name):
             String(localized: "“\(name)” has no audio to extract.")
+        case .noVideoStream(let name):
+            String(localized: "“\(name)” has no video to convert.")
         case .encodeFailed(let name, _):
             String(localized: "ffmpeg couldn't convert “\(name)”.")
         }
@@ -39,6 +42,10 @@ public struct MediaConverter: Sendable {
         guard let duration = probe.duration, duration > 0 else { throw MediaConversionError.unreadable(name) }
         if request.options.purpose == .extractAudio, probe.audio == nil {
             throw MediaConversionError.noAudioStream(name)
+        }
+        // Cover art counts here: it is a picture stream, and ffmpeg can still make a video of it.
+        if request.options.purpose == .convertVideo, !probe.hasVideoStream {
+            throw MediaConversionError.noVideoStream(name)
         }
 
         let options = request.options
@@ -109,6 +116,8 @@ public struct MediaConverter: Sendable {
         public var video: Stream?
         public var audio: Stream?
         public var frameRate: Double?
+        /// Any video stream, cover art included, which `video` leaves out.
+        public var hasVideoStream = false
     }
 
     public static func ffprobeNextTo(_ ffmpeg: URL) -> URL {
@@ -136,6 +145,7 @@ public struct MediaConverter: Sendable {
         }
         for case let stream as [String: Any] in (json["streams"] as? [[String: Any]] ?? []) {
             guard let type = stream["codec_type"] as? String, let codec = stream["codec_name"] as? String else { continue }
+            if type == "video" { probe.hasVideoStream = true }
             let parsed = Probe.Stream(
                 codecType: type,
                 codecName: codec,
