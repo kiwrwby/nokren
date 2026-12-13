@@ -645,14 +645,31 @@ final class AppModel {
     }
 
     func retry(_ ids: Set<Transfer.ID>) {
+        var unknownPasswords: [(transfer: Transfer, source: URL)] = []
         for transfer in transfers(ids) where transfer.status == .failed || transfer.status == .cancelled {
-            if let job = queue.jobs.first(where: { $0.id == transfer.id }) {
-                queue.retry(job)
+            // Passwords are forgotten once no conversion needs them, so a locked PDF has to be unlocked again.
+            if case .convertDocument(let request) = transfer.spec, documentPasswords.password(for: request.source) == nil {
+                unknownPasswords.append((transfer, request.source))
             } else {
-                queue.enqueue(transfer.spec, origin: transfer.origin, followUps: transfer.followUps)
-                // The new job is the interrupted one going on; a failure stays as a record of what went wrong.
-                if transfer.status == .cancelled { history.remove([transfer.id]) }
+                resume(transfer)
             }
+        }
+        guard !unknownPasswords.isEmpty else { return }
+        Task {
+            let locked = await DocumentPasswords.locked(unknownPasswords.map(\.source))
+            for entry in unknownPasswords where !locked.contains(entry.source) { resume(entry.transfer) }
+            // The document sheet asks for the password; the failed entry stays as the record of the first attempt.
+            if !locked.isEmpty { receive(locked) }
+        }
+    }
+
+    private func resume(_ transfer: Transfer) {
+        if let job = queue.jobs.first(where: { $0.id == transfer.id }) {
+            queue.retry(job)
+        } else {
+            queue.enqueue(transfer.spec, origin: transfer.origin, followUps: transfer.followUps)
+            // The new job is the interrupted one going on; a failure stays as a record of what went wrong.
+            if transfer.status == .cancelled { history.remove([transfer.id]) }
         }
     }
 

@@ -10,6 +10,8 @@ struct DocumentSheet: View {
     @State private var password = ""
     @State private var problem: String?
     @State private var isUnlocking = false
+    /// Until the files have been opened once, nobody knows which ones are locked.
+    @State private var isChecking = true
 
     var body: some View {
         @Bindable var store = model.settings
@@ -68,21 +70,27 @@ struct DocumentSheet: View {
             .scrollDisabled(true)
 
             SheetFooter(primaryTitle: files.count == 1 ? String(localized: "Convert") : String(localized: "Convert \(files.count)"),
-                        isPrimaryEnabled: !isUnlocking, onCancel: model.dismissIntake, onPrimary: convert) {
+                        isPrimaryEnabled: canConvert, onCancel: model.dismissIntake, onPrimary: convert) {
                 SheetPresetMenu(model: model, inputs: files)
             }
         }
         .frame(width: 520)
         .animation(Theme.motion(reduceMotion), value: options.preset)
         .task(id: files) {
+            isChecking = true
             let found = await DocumentPasswords.locked(files.filter { model.documentPasswords.password(for: $0) == nil })
-            if !Task.isCancelled { locked = found }
+            if !Task.isCancelled { (locked, isChecking) = (found, false) }
         }
     }
 
-    /// A password that was typed counts without pressing Unlock. Left empty, locked files fail on their own and say why.
+    /// A locked file can't be converted without its password; one that was typed counts without pressing Unlock.
+    private var canConvert: Bool {
+        !isChecking && !isUnlocking && (locked.isEmpty || !password.isEmpty)
+    }
+
     private func convert() {
-        guard !locked.isEmpty, !password.isEmpty else { return model.startDocumentConversions(files) }
+        guard canConvert else { return }
+        guard !locked.isEmpty else { return model.startDocumentConversions(files) }
         Task {
             await unlock()
             // Cancel works while the files are being opened.
