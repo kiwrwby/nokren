@@ -27,6 +27,26 @@ struct NetworkTests {
         return result
     }
 
+    /// The descendants working inside `folder`: yt-dlp runs in its staging folder, so a test that starts processes of
+    /// its own at the same time (the sandbox tests, ffmpeg in the media tests) isn't counted.
+    func descendants(workingIn folder: URL) throws -> [pid_t] {
+        let root = folder.resolvingSymlinksInPath().path
+        let real = realpath(folder.path, nil).map { defer { free($0) }; return String(cString: $0) } ?? root
+        return try descendants().filter { pid in
+            let lsof = Process()
+            lsof.executableURL = URL(filePath: "/usr/sbin/lsof")
+            lsof.arguments = ["-a", "-p", String(pid), "-d", "cwd", "-Fn"]
+            let pipe = Pipe()
+            lsof.standardOutput = pipe
+            lsof.standardError = FileHandle.nullDevice
+            guard (try? lsof.run()) != nil else { return false }
+            lsof.waitUntilExit()
+            let cwd = String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+                .split(separator: "\n").first { $0.hasPrefix("n") }.map { String($0.dropFirst()) } ?? ""
+            return cwd.hasPrefix(real) || cwd.hasPrefix(root)
+        }
+    }
+
     @Test func cancelStopsEveryYTDLPProcessAndCleansStaging() async throws {
         try #require(tools.ytdlp != nil, "yt-dlp not installed")
         let root = FileManager.default.temporaryDirectory.appending(path: "nokren-net-\(UUID().uuidString)")
@@ -38,13 +58,13 @@ struct NetworkTests {
 
         let task = Task { try await downloader.run(request) { _ in } }
         try await Task.sleep(for: .seconds(8))
-        #expect(try descendants().count >= 2, "yt-dlp bootloader + Python child should be running")
+        #expect(try descendants(workingIn: root).count >= 2, "yt-dlp bootloader + Python child should be running")
         let cancelledAt = ContinuousClock.now
         task.cancel()
         await #expect(throws: CancellationError.self) { try await task.value }
         #expect(ContinuousClock.now - cancelledAt < .seconds(8))
         try await Task.sleep(for: .seconds(1))
-        #expect(try descendants().isEmpty, "no orphaned yt-dlp/ffmpeg")
+        #expect(try descendants(workingIn: root).isEmpty, "no orphaned yt-dlp/ffmpeg")
         #expect(!FileManager.default.fileExists(atPath: staging.path))
     }
 
