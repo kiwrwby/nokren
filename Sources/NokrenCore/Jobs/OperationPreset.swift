@@ -1,9 +1,8 @@
 import Foundation
 
-/// A named operation with its options, saved with the settings and shared by the window, the menu bar, Finder
-/// (through Shortcuts) and the intake sheets. Several steps make a chain: each step runs on the outputs of the step
-/// before, as an ordinary job whose origin is that step's job. A link is downloaded first with the saved download
-/// settings, so "download, extract audio, transcribe" is a link given to a preset of the last two steps.
+/// A named operation, or chain of them, with options; offered by the window, the menu bar, Shortcuts and the intake
+/// sheets. Each step runs on the previous step's outputs as an ordinary job; a link is downloaded first with the
+/// saved download settings.
 public struct OperationPreset: Codable, Sendable, Hashable, Identifiable {
     public enum Step: Codable, Sendable, Hashable {
         case convertImage(ImageConversionOptions)

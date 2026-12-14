@@ -1,6 +1,5 @@
-// Interactive-path check in a visible Firefox window with the extension exactly as shipped (no
-// test host permissions): the toolbar popup opened the way a click opens it (granting activeTab),
-// keyboard-only use of the popup, context menus, light/dark rendering and error states.
+// The extension as shipped in a visible Firefox: the real toolbar popup (granting activeTab), keyboard
+// use, context menus, light/dark rendering and error states.
 //
 //   node scripts/extension-e2e/ux-firefox.mjs [screenshot-folder]
 //

@@ -4,18 +4,15 @@
 //   node scripts/extension-e2e/run.mjs firefox
 //   node scripts/extension-e2e/run.mjs chromium /path/to/"Google Chrome for Testing.app"
 //
-// Needs: Nokren built (build/DerivedData), its host manifests installed (Settings → Browser
-// Extension → Set Up, or `nokren-browser-host --install`), network access. Results land in the app's
-// configured folders (Downloads by default) and are listed at the end.
+// Needs Nokren built in build/DerivedData with its host manifests installed, and network. Results land in the app's
+// configured folders and are listed at the end.
 //
-// NOKREN_E2E_HOME=<folder> runs against a copy of Nokren started with CFFIXED_USER_HOME=<folder>
-// (scripts/qa/isolated-app.sh): the browser gets the same home, so it reads the host manifests,
-// and the helper finds the socket, inside it; staging and Downloads are read from it, and the
+// NOKREN_E2E_HOME=<folder> runs against a copy started by scripts/qa/isolated-app.sh with that home: the
+// browser gets the same home, so manifests, socket, staging and Downloads are all inside it, and the
 // clean-link check doesn't touch the clipboard.
 //
-// The one thing not exercised is the toolbar click: headless browsers can't open the popup, so the
-// popup page is opened as a tab aimed at the page under test (`popup.html?tab=<id>`) and the test
-// profile is given host access in place of the activeTab grant a click would give.
+// Not exercised: the toolbar click. The popup page is opened as a tab aimed at the page under test
+// (`popup.html?tab=<id>`), with host access standing in for the activeTab grant a click gives.
 import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";

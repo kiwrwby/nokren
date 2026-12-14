@@ -2,7 +2,6 @@ import Foundation
 
 /// With speaker labels: TXT paragraphs start with "Name: " and run while the speaker does, SRT cues start with
 /// "Name: ", VTT cues carry a `<v Name>` voice span, and JSON adds `speaker` to segments plus a `speakers` list.
-/// Without them every format is exactly what it was before speaker labels existed.
 public enum TranscriptionExporter {
     public static func text(_ segments: [TranscriptionSegment], speakerNames: [String] = []) -> String {
         var paragraphs: [(speaker: Int?, text: String)] = []
