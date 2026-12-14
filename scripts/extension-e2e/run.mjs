@@ -34,6 +34,13 @@ const results = [];
 const outputs = [];
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// After Quit/Close the browser keeps writing its profile until it has exited; removing the profile earlier failed
+// with ENOTEMPTY.
+async function waitForExit(child, ms = 10000) {
+  if (child.exitCode !== null || child.signalCode !== null) return;
+  await Promise.race([new Promise((resolve) => child.once("exit", resolve)), sleep(ms)]);
+}
 function record(name, ok, detail = "") {
   results.push({ name, ok, detail });
   console.log(`${ok ? "PASS" : "FAIL"} ${name}${detail ? ` — ${detail}` : ""}`);
@@ -115,6 +122,7 @@ class FirefoxDriver {
 
   async stop() {
     try { await this.m.send("Marionette:Quit", { flags: ["eForceQuit"] }); } catch {}
+    await waitForExit(this.process);
     this.process.kill();
   }
 }
@@ -202,6 +210,7 @@ class ChromiumDriver {
 
   async stop() {
     try { await this.send("Browser.close"); } catch {}
+    await waitForExit(this.process);
     this.process.kill();
   }
 }
@@ -376,7 +385,8 @@ try {
   record("harness", false, error.stack ?? error.message);
 } finally {
   await driver.stop();
-  fs.rmSync(scratch, { recursive: true, force: true });
+  // Helper processes (crashpad, GPU) can outlive the browser by a moment.
+  fs.rmSync(scratch, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 }
 console.log(`\n${results.filter((result) => result.ok).length}/${results.length} passed in ${browserName}`);
 if (outputs.length) console.log(`Files written:\n${[...new Set(outputs)].map((file) => `  ${file}`).join("\n")}`);
