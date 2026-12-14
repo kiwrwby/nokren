@@ -10,14 +10,14 @@
 | Whisper tokenizers from `openai/whisper-base`, `-small`, `-large-v3` | `tokenizer.json` + `tokenizer_config.json`, downloaded with the model | Apache-2.0 | no |
 | deno / node / bun | Separate process, JS runtime for yt-dlp's YouTube extractor; found on the system | MIT | no |
 
-libwebp is vendored under `Vendored/libwebp` (from SDWebImage/libwebp-Xcode 1.6.0, trimmed to `src`, `sharpyuv` and headers) because the encoder must be compiled with `-O3` in every configuration: SwiftPM builds remote dependencies with the consumer's flags, and a Debug (-O0) build encodes a 36 MP photo ~20× slower (~37 s vs ~1.9 s, matching cwebp). The local package also carries `COPYING` and `PATENTS` from upstream. `unsafeFlags(["-O3"])` is allowed because the package is referenced by path only.
+libwebp is vendored under `Vendored/libwebp` (from SDWebImage/libwebp-Xcode 1.6.0, trimmed to `src`, `sharpyuv` and headers, with upstream `COPYING` and `PATENTS`) because the encoder must be compiled with `-O3` in every configuration: SwiftPM builds remote dependencies with the consumer's flags, and a Debug build encodes about 20× slower. `unsafeFlags(["-O3"])` is allowed only for a package referenced by path.
 
 `swift-argument-parser` appears in `Package.resolved` only because argmax-oss-swift's own CLI target uses it; it isn't linked into Nokren.
 
-PDF to Markdown uses only system frameworks (PDFKit, Vision, CryptoKit); no third-party code or models are added. The token measurements in tests reuse the Whisper tokenizer that's already in the model store.
+PDF to Markdown uses only system frameworks (PDFKit, Vision, CryptoKit).
 
 The app bundle carries `Contents/Resources/ThirdPartyNotices.txt` with libwebp's and argmax-oss-swift's license texts (`scripts/release/notices.sh` regenerates `App/Resources/ThirdPartyNotices.txt`; the release build refuses a stale one). yt-dlp, ffmpeg, models and tokenizers are fetched or found at runtime, not redistributed.
 
 Before bundling ffmpeg: use an LGPL-only build (no `--enable-gpl`, no x264/x265) and ship its source offer.
 
-Rejected: pngquant, gifsicle, jpegoptim (GPL), cwebp subprocess (libwebp in-process does the same with metadata).
+Rejected: pngquant, gifsicle, jpegoptim (GPL), and a cwebp subprocess (libwebp in-process keeps metadata).

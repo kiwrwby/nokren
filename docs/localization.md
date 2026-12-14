@@ -1,6 +1,6 @@
 # Localization
 
-The app ships English (development language) and 29 translations: ru, uk, be, kk, uz (Latin), uz-Cyrl, de, fr, it, nl, es (Spain), es-419, pt-PT, pt-BR, pl, cs, sv, zh-Hans, zh-Hant, ja, ko, hi, bn, ur, id, vi, th, ar, tr. Only English and Russian have had a human pass. Every other language is a draft: rows in `needs_review` are machine-checked (placeholders, plurals, ellipses, length of narrow labels) but no native speaker has read them.
+The app ships English (development language) and 29 translations: ru, uk, be, kk, uz (Latin), uz-Cyrl, de, fr, it, nl, es (Spain), es-419, pt-PT, pt-BR, pl, cs, sv, zh-Hans, zh-Hant, ja, ko, hi, bn, ur, id, vi, th, ar, tr. Only English and Russian have had a human pass. The rest are drafts: machine-checked (placeholders, plurals, ellipses, narrow label widths), unread by native speakers, with rows still in `needs_review`.
 
 ## Resources
 
@@ -35,11 +35,7 @@ UI language is independent of transcription and OCR language: those come from th
 
 ## Browser extension languages
 
-Measured on 2026-12-03 with a stub extension carrying all 30 `_locales` directories (Chrome for Testing 154 headless, Firefox 161 with its locale list overridden through Marionette): both load the extension with every directory, nothing is rejected.
-
-- Chrome picks the directory from its own UI language, which on macOS follows the system language list. es-MX and other Latin American Spanish get `es_419`, pt gets `pt_BR`, zh-HK gets `zh_TW`. Chrome has no UI in be, kk or uz, so those users get the next language in their list that Chrome has (ru for a typical be/kk/uz list), else English.
-- Firefox negotiates against its app locale, which comes from the build or an installed language pack. It does not map es-MX or es-AR to `es_419`; they get `es` (Spain). Firefox's Uzbek is Latin only, so `uz_Cyrl` is never chosen. be, kk, uz and ur work when the matching language pack is installed.
-- Safari is not supported.
+Both browsers load all 30 `_locales` directories. Chrome picks one from its UI language, which follows the system list (es-MX gets `es_419`, zh-HK `zh_TW`); it has no UI in be, kk or uz, so those users get the next language Chrome has. Firefox negotiates against its build or language pack, maps es-MX to `es` (Spain), and never picks `uz_Cyrl`.
 
 ## Rules for strings
 
@@ -48,7 +44,7 @@ Measured on 2026-12-03 with a stub extension carrying all 30 `_locales` director
 - File names, paths, commands and other technical tokens inside Arabic and Urdu text are wrapped in Unicode isolates (FSI U+2068 or LRI U+2066 … PDI U+2069), never in U+200E/U+200F marks; `check` rejects the marks, and a command-line flag (`--ocr`) left outside an isolate, which shows as `ocr--`. Text that mixes a sign or unit with a number in a view (`−95%`) gets a left-to-right isolate in code. Settings paths in Arabic and Urdu use ←: `→` doesn't mirror in right-to-left text (`›` does), and `check` rejects it there.
 - AppKit's standard menus (File, Edit, Window) come from macOS. In be, kk, uz, bn and ur macOS has no localization, so those menus stay English while the app's own items are translated.
 - Destructive actions keep distinct labels from their cancel button in every language (`DISTINCT` in the tool).
-- Text with a fixed width has a budget in `WIDTHS`, in points of 13 pt system text: the table headers Size (`transfer.column.size`, apart from the "Size" of image and video dimensions), Speed, ETA and Saved at their default column width (61, 61, 45 and 47 pt; measured: 46 pt fits Saved, 49 pt is cut off), and the media sheet's three mode segments together (400 pt; 367 pt fits, 462 pt makes the form wider than the 520 pt sheet and clips it on both sides). `check` measures them with AppKit through `scripts/l10n/textwidth.swift`, so it needs `swift`.
+- Text with a fixed width has a budget in `WIDTHS`, in points of 13 pt system text: the table headers Size (`transfer.column.size`), Speed, ETA and Saved at their default column width, and the media sheet's three mode segments together, which must fit the 520 pt sheet. `check` measures them with AppKit through `scripts/l10n/textwidth.swift`, so it needs `swift`.
 - Strings about deletion, privacy, permissions, model downloads or file handling match `SENSITIVE` and stay `needs_review` until a native speaker confirms them.
 
 ## Workflow
