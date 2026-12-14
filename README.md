@@ -5,7 +5,7 @@
   </picture>
 </p>
 
-Nokren is a native macOS app that downloads, converts and transcribes on your Mac. One local tool instead of upload-your-file websites and half-remembered ffmpeg flags, reachable from the window, the menu bar, Finder, the browser and coding agents. No accounts, no telemetry, no server of its own; the network is used only for downloads you start. Free.
+Nokren is a native macOS app that downloads, converts and transcribes on your Mac. It exists because "HEIC to JPG online" shouldn't mean mailing your photos to a stranger, and nobody remembers ffmpeg flags. One tool, reachable from the window, the menu bar, Finder, the browser and coding agents. No accounts, no telemetry, no server of its own; the network is used only for downloads you start. Free, with nothing to upsell.
 
 - Downloads: video and audio from the sites yt-dlp supports, H.264/AAC MP4 by default, or audio only.
 - Images: JPEG, PNG, WebP, AVIF and HEIC, with resizing and removal of location and camera data.
@@ -17,7 +17,7 @@ Nokren is a native macOS app that downloads, converts and transcribes on your Ma
 - Everywhere: a menu bar item to drop files and links on, Finder Quick Actions, Share › Nokren, Shortcuts actions, and an extension for Firefox and Chromium browsers.
 - For agents: the `nokren` CLI, a local MCP server confined to the folders you name, and an Agent Skill.
 
-Nothing is overwritten. Results get a free name (`name 2.ext`) next to the original or in the folder you pick, and originals are never modified.
+Nothing gets overwritten. Results take a free name (`name 2.ext`) next to the original or in the folder you pick, and originals are never touched. Losing your only copy of a file is a feature other tools can keep.
 
 <p align="center">
   <img src="./docs/assets/nokren-transfers.webp" alt="The transfers table with finished image, PDF, transcription and download jobs and one video conversion in progress" width="100%">
@@ -39,7 +39,7 @@ Nothing is overwritten. Results get a free name (`name 2.ext`) next to the origi
 
 1. Download `Nokren-<version>.dmg` from the GitHub release and compare `shasum -a 256 Nokren-<version>.dmg` with `Nokren-<version>.sha256`.
 2. Drag Nokren to Applications and open it from there.
-3. The build is signed ad hoc and not notarized, so macOS blocks the first launch ("Apple could not verify…"). Open System Settings › Privacy & Security, click Open Anyway next to the message about Nokren, and confirm. It may be needed again after an update. Don't remove the quarantine attribute or turn Gatekeeper off.
+3. Nokren is signed ad hoc and not notarized, on purpose. macOS therefore blocks the first launch ("Apple could not verify…"). Open System Settings › Privacy & Security, click Open Anyway next to the message about Nokren, and confirm. It may ask again after an update. Don't remove the quarantine attribute or turn Gatekeeper off: it is annoying here, not wrong.
 
 Share › Nokren: macOS adds share extensions turned off. Turn Nokren on in System Settings › General › Login Items & Extensions › Sharing; Nokren's Settings › General › Share Menu goes there.
 
@@ -85,14 +85,14 @@ In a sandboxed agent shell without IOSurface access (Codex `workspace-write`), H
 
 ## Known limitations
 
-- No Developer ID or notarization, no automatic updates: install the next release over the old one.
+- No Developer ID or notarization, deliberately. No automatic updates either: install the next release over the old one.
 - No Safari extension; the browser extension isn't in the stores.
 - ffmpeg isn't bundled.
 - English and Russian have had a human review. The other 28 languages are machine-checked drafts no native speaker has read.
-- Not yet run on an Intel Mac or on macOS 26.
+- Not yet run on an Intel Mac or on macOS 26. It builds for both; whether it runs there is a matter of faith until someone tries.
 - VoiceOver and keyboard-only use are designed in but haven't had a full manual pass.
 
-Version 0.1.0, public beta. Changes: [CHANGELOG.md](CHANGELOG.md).
+Version 0.1.0, public beta: it works, it has rough edges, and they are listed above. Changes: [CHANGELOG.md](CHANGELOG.md).
 
 ## Build
 

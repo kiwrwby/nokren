@@ -5,7 +5,7 @@
 #
 #   scripts/release/verify.sh [--distribution] path/to/Nokren.app
 #
-# --distribution turns BLOCKED signing and notarization checks into failures (use it for a public build).
+# --distribution turns BLOCKED signing and notarization checks into failures (for a Developer ID build).
 set -uo pipefail
 distribution=0
 [[ ${1:-} == --distribution ]] && { distribution=1; shift; }

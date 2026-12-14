@@ -40,7 +40,7 @@ NOKREN_RELEASE_DIR=/path/to/out scripts/release/build.sh
 
 ## Releases and the Homebrew tap
 
-Builds ship as GitHub Releases (universal `Nokren-<version>.dmg` and `.zip`, plus `.sha256`) and through a custom Homebrew tap. Developer ID, notarization, the Mac App Store and Sparkle are deferred, so the first launch is blocked by Gatekeeper until the user clicks Open Anyway. Neither the docs nor the cask nor any script tells anyone to remove the quarantine attribute or turn Gatekeeper off.
+Builds ship as GitHub Releases (universal `Nokren-<version>.dmg` and `.zip`, plus `.sha256`) and through a custom Homebrew tap. Developer ID, notarization, the Mac App Store and Sparkle aren't part of the release process, so the first launch is blocked by Gatekeeper until the user clicks Open Anyway. Neither the docs nor the cask nor any script tells anyone to remove the quarantine attribute or turn Gatekeeper off.
 
 Steps, all run by the maintainer:
 
