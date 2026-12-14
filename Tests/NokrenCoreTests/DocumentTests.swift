@@ -4,8 +4,7 @@ import PDFKit
 import Testing
 @testable import NokrenCore
 
-/// PDF → Markdown against PDFs built at test time (see DocumentFixtures). OCR and table tests use the
-/// on-device Vision framework: no network, no model download.
+/// PDFs are built at test time (DocumentFixtures). OCR and tables use on-device Vision: no network.
 @Suite(.serialized)
 final class DocumentTests {
     let scratch: URL
@@ -43,9 +42,6 @@ final class DocumentTests {
 
     // MARK: Structure and page references
 
-    /// A page of 100,000 overlapping boxes took 10 s to cluster; the comparison budget now stops that. The sweep
-    /// itself was checked against the all-pairs version on 3,000 random pages (identical regions).
-    /// Notes put the localized word for pages around this list, so it carries numbers only.
     /// Chinese and Japanese have no spaces; a wrapped line must not add one inside a word.
     @Test func wrappedJapaneseLinesJoinWithoutSpaces() async throws {
         let url = scratch.appending(path: "ja.pdf")
@@ -72,7 +68,7 @@ final class DocumentTests {
         #expect(DocumentConverter.pageList(Array(stride(from: 1, through: 19, by: 2))) == "1, 3, 5, 7, 9, 11, 13, 15 and 2 more")
     }
 
-    /// The inspector, the CLI and the MCP server showed "in 1 chunks"; the CLI and the server have no catalog to pluralize with.
+    /// The CLI and the MCP server have no catalog to pluralize with.
     @Test func notesCountOneChunkInTheSingular() async throws {
         let url = scratch.appending(path: "one-chunk.pdf")
         let text = NSMutableAttributedString(attributedString: DocumentFixtures.heading("Note"))
@@ -111,8 +107,7 @@ final class DocumentTests {
         #expect(PDFAssetExtractor.figureRegions(boxes: Array(dense.prefix(1_000)), page: page, lines: [], maximumComparisons: 1_000_000) != nil)
     }
 
-    /// A file with 4,000 nested bookmarks overflowed the stack of the thread running the conversion and crashed
-    /// the process (app, CLI or MCP server).
+    /// 4,000 nested bookmarks used to overflow the conversion thread's stack.
     @Test func deeplyNestedOutlineIsCutOffInsteadOfCrashing() throws {
         let depth = 4_000
         var objects = [
@@ -172,8 +167,7 @@ final class DocumentTests {
         #expect(index.pages.map(\.page) == Array(1...index.source.pages))
     }
 
-    /// A bare number is a page number only in the top or bottom margin; in the body it is content (a total, a year, a
-    /// table cell PDFKit returns as its own line) and must survive.
+    /// A bare number is a page number only in the margins; in the body it is content and must survive.
     @Test func bareNumbersInTheBodyAreKept() async throws {
         let url = scratch.appending(path: "numbers.pdf")
         let text = NSMutableAttributedString()
@@ -229,8 +223,7 @@ final class DocumentTests {
         }
     }
 
-    /// arXiv 1706.03762 came out with the sideways margin stamp as the only `#`, the title as `######`, formula
-    /// fragments as headings and no numbered sections (PDFKit drops the bold of embedded Type 1 fonts).
+    /// arXiv 1706.03762: a sideways margin stamp, formula fragments and Type 1 fonts with no bold.
     @Test func paperHeadingsComeFromSizesAndNumberingNotFromStampsOrFormulas() async throws {
         let url = scratch.appending(path: "stamped.pdf")
         let header = NSMutableAttributedString()
@@ -273,8 +266,8 @@ final class DocumentTests {
         #expect(markdown.contains("xi holds for every sample"))
     }
 
-    /// With bookmarks that match the page, they are the structure: section titles in body-size bold are found,
-    /// a large notice is not a heading, and a larger subheading under an entry nests below it.
+    /// Matching bookmarks are the structure: body-size bold titles are found, a large notice isn't a heading, and a
+    /// larger subheading under an entry nests below it.
     @Test func outlineEntriesBecomeHeadings() async throws {
         let url = scratch.appending(path: "outlined.pdf")
         func page(_ lines: [(String, Int)]) -> String {
@@ -629,8 +622,7 @@ final class DocumentTests {
         #expect(tiny.index.assets.isEmpty, "an 8×8 icon is decoration: \(tiny.index.assets)")
     }
 
-    /// RFC 9110 and NIST SP 800-63B came out with every code block and callout (a filled box and a frame behind
-    /// text) as a PNG of that text: 55 and 88 assets.
+    /// RFC 9110 and NIST SP 800-63B: code blocks and callouts (a filled box behind text) aren't figures.
     @Test func textOnAFilledBoxIsNotAFigure() async throws {
         let url = scratch.appending(path: "codeblock.pdf")
         let panel = "q 0.95 g 72 480 400 90 re f 0.8 G 0.5 w 72 480 400 90 re S Q"
@@ -647,8 +639,7 @@ final class DocumentTests {
         #expect(markdown.contains("Host: www.example.com"))
     }
 
-    /// Half the Apple Platform Security guide went to Vision as tabular because PDFKit hands each bullet over as a
-    /// line of its own: 28 s instead of 7 s, 2 GB peak instead of 770 MB.
+    /// PDFKit hands each bullet over as its own line; a bulleted page isn't a two-column table.
     @Test func bulletsAreNotATableButACaptionIs() {
         func line(_ text: String, x: CGFloat, y: CGFloat) -> PDFExtractor.Line {
             PDFExtractor.Line(text: text, rect: CGRect(x: x, y: y, width: CGFloat(text.count) * 5, height: 10), page: 1)
@@ -672,8 +663,7 @@ final class DocumentTests {
         #expect(PDFExtractor.completedCell("Mac", read: "Mac") { Issue.record("widened a complete cell"); return nil } == "Mac")
     }
 
-    /// Apple Platform Security p. 58: a two-line label with a row of check-mark icons centred on its first line. Rows
-    /// bucketed by midline split two of the four rows, so the page never reached table recognition.
+    /// Apple Platform Security p. 58: icons centred on a two-line label's first line still form rows.
     @Test func iconCellsShareTheirLabelsRow() {
         let rows: [(label: CGFloat, icons: CGFloat)] = [(260.8, 260.2), (221.1, 220.5), (181.5, 180.8), (131.8, 131.2)]
         let lines = rows.flatMap { row in

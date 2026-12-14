@@ -89,7 +89,7 @@ struct NetworkTests {
         let values = seen.values
         #expect(values.last == 1)
         #expect(zip(values, values.dropFirst()).allSatisfy { $0 <= $1 }, "progress went backwards")
-        // The Hub reports every 10 MB chunk (~7% of base). File-count progress used to sit still for the whole weight.bin.
+        // The Hub reports every 10 MB chunk (~7% of base), so progress moves within weight.bin.
         let largestStep = zip(values, values.dropFirst()).map { $1 - $0 }.max() ?? 1
         #expect(largestStep < 0.1, "progress should advance by bytes, largest step \(largestStep): \(values)")
         #expect(try FileManager.default.contentsOfDirectory(atPath: store.path) == ["openai_whisper-base"], "no staging left in the store")

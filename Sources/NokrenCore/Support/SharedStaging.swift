@@ -35,8 +35,6 @@ final class SharedStaging: Sendable {
         for folder in state.withLock({ $0.folders }) { close(folder.lock) }
     }
 
-    // MARK: Items
-
     func copy(_ file: URL, named name: String) throws -> URL {
         try stage(name) { try FileCopy.copy(file.resolvingSymlinksInPath(), to: $0) { self.isCancelled } }
     }
@@ -103,8 +101,6 @@ final class SharedStaging: Sendable {
         }
     }
 
-    // MARK: Folders
-
     /// A descriptor of `folder` that holds the lock until it is closed; nil when another process's lock is in the way, or
     /// `folder` is a symbolic link or no folder at all.
     static func hold(_ folder: URL, _ operation: Int32) -> Int32? {
@@ -128,8 +124,6 @@ final class SharedStaging: Sendable {
             try? FileManager.default.removeItem(at: folder)
         }
     }
-
-    // MARK: Content from other apps
 
     /// `suggested` as a file name with the extension of `type`: one path component, visible, and short enough for a
     /// number to be added when the name is taken.

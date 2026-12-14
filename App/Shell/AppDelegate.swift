@@ -10,10 +10,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     static let launchedInBackground = ProcessInfo.processInfo.arguments.contains("--background")
 
-    /// Another process of this app that was running when this one started (another copy of the app, `open -n`).
-    /// Two would share history, settings and the bridge socket, and the last to quit would lose the other's history
-    /// and unlink its socket, so this one only hands over the files it was opened with and leaves: no window, no
-    /// Dock icon, no `AppModel.start()`.
+    /// Another running process of this app (another copy, `open -n`). Two would share history, settings and the bridge
+    /// socket, and the last to quit would lose the other's history and unlink its socket, so this one only hands over
+    /// its files and leaves: no window, no Dock icon, no `AppModel.start()`.
     static let runningInstance: NSRunningApplication? = Bundle.main.bundleIdentifier.flatMap { id in
         NSRunningApplication.runningApplications(withBundleIdentifier: id).first { $0 != .current }
     }

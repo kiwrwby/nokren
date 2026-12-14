@@ -28,7 +28,7 @@ import Testing
         #expect(second[0].bytesPerSecond == 1_000_000)
     }
 
-    /// The muxer writes in bursts; a stretch without growth showed "0 bytes/s" while the conversion ran.
+    /// The muxer writes in bursts; a stretch without growth must not show "0 bytes/s".
     @Test func anIntervalWithoutOutputHasNoSpeed() {
         let start = Date(timeIntervalSinceReferenceDate: 0)
         let tracker = MediaProgressTracker(duration: 10, now: start)

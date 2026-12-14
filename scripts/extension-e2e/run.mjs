@@ -35,8 +35,7 @@ const outputs = [];
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-// After Quit/Close the browser keeps writing its profile until it has exited; removing the profile earlier failed
-// with ENOTEMPTY.
+// The browser keeps writing its profile until it has exited; removing it earlier fails with ENOTEMPTY.
 async function waitForExit(child, ms = 10000) {
   if (child.exitCode !== null || child.signalCode !== null) return;
   await Promise.race([new Promise((resolve) => child.once("exit", resolve)), sleep(ms)]);
@@ -56,8 +55,6 @@ async function check(name, body) {
 function assert(condition, message) {
   if (!condition) throw new Error(message);
 }
-
-// MARK: Firefox (Marionette)
 
 class FirefoxDriver {
   static uuid = "6f1b2c3d-1111-4222-8333-944455556666";
@@ -127,8 +124,6 @@ class FirefoxDriver {
   }
 }
 
-// MARK: Chromium (DevTools protocol)
-
 class ChromiumDriver {
   constructor(app) { this.app = app; }
 
@@ -186,7 +181,7 @@ class ChromiumDriver {
     const { sessionId } = await this.send("Target.attachToTarget", { targetId, flatten: true });
     this.session = sessionId;
     await sleep(1000);
-    // A slow first load has no URL yet; without its id the popup would act on its own tab, where every action is off.
+    // A slow first load has no URL yet; without its id the popup would act on its own tab.
     // about: pages hide their URL from the extension, so for them that fallback is the test.
     const web = url.startsWith("http");
     let id;
@@ -214,8 +209,6 @@ class ChromiumDriver {
     this.process.kill();
   }
 }
-
-// MARK: Scenario
 
 async function waitForJob(driver, predicate, seconds) {
   for (let elapsed = 0; elapsed < seconds; elapsed += 1) {

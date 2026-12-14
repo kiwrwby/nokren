@@ -77,10 +77,9 @@ public enum OutputFile {
         }
     }
 
-    /// Moves files that belong together (a video and its subtitles, all named `stem` + something) into `directory`
-    /// under one shared suffix: "Clip 2.mp4" comes with "Clip 2.en.vtt", never "Clip.en 2.vtt". When any of the names
-    /// is taken, the whole group moves on to the next number. All or none: on an error nothing of the group is left in
-    /// `directory`. Returns the new URLs in the order of `files`.
+    /// Moves files named `stem` + something (a video and its subtitles) into `directory` under one shared suffix:
+    /// "Clip 2.mp4" with "Clip 2.en.vtt", never "Clip.en 2.vtt". If any name is taken, the whole group takes the next
+    /// number. All or none: on an error nothing of the group is left in `directory`. Returns URLs in `files` order.
     public static func placeGroup(_ files: [URL], stem: String, directory: URL) throws -> [URL] {
         precondition(files.allSatisfy { $0.lastPathComponent.hasPrefix(stem) })
         let staging = try TemporaryFolder(in: directory)
@@ -116,7 +115,6 @@ public enum OutputFile {
                 do {
                     claimed = try claim(file, as: target)
                 } catch {
-                    // All or none: a group that can't be finished leaves nothing of itself behind.
                     try? putBack()
                     throw error
                 }

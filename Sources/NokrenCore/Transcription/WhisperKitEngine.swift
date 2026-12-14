@@ -210,9 +210,8 @@ actor WhisperKitStore {
         defer { engine.segmentDiscoveryCallback = nil }
         let flag = CancelFlag()
         let duration = Self.duration(of: audioFile)
-        // Sequential long-form decoding silently dropped whole windows of speech (77 s in one 22-min
-        // episode); VAD chunking keeps them. 4 workers instead of the macOS default 16: ~20% slower,
-        // ~130 MB less peak memory with `small`.
+        // Sequential long-form decoding drops whole windows of speech; VAD chunking keeps them. 4 workers instead of
+        // 16: ~20% slower, ~130 MB less peak memory with `small`.
         var options = DecodingOptions(
             task: transcription.translatesToEnglish ? .translate : .transcribe,
             language: language,
@@ -222,16 +221,12 @@ actor WhisperKitStore {
             concurrentWorkerCount: 4,
             chunkingStrategy: .vad
         )
-        // WhisperKit 1.1.1 prefills every window with <|0.00|> (its TimestampRulesFilter has a TODO to let the
-        // model pick the first timestamp), so a window that opens on silence gets timestamp tokens anchored at
-        // 0: pyannote's sample.wav came back as 0-1 s, 1-2 s, 2-3 s cues for speech that starts at 6.7 s. Word
-        // alignment re-derives segment bounds from cross-attention; the decoder computes the alignment weights
-        // anyway. Speaker labels need each word's time too.
+        // WhisperKit 1.1.1 prefills every window with <|0.00|>, so a window that opens on silence gets timestamps
+        // anchored at 0. Word alignment re-derives segment bounds from cross-attention; speaker labels need word
+        // times too.
         options.wordTimestamps = true
-        // WhisperKit-only check (not in OpenAI Whisper): a VAD chunk that starts mid-sentence has an
-        // unlikely first token, the fallback climbs to temperature 1.0 and samples <|endoftext|>, and the
-        // whole ~30 s chunk comes back empty (51 s of speech lost in one 14-min lecture). The no-speech,
-        // log-prob and compression-ratio checks still apply.
+        // WhisperKit-only check: a VAD chunk that starts mid-sentence has an unlikely first token, the fallback
+        // samples <|endoftext|> and the whole chunk comes back empty. The other quality checks still apply.
         options.firstTokenLogProbThreshold = nil
         let vocabulary = transcription.vocabulary.trimmingCharacters(in: .whitespacesAndNewlines)
         if !vocabulary.isEmpty, let tokenizer = engine.tokenizer {
@@ -239,7 +234,7 @@ actor WhisperKitStore {
             options.promptTokens = tokenizer.encode(text: " " + vocabulary).filter { $0 < tokenizer.specialTokens.specialTokenBegin }
             options.usePrefillPrompt = true
         }
-        // A clip under 2 s ("Hello.", 0.7 s) came back as no speech; padded with silence it reads correctly.
+        // Clips under 2 s come back as no speech; padded with silence they read correctly.
         let padded = duration < 2 ? try AudioProcessor.loadAudioAsFloatArray(fromPath: audioFile.path) + [Float](repeating: 0, count: 32_000) : nil
         let results = try await withTaskCancellationHandler {
             let keepGoing: TranscriptionCallback = { _ in
@@ -288,7 +283,7 @@ actor WhisperKitStore {
         return Double(audio.length) / audio.fileFormat.sampleRate
     }
 
-    /// Control tokens leak into segment text in some WhisperKit paths. Russian Whisper emits subtitle credits
+    /// Control tokens leak into segment text in some WhisperKit paths, and Whisper hallucinates subtitle credits
     /// ("Корректор А.Егорова") over music; a segment of only such credits is dropped.
     static func visibleText(_ text: String) -> String {
         let visible = text.replacing(/<\|[^|]*\|>/, with: "").trimmingCharacters(in: .whitespacesAndNewlines)

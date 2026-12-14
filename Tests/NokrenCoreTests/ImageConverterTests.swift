@@ -135,8 +135,6 @@ struct ImageConverterTests {
         #expect(throws: ImageConversionError.self) { try convert(bogus, .init(format: .png)) }
     }
 
-    // MARK: Truncated files
-
     /// Noise compresses badly, so the scan data is most of the file and a cut lands inside it.
     func noise(width: Int = 900, height: Int = 600) throws -> CGImage {
         var generator = SystemRandomNumberGenerator()
@@ -204,8 +202,6 @@ struct ImageConverterTests {
             #expect(outcome.outputs.count == 1, "\(ext) with trailing bytes")
         }
     }
-
-    // MARK: Decoder returning no pixels (Codex workspace-write sandbox)
 
     func solid(gray: CGFloat, alpha: CGFloat, width: Int = 64, height: Int = 48) throws -> CGImage {
         let context = try #require(CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,

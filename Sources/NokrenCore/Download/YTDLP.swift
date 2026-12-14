@@ -24,7 +24,6 @@ public enum DownloadError: Error, LocalizedError, DiagnosticError, Equatable {
     }
 }
 
-/// Pure functions: no I/O here.
 public enum YTDLP {
     static let progressPrefix = "NOKREN_PROGRESS "
     static let itemPrefix = "NOKREN_ITEM "
@@ -375,9 +374,9 @@ public struct Downloader: Sendable {
         return moved
     }
 
-    /// Groups each file with the ones named after it in the same folder ("Clip.mp4" with "Clip.en.vtt" and
-    /// "Clip.ru.vtt"), so a name collision renumbers them together. Shorter names claim first; the stem is the
-    /// shared name start, the first file's name without its extension.
+    /// Groups each file with those named after it in the same folder ("Clip.mp4" with "Clip.en.vtt"), so a name
+    /// collision renumbers them together. Shorter names claim first; the stem is the first file's name without its
+    /// extension.
     static func companions(_ relatives: [String]) -> [(stem: String, files: [String])] {
         var groups: [(stem: String, files: [String])] = []
         var claimed = Set<String>()

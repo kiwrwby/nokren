@@ -28,7 +28,7 @@ struct MainView: View {
         @Bindable var model = model
         NavigationSplitView(columnVisibility: $splitVisibility) {
             Sidebar(filter: $filter)
-                // The column width alone left the sidebar at 144 pt, cutting "Completed" and longer translations.
+                // The column width alone leaves the sidebar too narrow for "Completed" and longer translations.
                 .frame(minWidth: 190)
                 .navigationSplitViewColumnWidth(min: 190, ideal: 210, max: 280)
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { sidebarWidth = $0 }

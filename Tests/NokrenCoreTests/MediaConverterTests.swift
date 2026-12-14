@@ -2,8 +2,7 @@ import Foundation
 import NokrenCore
 import XCTest
 
-/// Runs against the real ffmpeg/ffprobe discovered on this machine; fixtures are generated in setUp.
-/// Skipped when ffmpeg is missing (CI without Homebrew).
+/// Real ffmpeg/ffprobe from this machine, skipped without them; fixtures are generated in setUp.
 final class MediaConverterTests: XCTestCase {
     private var scratch: URL!
     private var toolchain: Toolchain!
@@ -18,8 +17,6 @@ final class MediaConverterTests: XCTestCase {
     override func tearDown() async throws {
         if scratch != nil { try? FileManager.default.removeItem(at: scratch) }
     }
-
-    // MARK: Fixtures
 
     /// A 3 s MP4 (H.264 + AAC) straight from ffmpeg's test sources.
     private func makeVideo(name: String, duration: Double = 3) async throws -> URL {
@@ -40,9 +37,7 @@ final class MediaConverterTests: XCTestCase {
         try await MediaConverter.probe(url, ffprobe: toolchain.ffprobe ?? MediaConverter.ffprobeNextTo(toolchain.ffmpeg!))
     }
 
-    // MARK: Audio extraction
-
-    /// The media sheet remembers Convert Video; an audio file then failed with "ffmpeg couldn't convert" and ffmpeg's log.
+    /// The media sheet remembers Convert Video; an audio file must still convert.
     func testConvertingAudioAsVideoSaysThereIsNoVideo() async throws {
         let source = scratch.appending(path: "memo.m4a")
         let made = try await ProcessRunner.run(toolchain.ffmpeg!, arguments: [
@@ -111,8 +106,6 @@ final class MediaConverterTests: XCTestCase {
         XCTAssertEqual(probed.audio?.codecName, "mp3")
     }
 
-    // MARK: Video conversion
-
     func testConvertsVideoWithHardwareEncoderAndHeightCap() async throws {
         let source = try await makeVideo(name: "video.mp4")
         var options = MediaConversionOptions()
@@ -178,8 +171,6 @@ final class MediaConverterTests: XCTestCase {
             }
         }
     }
-
-    // MARK: Safety
 
     func testCancellationLeavesNoFileAndOriginalUntouched() async throws {
         // VP9 encodes well below realtime, so 30 s of source guarantees the cancel lands mid-encode.

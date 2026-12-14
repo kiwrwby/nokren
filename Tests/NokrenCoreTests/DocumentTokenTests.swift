@@ -4,10 +4,8 @@ import PDFKit
 import Testing
 @testable import NokrenCore
 
-/// Token measurements on real local PDFs with a real tokenizer: the byte-level BPE (50,257 tokens, GPT-2
-/// family) that ships with the Whisper `small` model in Nokren's model store. Opt-in (NOKREN_TOKENS=1)
-/// because it needs that model downloaded; no network. Prints a table and checks `TokenEstimate` stays
-/// within 15% of the real count.
+/// Real local PDFs against the byte-level BPE tokenizer shipped with Whisper `small` (opt-in, NOKREN_TOKENS=1;
+/// needs that model, no network). `TokenEstimate` must stay within 15% of the real count.
 @Suite(.enabled(if: ProcessInfo.processInfo.environment["NOKREN_TOKENS"] == "1"), .serialized)
 struct DocumentTokenTests {
     static let documents: [(name: String, path: String, question: String)] = [

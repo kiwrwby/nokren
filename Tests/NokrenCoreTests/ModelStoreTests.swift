@@ -76,8 +76,7 @@ struct ModelStoreTests {
         #endif
     }
 
-    /// The CLI under a profile that denies only IOSurface, as Codex's does: a clear error and exit 2, not
-    /// WhisperKit's uncaught AVAudioFile exception (SIGABRT) or a generic failure.
+    /// The CLI under a profile that denies only IOSurface, as Codex's does: a clear error and exit 2, not SIGABRT.
     @Test(.enabled(if: BrowserDownloadSandbox.isAvailable))
     func transcriptionUnderASandboxWithoutIOSurfaceFailsClearly() async throws {
         let bundlePath = try #require(ProcessInfo.processInfo.arguments.first { $0.contains(".xctest/") })

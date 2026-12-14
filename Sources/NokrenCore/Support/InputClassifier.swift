@@ -10,8 +10,8 @@ public enum InputClassifier {
         scan(text).links
     }
 
-    /// The web links in `text`, and the words that aren't one so a caller can say what it will skip. A link repeated
-    /// with only tracking parameters changed counts once; anything else that differs (a start time) is kept.
+    /// The web links in `text`, and the words that aren't links. Links differing only in tracking parameters count
+    /// once; any other difference (a start time) is kept.
     public static func scan(_ text: String) -> (links: [URL], skipped: [String]) {
         var links: [URL] = []
         var skipped: [String] = []
@@ -28,7 +28,6 @@ public enum InputClassifier {
         return (links, skipped)
     }
 
-    /// "www." and the case of the host don't make a different page in practice; the scheme is left to http(s).
     private static func sameLinkKey(_ link: String) -> String {
         guard var parts = URLComponents(string: link), let host = parts.host?.lowercased() else { return link }
         parts.host = host.hasPrefix("www.") ? String(host.dropFirst(4)) : host

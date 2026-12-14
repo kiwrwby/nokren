@@ -15,10 +15,9 @@ final class MenuBarTray {
     }
 }
 
-/// The menu bar item. An `NSStatusItem` with an `NSPopover` instead of SwiftUI's `MenuBarExtra`, which can't take
-/// files dropped on its icon. The popover's SwiftUI content is created when it opens and released when it closes, so
-/// an idle Nokren runs no view updates for it; the icon and the Dock badge follow `activeJobCount` through
-/// Observation, without polling.
+/// An `NSStatusItem` with an `NSPopover`: `MenuBarExtra` can't take files dropped on its icon. The popover's content
+/// exists only while it is open, so an idle Nokren runs no view updates; the icon and Dock badge follow
+/// `activeJobCount` through Observation.
 @MainActor
 final class StatusItemController: NSObject, NSPopoverDelegate, NSWindowDelegate, NSDraggingDestination {
     private let model: AppModel
@@ -72,8 +71,6 @@ final class StatusItemController: NSObject, NSPopoverDelegate, NSWindowDelegate,
         }
     }
 
-    // MARK: Icon and Dock badge
-
     private func followActiveJobs() {
         withObservationTracking {
             _ = model.activeJobCount
@@ -99,8 +96,6 @@ final class StatusItemController: NSObject, NSPopoverDelegate, NSWindowDelegate,
         // Without a label VoiceOver reads the symbol's name ("Arrow Down Circle").
         button.setAccessibilityLabel(count > 0 ? String(localized: "Nokren, \(count) active") : "Nokren")
     }
-
-    // MARK: Popover
 
     @objc private func togglePopover() {
         if popover.isShown {
@@ -133,8 +128,6 @@ final class StatusItemController: NSObject, NSPopoverDelegate, NSWindowDelegate,
     func popoverDidClose(_ notification: Notification) {
         popover.contentViewController = nil
     }
-
-    // MARK: Drops on the icon
 
     func draggingEntered(_ sender: any NSDraggingInfo) -> NSDragOperation {
         guard !Self.inputs(from: sender.draggingPasteboard).isEmpty else { return [] }

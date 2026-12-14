@@ -249,10 +249,9 @@ case "download":
         guard let parsed = Int(height), parsed > 0 else { fail("--max-height must be a positive number") }
         options.maxHeight = parsed
     }
-    // --compatible was the opt-in before H.264/MP4 became the default; it is still accepted.
+    // --compatible and --no-playlist are old opt-ins for today's defaults: still accepted, no effect.
     options.preferCompatible = !args.flags.contains("--no-compatible")
     options.subtitles = args.flags.contains("--subs")
-    // --no-playlist was the opt-out before the default flipped; it is still accepted and changes nothing.
     options.allowPlaylist = args.flags.contains("--playlist")
     let destination = folder(args.values["--to"]) ?? settings.downloadFolder
     let (links, skipped) = InputClassifier.scan(args.positional.joined(separator: " "))

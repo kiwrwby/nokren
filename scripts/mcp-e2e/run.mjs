@@ -3,10 +3,9 @@
 //
 //   node scripts/mcp-e2e/run.mjs [path/to/nokren] [--network]
 //
-// Default binary: .build/debug/nokren. Everything is written into a new temporary folder, which is the
-// server's only root and is removed at the end (only that folder). --network adds a real YouTube download.
-// Needs ffmpeg/ffprobe and, for transcription, a downloaded `small` or `base` model (else that step is
-// reported as skipped).
+// Default binary: .build/debug/nokren. Everything goes into a new temporary folder, the server's only root,
+// removed at the end. --network adds a real YouTube download. Needs ffmpeg/ffprobe and, for transcription,
+// a downloaded `small` or `base` model (else that step is skipped).
 import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -173,8 +172,8 @@ async function main() {
   const doc = await modern.waitForJob(await modern.call("nokren_convert_document", { path: "license.pdf", preset: "agent", output_dir: "out" }));
   record("convert PDF (agent package)", doc.state === "succeeded" && fs.existsSync(path.join(doc.outputs[0], "index.json")), doc.outputs?.[0] ?? doc.error);
   const sections = (await modern.call("nokren_document_sections", { path: "license.pdf", wait_seconds: 30 })).structuredContent;
-  // Like an agent: a heading match first, else read chunks in order until the topic shows up. (This
-  // licence sets "7. Termination." in body type, so it isn't a detected heading.)
+  // Like an agent: a heading match first, else chunks in order. This licence sets "7. Termination." in body
+  // type, so it isn't a detected heading.
   const heading = sections.sections?.find((s) => /termination/i.test(s.title));
   let found = null;
   if (heading) {

@@ -161,8 +161,6 @@ enum DocumentFixtures {
         return (0..<words).map { vocabulary[($0 * 7 + seed * 3) % vocabulary.count] }.joined(separator: " ")
     }
 
-    // MARK: Raw PDFs
-
     /// An image XObject exactly as the test wants it on the page: chosen bytes, chosen filter, no
     /// producer quirks between the test and the content stream.
     struct RawImage {

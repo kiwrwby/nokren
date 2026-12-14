@@ -509,8 +509,7 @@ struct NokrenToolsTests {
         tree.remove()
     }
 
-    /// A transcript of a few hours: the status carries a preview, the job list none, and nokren_read_output
-    /// pages through the rest without cutting a letter.
+    /// A few hours of transcript: status carries a preview, the job list none, nokren_read_output pages the rest.
     @Test func longTranscriptsArePreviewedAndReadInPages() async throws {
         let transcript = String(repeating: "Привет, мир — это тест 🙂 transcript line.\n", count: 3_000)
         let writer = NokrenTools(policy: try AccessPolicy(roots: [tree.root], home: tree.home),

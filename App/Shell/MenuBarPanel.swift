@@ -50,12 +50,9 @@ struct MenuBarPanel: View {
 
     private var idle: Bool { active.isEmpty && recent.isEmpty }
 
-    // MARK: Quick add
-
     private var quickAdd: some View {
         VStack(spacing: Theme.Space.small) {
-            // The field has the panel's whole width: beside the buttons it had about 200 pt, and the prompt runs to
-            // 240 pt in Ukrainian and Belarusian.
+            // The field gets the panel's whole width: the prompt runs to 240 pt in Ukrainian and Belarusian.
             TextField("Paste a link to download", text: $quickLink)
                 .onSubmit(addQuickLink)
                 .onChange(of: quickLink) { if !quickLink.isEmpty { quickLinkSkipped = [] } }
@@ -120,8 +117,6 @@ struct MenuBarPanel: View {
         quickLinkSkipped = skipped
         if !skipped.isEmpty { AccessibilityNotification.Announcement(Formatting.notLinks(skipped)).post() }
     }
-
-    // MARK: Drop area and actions
 
     @ViewBuilder
     private var dropArea: some View {
@@ -265,8 +260,6 @@ struct MenuBarPanel: View {
             }
         }
     }
-
-    // MARK: Transfers
 
     private func section(_ title: LocalizedStringKey, rows: [some View]) -> some View {
         VStack(alignment: .leading, spacing: Theme.Space.small) {

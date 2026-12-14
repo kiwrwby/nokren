@@ -1,8 +1,8 @@
 import Foundation
 import WhisperKit
 
-/// Whether Nokren may fetch a transcription model. The one place every surface (app, Finder, Shortcuts, CLI, MCP)
-/// asks, so an agent's `allow_model_download` can't get past the user's choice.
+/// Whether Nokren may fetch a transcription model. Every surface asks here, so an agent's `allow_model_download`
+/// can't get past the user's choice.
 public enum ModelDownloadPolicy: String, Codable, Sendable, CaseIterable, Identifiable {
     /// A download starts only from an explicit action: the Download button, `--download-model`, or an MCP call
     /// after the agent asked the user.
@@ -37,9 +37,8 @@ public struct TranscriptionModelSettings: Codable, Sendable, Equatable {
         return settings.transcriptionModels
     }
 
-    /// The app (or a QA copy, which has its own domain) reads its own defaults; the CLI and tools read the installed
-    /// app's. `UserDefaults(suiteName:)` returns nil for the process's own bundle identifier, so inside the app that
-    /// lookup always fell back to the defaults: Automatic, Offline Only and a chosen folder were ignored by its jobs.
+    /// The app (or a QA copy) reads its own defaults, the CLI and tools the installed app's. `UserDefaults(suiteName:)`
+    /// returns nil for the process's own bundle identifier, so the app can't use the suite lookup.
     static func defaults(bundleID: String?) -> UserDefaults? {
         guard let bundleID, bundleID.hasPrefix("app.nokren."), bundleID != "app.nokren.cli" else { return UserDefaults(suiteName: "app.nokren.Nokren") }
         return .standard

@@ -13,7 +13,7 @@ public struct Toolchain: Sendable, Equatable {
         public var url: URL
     }
 
-    /// Nokren-managed binaries take priority over system ones so updates are under our control.
+    /// Nokren-managed binaries win over system ones, so their updates are ours.
     public static var managedDirectory: URL {
         URL.applicationSupportDirectory.appending(path: "Nokren/bin", directoryHint: .isDirectory)
     }
@@ -34,7 +34,6 @@ public struct Toolchain: Sendable, Equatable {
         return Toolchain(ytdlp: find("yt-dlp"), ffmpeg: find("ffmpeg"), ffprobe: find("ffprobe"), jsRuntime: js)
     }
 
-    /// Homebrew's own `brew`, at its standard prefix for each architecture.
     public static var homebrew: URL? {
         ["/opt/homebrew/bin/brew", "/usr/local/bin/brew"].map { URL(filePath: $0) }.first { FileManager.default.isExecutableFile(atPath: $0.path) }
     }

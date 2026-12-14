@@ -60,8 +60,7 @@ struct JobQueueTests {
         for _ in 0..<500 where !condition() { try? await Task.sleep(for: .milliseconds(5)) }
     }
 
-    /// A batch of videos and transcriptions held every local slot while waiting for the one encoder or model, so
-    /// images and documents dropped after them waited for the whole batch.
+    /// Videos waiting for the one encoder or model must not hold the slots images and documents need.
     @Test func jobsWaitingForABusyResourceLetOthersPass() async {
         let runner = GatedRunner()
         let queue = JobQueue(limits: [.local: 3, .network: 1], runner: runner.run)

@@ -10,8 +10,7 @@ struct TransferTable: View {
     @SceneStorage("transferColumns") private var columns = TableColumnCustomization<Transfer>()
     @State private var availableWidth: CGFloat = 800
 
-    /// A tier shows only when all its columns fit at their minimum width; each column also takes about 17 pt of cell
-    /// padding. Fixed thresholds of 640 and 500 clipped Status, Speed or the last three columns at 700–940 pt windows.
+    /// A tier shows only when all its columns fit at their minimum width plus about 17 pt of cell padding each.
     private var tier: ColumnTier {
         func fits(_ minimums: [CGFloat]) -> Bool { availableWidth >= minimums.reduce(10) { $0 + $1 + 17 } }
         let medium = [Width.name, Width.size, Width.progress, Width.status, Width.speed]
@@ -22,8 +21,7 @@ struct TransferTable: View {
 
     private enum Width {
         static let name: CGFloat = 180, progress: CGFloat = 90, status: CGFloat = 110
-        /// The widest sizes in the user's language: Arabic spells out kilobytes ("812 كيلوبايت", 70 pt) where English
-        /// needs 43 pt, and a fixed 56 pt minimum clipped it.
+        /// The widest sizes in the user's language: Arabic spells out kilobytes ("812 كيلوبايت", 70 pt vs 43 pt in English).
         static let size: CGFloat = max(56, [999, 999_000, 999_000_000].map {
             (Formatting.bytes($0) as NSString).size(withAttributes: [.font: NSFont.monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)]).width.rounded(.up) + 2
         }.max()!)
@@ -137,9 +135,8 @@ struct TransferTable: View {
     }
 }
 
-/// NSTableView fits its columns to a new width when the frame changes. A tier's columns arrive a pass later, after
-/// the frame already changed (Zoom, a one-step resize), so they stayed clipped until the next resize; this fits
-/// them once they're there.
+/// NSTableView fits columns when the frame changes, but a tier's columns arrive a pass later (Zoom, a one-step
+/// resize), so this fits them once they're there.
 private struct ColumnRefit: NSViewRepresentable {
     let tier: TransferTable.ColumnTier
 

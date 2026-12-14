@@ -105,8 +105,6 @@ public final class HistoryStore {
         }
     }
 
-    // MARK: Unfinished jobs
-
     /// Writes down which of `jobs` haven't finished: right after a lone change, at most twice a second in a busy batch. A job
     /// that has finished since the last write is sorted out by `restoreUnfinished`.
     public func trackUnfinished(_ jobs: @escaping () -> [Job]) {
@@ -167,8 +165,6 @@ public final class HistoryStore {
         }
         try? FileManager.default.removeItem(at: unfinishedURL)
     }
-
-    // MARK: Entries
 
     public func record(_ job: Job) {
         var entry = HistoryEntry(id: job.id, kind: HistoryEntry.kind(of: job.spec), title: job.title, finishedAt: Date(), outputs: [], failure: nil, spec: job.spec, origin: job.origin)

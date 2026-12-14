@@ -5,9 +5,8 @@ import UniformTypeIdentifiers
 import XCTest
 
 /// Not a CI test: run with `NOKREN_PROFILE=1 swift test --filter WebPProfileTests`.
-/// Measures the HEIC → WebP pipeline on real photos: decode-only, RGBA preparation (CGContext draw +
-/// vImage unpremultiply, the same calls WebPEncoder makes), and full conversion, so the encode phase
-/// is total − decode − prep. Peak footprint is sampled after each phase.
+/// Measures HEIC → WebP on real photos by phase: decode, RGBA preparation (the calls WebPEncoder makes) and full
+/// conversion; encode is the remainder. Peak footprint is sampled after each phase.
 final class WebPProfileTests: XCTestCase {
     private struct Sample {
         let url: URL
@@ -33,8 +32,6 @@ final class WebPProfileTests: XCTestCase {
             }
         }
     }
-
-    // MARK: Phases
 
     private func decodePhase(_ url: URL) throws -> (image: CGImage, seconds: Double) {
         let clock = ContinuousClock()
@@ -95,8 +92,6 @@ final class WebPProfileTests: XCTestCase {
         print(fields.joined(separator: ", "))
     }
 
-    // MARK: Samples
-
     /// Real photos (natural noise stresses WebP analysis far more than gradients): the stock 14.7 MP
     /// desktop picture, a ~24 MP upscale, and a 1.4 MP reduction, all written as HEIC.
     private func makeSamples(in scratch: URL) throws -> [Sample] {
@@ -144,8 +139,6 @@ final class WebPProfileTests: XCTestCase {
         CGImageDestinationAddImage(destination, image, [kCGImageDestinationLossyCompressionQuality: 0.95] as CFDictionary)
         try XCTUnwrap(CGImageDestinationFinalize(destination))
     }
-
-    // MARK: Utilities
 
     private static var footprint: Double {
         var info = task_vm_info_data_t()

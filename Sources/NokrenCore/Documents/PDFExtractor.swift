@@ -5,8 +5,8 @@ import Vision
 /// Nothing is inferred that isn't on the page: what can't be read is a warning with its page number.
 public struct PDFExtractor: Sendable {
     public var options: DocumentOptions
-    /// Vision requests running at once for one document. A 20-page scan (M5, balanced): 1 → 3.5 s and 186 MB peak
-    /// footprint, 2 → 2.1 s and 252 MB, 3 → 1.6 s and 306 MB; several documents can be converting at once.
+    /// Vision requests at once for one document. 20-page scan: 1 → 3.5 s / 186 MB, 2 → 2.1 s / 252 MB, 3 → 1.6 s /
+    /// 306 MB; several documents can convert at once, so memory wins.
     static let recognitionsInFlight = 2
 
     public init(options: DocumentOptions) {
@@ -53,7 +53,7 @@ public struct PDFExtractor: Sendable {
         var links: [(page: Int, url: String, anchor: String?)] = []
         var mathPages: [Int] = []
 
-        // Pass 1: text layer of every page. Fast (≈1–2 ms per page), so it runs before any OCR.
+        // Pass 1: text layer, ≈1–2 ms per page, so it runs before any OCR.
         for index in 0..<pageCount {
             try Task.checkCancellation()
             progress(JobProgress(fraction: Double(index) / Double(pageCount) * (options.runsOCR ? 0.3 : 0.9), phase: "Reading Text"))
@@ -98,7 +98,7 @@ public struct PDFExtractor: Sendable {
         let visionPages = (options.runsOCR ? ocrPages : []) + tablePages
         // Pages render one at a time (PDFKit isn't thread-safe); recognition overlaps. Results are applied in page order.
         var recognized: [Int: Result<DocumentObservation?, any Error>] = [:]
-        // The first recognition in a fresh app can take most of a minute (Vision compiles its model); say what is waiting.
+        // The first recognition can take most of a minute while Vision compiles its model.
         if let first = visionPages.first {
             progress(JobProgress(fraction: 0.3, phase: sources[first] == .empty ? "Recognizing Text" : "Finding Tables"))
         }
@@ -215,9 +215,8 @@ public struct PDFExtractor: Sendable {
                 blocks += (assetPlacements[index] ?? []).map { DocumentBlock(kind: .image, text: $0.file, page: index + 1) }
                 continue
             }
-            // Running headers and bare page numbers are only removed from the margins, where they were counted: in the
-            // body the same text is content (a total, a year, a table cell PDFKit hands over as its own line). The
-            // repeat key folds digits, so a footer of bare page numbers would otherwise match every bare number.
+            // Running headers and bare page numbers go only from the margins, where they were counted; in the body the
+            // same text is content. The repeat key folds digits, so a footer of bare page numbers would match every number.
             let lines = pageLines[index].filter { line in
                 !(Self.isMarginLine(line, pageHeight: pageHeights[index], bodyHeight: bodyHeight) && Self.isPageNumber(line.text))
                     && !Self.isFolio(line, pageNumber: index + 1, label: pageLabels[index], pageHeight: pageHeights[index], bodyHeight: bodyHeight)
@@ -277,8 +276,8 @@ public struct PDFExtractor: Sendable {
         CGPDFDocument(url as CFURL)?.isEncrypted == true
     }
 
-    /// Lines are found in the page text in order, so repeated phrases map to the right occurrence. PDFKit
-    /// substitutes many embedded fonts (Type 1 papers come back as Helvetica), so bold is often lost; sizes are kept.
+    /// Lines are matched in order, so repeated phrases map to the right occurrence. PDFKit substitutes many embedded
+    /// fonts (Type 1 comes back as Helvetica), so bold is often lost; sizes survive.
     static func markTypography(_ lines: inout [Line], on page: PDFPage) {
         guard let attributed = page.attributedString, attributed.length > 0 else { return }
         var text = ""
@@ -381,7 +380,7 @@ public struct PDFExtractor: Sendable {
         text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
     }
 
-    /// Many PDFs map glyphs to the codes of their shapes: "ﬁ" for "fi", "ﻋ" for "ع". No search for the word finds those.
+    /// Many PDFs map glyphs to presentation forms ("ﬁ", "ﻋ"); a search for the word would miss them.
     static func replacingPresentationForms(_ text: String) -> String {
         // U+F000…U+FFFF start with this byte in UTF-8.
         guard text.utf8.contains(0xEF) else { return text }
@@ -461,8 +460,7 @@ public struct PDFExtractor: Sendable {
         line.height <= bodyHeight * 1.15 && (line.rect.minY < pageHeight * 0.08 || line.rect.maxY > pageHeight * 0.92)
     }
 
-    /// A larger line in the margins ("This publication is available free of charge…") counts only by its exact
-    /// text, so "Chapter 3" and "Chapter 4" stay headings.
+    /// A larger margin line counts only by its exact text, so "Chapter 3" and "Chapter 4" stay headings.
     static func runningKey(_ line: Line, pageHeight: CGFloat, bodyHeight: CGFloat) -> String? {
         guard line.rect.minY < pageHeight * 0.08 || line.rect.maxY > pageHeight * 0.92 else { return nil }
         return isMarginLine(line, pageHeight: pageHeight, bodyHeight: bodyHeight) ? repeatKey(line) : "=" + line.text.lowercased()
@@ -643,8 +641,8 @@ public struct PDFExtractor: Sendable {
         return found * 2 >= outline.count
     }
 
-    /// Outlines often stop a level or two above the page's smallest headings. A larger line set below an outline
-    /// heading in a smaller size is its subheading; one in the same or a larger size (a notice, a figure label) isn't.
+    /// Outlines often stop above the smallest headings. A larger line below an outline heading in a smaller size is
+    /// its subheading; one in the same or a larger size (a notice, a figure label) isn't.
     static func applySubheadings(to pages: inout [[Line]], plan: HeadingPlan) {
         var parent: (level: Int, size: CGFloat)?
         for index in pages.indices {
@@ -924,7 +922,6 @@ public struct PDFExtractor: Sendable {
         return text
     }
 
-
     // MARK: Vision
 
     static func render(_ page: PDFPage) -> CGImage? {
@@ -1004,8 +1001,8 @@ public struct PDFExtractor: Sendable {
         return (pageRect(table.boundingRegion), markdown)
     }
 
-    /// Vision bounds a cell by its pixels and can cut its last glyphs off ("85.0 / 8" for "85.0 / 84.4"). When its own
-    /// reading runs on, the cell is widened to its neighbour and the wider text is kept only if that reading confirms it.
+    /// Vision can cut a cell's last glyphs off ("85.0 / 8"). When its reading runs on, the cell is widened to its
+    /// neighbour, and the wider text is kept only if that reading confirms it.
     static func completedCell(_ selected: String, read: String, widened: () -> String?) -> String {
         func letters(_ text: String) -> String { String(text.unicodeScalars.filter { $0.properties.isAlphabetic || $0.properties.numericType != nil }) }
         let reading = letters(read), have = letters(selected)

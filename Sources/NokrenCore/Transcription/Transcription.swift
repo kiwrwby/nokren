@@ -33,7 +33,7 @@ public struct TranscriptionOptions: Codable, Sendable, Hashable {
 
     public init() {}
 
-    /// Every field falls back to its default; `language` was an enum of auto/english/russian until 2026-11.
+    /// Every field falls back to its default; "english" and "russian" are saved values from before language codes.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         let fallback = TranscriptionOptions()

@@ -22,8 +22,6 @@ final class BridgeTests {
         try! JSONSerialization.data(withJSONObject: ["v": version, "id": id, "op": op, "params": params])
     }
 
-    // MARK: Requests
-
     @Test func validRequestsDecode() throws {
         #expect(try BridgeRequest.decode(request("app.hello")).operation == .hello)
         #expect(try BridgeRequest.decode(request("link.clean", ["links": ["https://a.example/?utm_source=x"], "copy": true])).operation
@@ -69,8 +67,6 @@ final class BridgeTests {
             #expect((try? BridgeURLPolicy.webURL(bad)) == nil, "\(bad)")
         }
     }
-
-    // MARK: Socket
 
     final class EchoHandler: BridgeHandler, @unchecked Sendable {
         let closed = DispatchSemaphore(value: 0)

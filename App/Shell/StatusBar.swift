@@ -53,7 +53,7 @@ struct StatusBar: View {
             .buttonStyle(.plain)
             .help("Tools — open Settings")
         }
-        // ViewThatFits picks by ideal width; in Thai the chosen bar then got a few points less and wrapped "yt-dlp".
+        // ViewThatFits picks by ideal width, then may get a few points less (Thai wrapped "yt-dlp").
         .fixedSize(horizontal: true, vertical: false)
     }
 }

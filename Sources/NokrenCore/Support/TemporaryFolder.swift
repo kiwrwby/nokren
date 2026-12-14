@@ -89,8 +89,6 @@ public final class TemporaryFolder: @unchecked Sendable {
         lease?.release()
     }
 
-    // MARK: Recovery
-
     public struct Recovery: Equatable, Sendable {
         public var removed = 0
         /// Still in use, or on a volume that isn't connected.
@@ -206,8 +204,6 @@ public final class TemporaryFolder: @unchecked Sendable {
         }
         return emptied
     }
-
-    // MARK: Helpers
 
     static func folderName(_ id: String) -> String { ".nokren-\(id)" }
 

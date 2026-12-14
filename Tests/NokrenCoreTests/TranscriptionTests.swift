@@ -3,8 +3,7 @@ import Foundation
 import XCTest
 
 /// End-to-end transcription against the real WhisperKit backend and real speech synthesized with `say`.
-/// Opt-in, because they need the network once and several seconds of Neural Engine time. The model is downloaded
-/// into the home folder, so the run must have its own:
+/// Opt-in: they need the network once and Neural Engine time. The model lands in the home folder, so use a fresh one:
 /// `CFFIXED_USER_HOME=$(mktemp -d) NOKREN_TRANSCRIBE=1 swift test --filter TranscriptionTests`
 /// `NOKREN_TRANSCRIBE_STRESS=1` adds `testRepetitiveMonologueStress`, which fails at random by design.
 final class TranscriptionTests: XCTestCase {
@@ -32,8 +31,6 @@ final class TranscriptionTests: XCTestCase {
         if scratch != nil { try? FileManager.default.removeItem(at: scratch) }
     }
 
-    // MARK: Fixtures
-
     private func say(_ text: String, voice: String, rate: Int? = nil, name: String) throws -> URL {
         let url = scratch.appending(path: name)
         let process = Process()
@@ -52,8 +49,6 @@ final class TranscriptionTests: XCTestCase {
         options.exports = [.txt, .srt, .json]
         return options
     }
-
-    // MARK: Tests
 
     func testTranscribesEnglishSpeechWithSaneTimestamps() async throws {
         let speech = try say("The quick brown fox jumps over the lazy dog. Nokren converts media files on the Mac.",
@@ -113,8 +108,7 @@ final class TranscriptionTests: XCTestCase {
     }
 
     func testSegmentStartsFollowSpeechAfterLeadingSilence() async throws {
-        // Short back-and-forth lines after 6.7 s of silence, like pyannote's sample.wav. WhisperKit prefills every
-        // window with <|0.00|>; from timestamp tokens alone this came back as 0-1 s, 1-2 s, 2-3 s cues.
+        // Short lines after 6.7 s of silence: timestamps must come from alignment, not WhisperKit's <|0.00|> prefill.
         let lines = ["Hello?", "Oh, hello.", "I didn't know you were there.", "Neither did I.", "Okay, I heard a beep.",
                      "This is Diane in New Jersey.", "I'm Sheila in Texas, originally from Chicago.", "Oh, I'm originally from Chicago also."]
         var inputs: [String] = []
@@ -141,11 +135,8 @@ final class TranscriptionTests: XCTestCase {
     }
 
     func testContinuousSpeechLosesNoChunk() async throws {
-        // ~100 s of speech without pauses: VAD has to cut chunks mid-sentence. With WhisperKit's default
-        // first-token threshold such chunks came back empty and 25+ s of speech vanished from the result; its
-        // temperature fallback sampler dropped them too. Thirty different sentences, synthesized one by one and
-        // joined end to end, so each one's place in the file is known. They decode at temperature 0: this is the
-        // deterministic gate; the repeated phrase is `testRepetitiveMonologueStress`.
+        // ~100 s of speech without pauses, so VAD cuts chunks mid-sentence; no chunk may come back empty. Thirty
+        // sentences joined end to end, so each one's place is known. Decoded at temperature 0: the deterministic gate.
         let sentences = [
             "Утром мы проверили отчёт о продажах за прошлый квартал.",
             "Выручка выросла почти на восемь процентов, но расходы на доставку тоже увеличились.",
@@ -206,10 +197,8 @@ final class TranscriptionTests: XCTestCase {
     }
 
     func testRepetitiveMonologueStress() async throws {
-        // One phrase ten times. Each window's faithful transcript fails the compression-ratio check (2.55-2.69
-        // against 2.4), so every window is sampled at a higher temperature, and the samples that pass are the ones
-        // that drop a repetition: a 7.5 s hole in about 2 of 32 runs with base (docs/architecture.md). A model
-        // quality limit rather than a pipeline defect, so it runs on its own flag and fails on its own.
+        // One phrase ten times: every window fails the compression-ratio check and is resampled, and about 2 runs in 32
+        // with base drop a repetition (docs/architecture.md). A model limit, so it runs on its own flag.
         guard ProcessInfo.processInfo.environment["NOKREN_TRANSCRIBE_STRESS"] == "1" else {
             throw XCTSkip("Set NOKREN_TRANSCRIBE_STRESS=1 to run the stochastic repeated-speech stress test")
         }
@@ -252,7 +241,6 @@ final class TranscriptionTests: XCTestCase {
                 if update.fraction != nil { progress.seen = true }
             }
         }
-        // Wait until decoding has actually started (model loaded, first segment decoded).
         for _ in 0..<600 where !progress.seen {
             try await Task.sleep(for: .milliseconds(100))
         }
@@ -349,7 +337,7 @@ final class TranscriptionTextFilterTests: XCTestCase {
 /// Temperature-fallback sampling: no model, always run.
 final class FallbackSamplingTests: XCTestCase {
     func testDominantTokenWinsAtLowTemperature() {
-        // WhisperKit 1.1.1's own sampler returned the third token here on every draw, at a log probability of −37.5.
+        // WhisperKit 1.1.1's sampler drew the third token here every time (log probability −37.5).
         let sampler = TopKSampler(temperature: 0.2, eotToken: 0, topK: 5)
         let logits: [Float] = [-.infinity, 12, 5, 4.5, 4, 3.5]
         for random in stride(from: Float(0), to: 1, by: 0.05) {
@@ -387,8 +375,7 @@ final class FallbackSamplingTests: XCTestCase {
     }
 
     func testFallbackAverageCountsSampledTokensOnly() {
-        // Four forced prompt tokens and the unrecorded <|endoftext|> at 0. Counted in, the two-token sample (−0.26)
-        // outranked the transcript (−0.31) and an immediate end of text scored 0.
+        // Four forced prompt tokens and the unrecorded <|endoftext|> must not count, or an immediate end of text wins.
         let short: [[Int: Float]] = [[1: 0], [2: 0], [3: 0], [4: 0], [5: -0.9], [6: -0.9], [0: 0]]
         let full: [[Int: Float]] = [[1: 0], [2: 0], [3: 0], [4: 0]] + Array(repeating: [7: -0.35], count: 40) + [[0: 0]]
         let empty: [[Int: Float]] = [[1: 0], [2: 0], [3: 0], [4: 0], [0: 0]]
@@ -398,7 +385,6 @@ final class FallbackSamplingTests: XCTestCase {
     }
 }
 
-/// First progress fraction a run reports.
 private final class FirstFraction: @unchecked Sendable {
     private let lock = NSLock()
     private var first: Double?
@@ -406,7 +392,6 @@ private final class FirstFraction: @unchecked Sendable {
     func record(_ fraction: Double) { lock.withLock { if first == nil { first = fraction } } }
 }
 
-/// Progress seen flag shared with the @Sendable progress callback.
 private final class ProgressFlag: @unchecked Sendable {
     var seen = false
 }

@@ -78,8 +78,6 @@ async function start() {
   }
 }
 
-// MARK: Actions
-
 async function run(action) {
   const url = tab?.url;
   if (!isWebURL(url)) return;
@@ -155,8 +153,6 @@ function track(result) {
   renderJobs();
 }
 
-// MARK: Jobs
-
 const percent = new Intl.NumberFormat(api.i18n.getUILanguage(), { style: "percent" });
 const STATE = { queued: t("jobWaiting"), running: "", succeeded: t("jobDone"), failed: t("jobFailed"), cancelled: t("jobCancelled") };
 
@@ -225,8 +221,6 @@ function renderJobs() {
     return item;
   }));
 }
-
-// MARK: Keyboard: arrows move between actions, Escape closes.
 
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") {

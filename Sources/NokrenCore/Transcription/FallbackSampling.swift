@@ -53,19 +53,19 @@ final class FallbackSamplingDecoder: TextDecoding, WhisperMLModel {
         try await base.prefillDecoderInputs(decoderInputs, withOptions: options)
     }
 
-    /// A sample's fallback check uses `sampledLogProb`, OpenAI Whisper's average. WhisperKit's also counts the forced
-    /// prompt tokens at 0, so "[Музыка]" or one word ending 25 s of speech averaged −0.75 and was accepted. The last
-    /// temperature is kept even when it fails, so it takes the most likely of `bestOf` samples (OpenAI Whisper's CLI
-    /// and faster-whisper use `best_of=5` on every temperature); a single one was sometimes an empty window.
+    /// A sample's fallback check uses `sampledLogProb`, OpenAI Whisper's average; WhisperKit's counts the forced
+    /// prompt tokens at 0 and accepted one-word windows. The last temperature is kept even when it fails, so it takes
+    /// the most likely of `bestOf` samples (as OpenAI Whisper and faster-whisper do); a single one was sometimes an
+    /// empty window.
     func decodeText(from encoderOutput: any AudioEncoderOutputType, using decoderInputs: any DecodingInputsType, sampler tokenSampler: TokenSampling,
                     options decoderOptions: DecodingOptions, callback: TranscriptionCallback?) async throws -> DecodingResult {
         let (sampler, options) = Self.replacing(tokenSampler, options: decoderOptions)
         guard var topK = sampler as? TopKSampler else {
             return try await base.decodeText(from: encoderOutput, using: decoderInputs, sampler: sampler, options: options, callback: callback)
         }
-        // OpenAI Whisper always suppresses the task and start tokens; WhisperKit's `SuppressTokensFilter` drops every
-        // special id. A sample at 1.0 went `К<|transcribe|><|12.76|><|zh|><|transcribe|><|13.56|><|28.34|>`, passed the
-        // checks, and the seek jumped past the rest of the chunk. Not in `detectLanguage`, which samples a language token.
+        // OpenAI Whisper always suppresses the task and start tokens; WhisperKit doesn't, and a sampled <|transcribe|>
+        // with timestamps after it can pass the checks and seek past the rest of the chunk. Not in `detectLanguage`,
+        // which samples a language token.
         if let special = tokenizer?.specialTokens { topK.suppressed = special.specialTokenBegin..<special.timeTokenBegin }
         let forced = decoderInputs.initialPrompt.count - (decoderInputs.initialPrompt.firstIndex(of: tokenizer?.specialTokens.startOfTranscriptToken ?? -1) ?? 0)
         let last = decoderOptions.temperature + Float(decoderOptions.temperatureFallbackCount) * decoderOptions.temperatureIncrementOnFallback
@@ -92,9 +92,9 @@ final class FallbackSamplingDecoder: TextDecoding, WhisperMLModel {
 
     static let bestOf = 5
 
-    /// Average log probability of the sampled tokens, as OpenAI Whisper's `avg_logprob`. The forced prompt tokens
-    /// count 0 in WhisperKit's, and so does the final `<|endoftext|>`, whose log probability it doesn't record: an
-    /// immediate end of text scored 0, above any transcript. Nothing sampled scores −∞.
+    /// Average log probability of the sampled tokens, as OpenAI Whisper's `avg_logprob`. WhisperKit's counts the forced
+    /// prompt tokens and the unrecorded final `<|endoftext|>` as 0, so an immediate end of text beat any transcript.
+    /// Nothing sampled scores −∞.
     static func sampledLogProb(_ tokenLogProbs: [[Int: Float]], forced: Int) -> Float {
         let sampled = tokenLogProbs.dropFirst(forced).dropLast().flatMap(\.values)
         return sampled.isEmpty ? -.infinity : sampled.reduce(0, +) / Float(sampled.count)
@@ -131,11 +131,10 @@ final class FallbackSamplingDecoder: TextDecoding, WhisperMLModel {
     }
 }
 
-/// Top-k sampling at a temperature above 0, as WhisperKit's `GreedyTokenSampler` means to do it. Its MLTensor path
-/// (macOS 15+) finds the sampled index with `argsort` over cumulative sums; when the top token holds nearly all the
-/// probability those sums round to the same Float32 value and `argsort` returns another top-k token: at temperature
-/// 0.2 it picked tokens with a log probability of −20 to −37, and a fallback decode of 25 s of speech came back as
-/// one word. The log probability reported is the chosen token's, from the scaled distribution, as WhisperKit's.
+/// Top-k sampling at a temperature above 0, as WhisperKit's `GreedyTokenSampler` means to. Its MLTensor path
+/// (macOS 15+) runs `argsort` over cumulative sums; when the top token holds nearly all the probability, those
+/// sums round to one Float32 value and it returns another top-k token (log probability −20 to −37), collapsing
+/// fallback decodes. The log probability reported is the chosen token's, from the scaled distribution.
 struct TopKSampler: TokenSampling {
     let temperature: Float
     let eotToken: Int

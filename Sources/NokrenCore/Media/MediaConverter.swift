@@ -281,8 +281,8 @@ public struct MediaConverter: Sendable {
     }
 }
 
-/// ffmpeg's `-progress` output is a block of `key=value` lines ended by `progress=`. One update per block keeps
-/// the fraction and the speed together; separate updates made the speed flicker to zero on every tick.
+/// ffmpeg's `-progress` output is a block of `key=value` lines ended by `progress=`; one update per block keeps the
+/// fraction and the speed together.
 final class MediaProgressTracker: @unchecked Sendable {
     private let duration: Double
     private var current = JobProgress()

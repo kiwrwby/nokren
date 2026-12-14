@@ -60,11 +60,10 @@ PLACEHOLDER = re.compile(r"%(?:\d+\$)?(?:lld|ld|d|u|lu|llu|@|lf|f|\.\d+f)|\$\{\w
 INTEGER = re.compile(r"%(?:\d+\$)?(?:lld|ld|d|u|lu|llu)")
 SUBSTITUTION = re.compile(r"\$(\d)")
 # Text that has to fit a fixed width, in points of 13 pt system text (measured in the app; past the limit it clips).
-# Table headers at their default column width: 46 pt fits Saved, 49 pt is cut off. The media sheet's mode segments
-# together: 367 pt fits the 520 pt sheet, 462 pt makes the form wider than the sheet and clips it on both sides.
+# Table headers at their default column width: 46 pt fits Saved, 49 pt is cut off. The media sheet's mode
+# segments together must fit the 520 pt sheet.
 WIDTHS = {("transfer.column.size",): 61, ("Speed",): 61, ("ETA",): 45, ("Saved",): 47, ("Extract Audio", "Convert Video", "Transcribe"): 400}
 measured = {}
-
 
 def widths(texts):
     """Points per text, from AppKit; one swift run for everything not measured yet."""
@@ -75,48 +74,38 @@ def widths(texts):
         measured.update(zip(missing, json.loads(output)))
     return [measured[t] for t in texts]
 
-
 def categories(tag):
     return set((PLURALS.get(tag) or PLURALS.get(tag.split("-")[0]) or "one other").split())
 
-
 def kinds(text):
     return sorted(re.sub(r"\d+\$", "", p) for p in PLACEHOLDER.findall(text.replace("%%", "")))
-
 
 def argument_kinds(text):
     """{argument number: kind} of a format string, numbered as `%2$@` says or else by position."""
     found = re.findall(r"%(?:(\d+)\$)?(lld|ld|d|u|lu|llu|@|lf|f|\.\d+f)", text.replace("%%", ""))
     return {int(index) if index else position: kind for position, (index, kind) in enumerate(found, 1)}
 
-
 CATALOGS = ("Localizable", "AppShortcuts", "ShareExtension")
-
 
 def catalog_path(table):
     return ROOT / "ShareExtension/Localizable.xcstrings" if table == "ShareExtension" else RESOURCES / f"{table}.xcstrings"
 
-
 def load(table):
     return json.loads(catalog_path(table).read_text())
-
 
 def save(table, catalog):
     # Xcode's own serialization, so opening the catalog in Xcode doesn't rewrite it.
     catalog_path(table).write_text(json.dumps(catalog, indent=2, separators=(",", " : "), ensure_ascii=False, sort_keys=True))
-
 
 def services_keys():
     """Finder service titles, in project.yml order."""
     text = (ROOT / "project.yml").read_text()
     return re.findall(r"NSMenuItem:\s*\n\s*default: (.+)", text)
 
-
 def read_strings(path):
     if not path.exists():
         return {}
     return {k: v.replace('\\"', '"') for k, v in re.findall(r'^"((?:[^"\\]|\\.)*)" = "((?:[^"\\]|\\.)*)";$', path.read_text(), re.M)}
-
 
 def write_strings(path, entries):
     path.parent.mkdir(exist_ok=True)
@@ -125,14 +114,11 @@ def write_strings(path, entries):
     lines += [f'"{escape(k)}" = "{escape(entries[k])}";' for k in services_keys() if k in entries]
     path.write_text("\n".join(lines) + "\n")
 
-
 def extension_source():
     return json.loads((EXTENSION / "en/messages.json").read_text())
 
-
 def translatable(entry):
     return entry.get("shouldTranslate", True) and entry.get("extractionState") != "stale"
-
 
 def unit_forms(localization):
     """(state, {category or "": text}) of one catalog localization, or None."""
@@ -147,9 +133,7 @@ def unit_forms(localization):
         return state, {k: v["stringUnit"]["value"] for k, v in plural.items()}
     return None
 
-
 # MARK: rows
-
 
 def rows(tag):
     """Every translatable row as (table, key, English, {form: text} or None, state)."""
@@ -172,7 +156,6 @@ def rows(tag):
         value = messages.get(name, {}).get("message")
         out.append(("Extension", name, {"": message["message"]}, {"": value} if value else None, "translated" if value else None))
     return out
-
 
 def problems_for(tag):
     problems, shown, fitted = [], {}, {}
@@ -231,9 +214,7 @@ def problems_for(tag):
             problems.append(f"{tag}: {' + '.join(keys)} take {width} pt, over the {limit} pt they have")
     return problems
 
-
 # MARK: commands
-
 
 def sync(app, core):
     """Xcode adds extracted keys to the catalog during an IDE build, xcodebuild doesn't; this does the same from .stringsdata.
@@ -270,7 +251,6 @@ def sync(app, core):
         save(table, catalog)
         print(f"{table}: {len(added)} added, {len(stale)} marked stale")
 
-
 def todo(tag):
     overlay = {}
     for table, key, source, forms, state in rows(tag):
@@ -278,7 +258,6 @@ def todo(tag):
             english = next(iter(source.values()))
             overlay.setdefault(table, {})[key] = {"english": english, "current": forms, "state": state or "missing"}
     print(json.dumps(overlay, indent=1, ensure_ascii=False))
-
 
 def apply(tag, overlay_path, reviewed=False):
     overlay = json.loads(Path(overlay_path).read_text())
@@ -317,7 +296,6 @@ def apply(tag, overlay_path, reviewed=False):
         path.write_text(json.dumps(ordered, indent=2, ensure_ascii=False) + "\n")
     print(f"{tag}: applied {sum(len(v) for v in overlay.values())} rows")
 
-
 def check(tags):
     failures = 0
     texts = [f[""] for t in tags or list(LOCALES) for table, key, _, f, _ in rows(t) if f and "" in f and any(key in k for k in WIDTHS)]
@@ -334,7 +312,6 @@ def check(tags):
     if stale:
         print(f"stale keys (not in the source any more, still in the catalog): {len(stale)}, first {stale[0]!r}")
     return failures
-
 
 def selftest():
     global RESOURCES, EXTENSION
@@ -382,7 +359,6 @@ def selftest():
         finally:
             RESOURCES, EXTENSION = original
     print("selftest: placeholder, positional type, ellipsis, destructive label, plural, coverage, extension, directional mark, RTL arrow, bare RTL flag and width defects reported")
-
 
 if __name__ == "__main__":
     command, arguments = sys.argv[1], sys.argv[2:]

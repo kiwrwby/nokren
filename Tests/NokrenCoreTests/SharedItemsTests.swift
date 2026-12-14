@@ -33,8 +33,6 @@ struct SharedItemsTests {
         var saved: [String] { ((try? FileManager.default.contentsOfDirectory(atPath: downloads.path)) ?? []).sorted() }
     }
 
-    // MARK: Hand-over
-
     @Test func copiesMoveOutOfTheExtensionFolderAndLinksAreRead() throws {
         let fixture = try Fixture()
         let staging = SharedStaging(root: fixture.temporary)
@@ -144,8 +142,6 @@ struct SharedItemsTests {
         #expect(SharedItems.extensionTemporaryDirectory(appIdentifier: "app.nokren.Nokren", home: URL(filePath: "/home")) == temporary)
     }
 
-    // MARK: Link files
-
     @Test func linkFilesElsewhereAreReadButKept() throws {
         let fixture = try Fixture()
         let list = try fixture.file("Desktop/saved.nokrenlinks", #"{"links": ["https://example.com/a"]}"#)
@@ -200,8 +196,6 @@ struct SharedItemsTests {
         #expect(files.count == 3)
         #expect(SharedItems.adopt(files, temporary: fixture.temporary, destination: fixture.downloads).inputs.map(\.absoluteString) == links)
     }
-
-    // MARK: Staging
 
     @Test func aSharedSymbolicLinkIsCopiedAsItsFile() throws {
         let fixture = try Fixture()
@@ -262,8 +256,6 @@ struct SharedItemsTests {
         withExtendedLifetime(active) {}
     }
 
-    // MARK: Names
-
     @Test(arguments: [
         ("Photo.heic", "Photo.png"), ("Version 1.2", "Version 1.2.png"), ("../../Library/x", "-..-Library-x.png"), (".hidden", "hidden.png"),
         ("a/b:c", "a-b-c.png"), ("two\nlines\u{0}", "two lines.png"), ("", "Shared Item.png"), ("  ", "Shared Item.png"), ("..", "Shared Item.png"),
@@ -280,8 +272,6 @@ struct SharedItemsTests {
         let items = try (0..<2).map { _ in try staging.write(Data(), named: name) }
         #expect(fixture.adopt(items[0], items[1]).inputs.count == 2)
     }
-
-    // MARK: Archived images
 
     private func archive(_ object: NSObject & NSSecureCoding) throws -> Data {
         try NSKeyedArchiver.archivedData(withRootObject: object, requiringSecureCoding: true)

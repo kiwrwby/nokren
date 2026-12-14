@@ -85,8 +85,6 @@ final class BrowserBridge {
         startError = nil
     }
 
-    // MARK: Requests
-
     /// Off the main actor: DNS checks block, and they come before anything is queued.
     final class Receiver: BridgeHandler, @unchecked Sendable {
         weak var bridge: BrowserBridge?
@@ -236,8 +234,6 @@ final class BrowserBridge {
         try? FileManager.default.removeItem(at: removed.folder)
     }
 
-    // MARK: Jobs and events
-
     private func track(_ job: Job) -> BridgeJob {
         jobIDs.append(job.id)
         if jobIDs.count > 30 { jobIDs.removeFirst(jobIDs.count - 30) }
@@ -326,8 +322,6 @@ final class BrowserBridge {
         let isFolder = (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true
         return isFolder || openable.contains(url.pathExtension.lowercased())
     }
-
-    // MARK: Staging
 
     private static func makeStaging() throws -> URL {
         let folder = WebDocumentFetcher.stagingRoot.appending(path: UUID().uuidString, directoryHint: .isDirectory)

@@ -134,8 +134,6 @@ public final class EgressGuard: @unchecked Sendable {
         waiting.forEach { $0.resume(with: result) }
     }
 
-    // MARK: Connections
-
     private func accept(_ client: NWConnection) {
         let pending = clients.values.filter { !$0.authorized }.count
         guard clients.count < Self.maxConnections, pending < Self.maxPending else { return client.cancel() }

@@ -253,7 +253,7 @@ struct ModelDownloadRow: View {
               ?? String(localized: "WhisperKit Core ML models are fetched from Hugging Face on request; Settings › Transcription manages them."))
     }
 
-    /// The separator stays in the localized string: inside the argument it ended up wherever a language puts "%@".
+    /// The separator stays in the localized string, not in the argument, so each language places it.
     private var sizeLabel: String? {
         let megabytes = name == SpeakerModel.name ? SpeakerModel.megabytes : TranscriptionModel.catalog.first { $0.name == name }?.megabytes
         return megabytes.map { Formatting.bytes(Int64($0) * 1_000_000) }

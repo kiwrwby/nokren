@@ -79,8 +79,7 @@ struct BrowserDownloadSandboxTests {
         #expect(try await run(sandbox, ["-p", profile, "/usr/bin/open", "-g", "-a", "Calculator"]) != 0)
     }
 
-    /// An MCP client may start Nokren with $TMPDIR outside the folders the profile lets yt-dlp write to; the bootloader
-    /// failed with "Could not create temporary directory".
+    /// An MCP client may set $TMPDIR outside the folders yt-dlp may write; its bootloader must still start.
     @Test func ytdlpStartsWhenTheCallersTemporaryFolderIsElsewhere() async throws {
         // Outside Foundation's temporary folder (/var/folders/…), which the profile allows.
         let elsewhere = URL(filePath: "/private/tmp/nokren-tmpdir-\(UUID().uuidString)", directoryHint: .isDirectory)

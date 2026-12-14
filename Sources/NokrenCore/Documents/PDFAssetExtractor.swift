@@ -364,8 +364,6 @@ struct PDFAssetExtractor {
     }
 }
 
-// MARK: - Page geometry
-
 /// /Rotate turns the page clockwise: /Rotate 90 maps (x, y) to (y, width − x).
 struct PageGeometry {
     let rotation: Int
@@ -391,8 +389,6 @@ struct PageGeometry {
         }
     }
 }
-
-// MARK: - Content stream scan
 
 enum PageScanner {
     struct Result {

@@ -28,7 +28,7 @@ public final class NokrenTools: MCPToolHandler {
     static let defaultReadCharacters = 16_000
     static let maxReadCharacters = 40_000
     static let readableOutputs: Set<String> = ["txt", "srt", "vtt", "json", "md"]
-    /// A ten-hour transcript is about 0.5 MB of text; the cap keeps a read (and its paging walk) short on the main actor.
+    /// A ten-hour transcript is about 0.5 MB; the cap keeps a read short on the main actor.
     static let maxReadableOutputBytes = 8 << 20
     static let maxLogLineCharacters = 500
     static let maxErrorCharacters = 2_000
@@ -186,8 +186,8 @@ public final class NokrenTools: MCPToolHandler {
         options.maxHeight = try args.int("max_height")
         options.preferCompatible = try args.bool("compatible") ?? true
         options.subtitles = try args.bool("subtitles") ?? false
-        // One item per call: --no-playlist alone still downloads every entry of a link that is only a playlist,
-        // and a model can't be trusted to have asked the user before fetching hundreds of videos.
+        // One item per call: --no-playlist still downloads every entry of a playlist-only link, and a model can't
+        // be trusted to have asked before fetching hundreds of videos.
         options.allowPlaylist = false
         options.maxItems = 1
         let destination = try policy.outputDirectory(try args.string("output_dir"), fallback: URL(filePath: policy.roots[0], directoryHint: .isDirectory))
@@ -262,7 +262,6 @@ public final class NokrenTools: MCPToolHandler {
         }
         return source
     }
-
 
     private func transcribe(_ args: Arguments) async throws -> MCPToolResult {
         if let error = WhisperKitEngine.unavailable { throw ToolError(error.localizedDescription) }
@@ -634,8 +633,8 @@ public final class NokrenTools: MCPToolHandler {
                 let head = (try? handle.read(upToCount: limit * 4)) ?? Data()
                 let whole = head.count < limit * 4
                 var text = String(decoding: head, as: UTF8.self)
-                // The read may end inside a grapheme (CRLF, an emoji sequence). Its bytes decode to at most two
-                // Characters (the cluster's prefix and a U+FFFD); drop both so the preview ends on a real boundary.
+                // The read may end inside a grapheme; its tail decodes to at most two Characters (a prefix and U+FFFD), so
+                // both go and the preview ends on a real boundary.
                 if !whole { text.removeLast(min(2, text.count)) }
                 let shown = String(text.prefix(limit))
                 fields["text"] = .string(shown)

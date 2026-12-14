@@ -26,8 +26,6 @@ struct LinkCleanerTests {
         return result
     }
 
-    // MARK: Tracking parameters
-
     @Test func removesCommonTrackingAndKeepsEverythingElse() {
         let result = clean("https://example.com/article?id=42&utm_source=newsletter&utm_medium=email&fbclid=IwAR0abcDEF#section-2")
         #expect(result.cleaned == "https://example.com/article?id=42#section-2")
@@ -51,8 +49,6 @@ struct LinkCleanerTests {
         let result = clean("https://shop.example/catalog?ref_id=7&campaign=summer&page=2")
         #expect(result.status == .clean)
     }
-
-    // MARK: Sites
 
     @Test func youTubeKeepsVideoPlaylistIndexAndTimestamp() {
         let watch = clean("https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=PL590L5WQmH8fJ54F369BLDSqIwcs-TCfs&index=3&t=42s&si=AbCdEf12345&feature=share&pp=ygUJcmljayByb2xs")
@@ -83,8 +79,6 @@ struct LinkCleanerTests {
         // Site rules stay on their site: `t` is a timestamp elsewhere, `s` a search term.
         #expect(clean("https://example.com/player?t=90&s=term").status == .clean)
     }
-
-    // MARK: Links that must stay untouched
 
     @Test func signedDownloadLinksAreSkipped() {
         let signed = [
@@ -156,8 +150,6 @@ struct LinkCleanerTests {
         #expect(clean("https://yandex.ru/maps/?from=tabbar&ll=37.6,55.7").status == .clean)
     }
 
-    // MARK: Redirect wrappers
-
     @Test func unwrapsRedirectsWithoutNetwork() {
         let google = cleaner.clean("https://www.google.com/url?sa=t&rct=j&q=&esrc=s&source=web&cd=&ved=2ahUKEw&url=https%3A%2F%2Fexample.com%2Fpage%3Fid%3D7%26utm_source%3Dgoogle&usg=AOvVaw0")
         #expect(google.cleaned == "https://example.com/page?id=7")
@@ -190,8 +182,6 @@ struct LinkCleanerTests {
             #expect(result.unwrapped.isEmpty)
         }
     }
-
-    // MARK: Input shapes
 
     @Test func rejectsWhatIsNotASingleWebLink() {
         for text in ["", "not a url", "ftp://example.com/?utm_source=x", "https://", "javascript:alert(1)", "https://exa mple.com/?utm_source=x", "https://a.com https://b.com", "mailto:someone@example.com"] {
