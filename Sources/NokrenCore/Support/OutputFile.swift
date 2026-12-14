@@ -79,7 +79,8 @@ public enum OutputFile {
 
     /// Moves files that belong together (a video and its subtitles, all named `stem` + something) into `directory`
     /// under one shared suffix: "Clip 2.mp4" comes with "Clip 2.en.vtt", never "Clip.en 2.vtt". When any of the names
-    /// is taken, the whole group moves on to the next number. Returns the new URLs in the order of `files`.
+    /// is taken, the whole group moves on to the next number. All or none: on an error nothing of the group is left in
+    /// `directory`. Returns the new URLs in the order of `files`.
     public static func placeGroup(_ files: [URL], stem: String, directory: URL) throws -> [URL] {
         precondition(files.allSatisfy { $0.lastPathComponent.hasPrefix(stem) })
         let staging = try TemporaryFolder(in: directory)
@@ -103,16 +104,27 @@ public enum OutputFile {
         for attempt in 1...10_000 {
             let suffix = attempt == 1 ? "" : " \(attempt)"
             var placed: [(from: URL, to: URL)] = []
+            // This attempt's files go back to staging: they are ours, just renamed, and their staging names are free.
+            func putBack() throws {
+                for entry in placed.reversed() where rename(entry.to.path, entry.from.path) != 0 {
+                    throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO, userInfo: [NSFilePathErrorKey: entry.to.path])
+                }
+            }
             for file in local {
                 let target = directory.appending(path: stem + suffix + file.lastPathComponent.dropFirst(stem.count))
-                guard try claim(file, as: target) else { break }
+                let claimed: Bool
+                do {
+                    claimed = try claim(file, as: target)
+                } catch {
+                    // All or none: a group that can't be finished leaves nothing of itself behind.
+                    try? putBack()
+                    throw error
+                }
+                guard claimed else { break }
                 placed.append((file, target))
             }
             if placed.count == local.count { return placed.map(\.to) }
-            // Put this attempt's files back; they are ours, just renamed, and their staging names are free.
-            for entry in placed.reversed() where rename(entry.to.path, entry.from.path) != 0 {
-                throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO, userInfo: [NSFilePathErrorKey: entry.to.path])
-            }
+            try putBack()
         }
         throw CocoaError(.fileWriteFileExists)
     }

@@ -78,28 +78,30 @@ public struct Transcriber: Sendable {
             throw ImageConversionError.destinationUnavailable(request.destinationDirectory.path)
         }
         defer { staging.remove() }
-        var outputs: [URL] = []
-        do {
-            for format in TranscriptionExport.allCases where options.exports.contains(format) {
-                try Task.checkCancellation()
-                let contents: String
-                switch format {
-                case .txt: contents = TranscriptionExporter.text(result.segments, speakerNames: options.speakerNames)
-                case .json: contents = TranscriptionExporter.json(result, model: options.model, speakerNames: options.speakerNames)
-                case .srt, .vtt: contents = TranscriptionExporter.subtitles(result.segments, format: format, speakerNames: options.speakerNames)
-                }
-                let temporary = staging.url.appending(path: "transcript.\(format.rawValue)")
-                do {
-                    try Data(contents.utf8).write(to: temporary)
-                    outputs.append(try OutputFile.commit(temporary, directory: request.destinationDirectory, baseName: baseName, fileExtension: format.rawValue))
-                } catch {
-                    throw ImageConversionError.destinationUnavailable(request.destinationDirectory.path)
-                }
+        let outputs: [URL]
+        var exports: [URL] = []
+        for format in TranscriptionExport.allCases where options.exports.contains(format) {
+            try Task.checkCancellation()
+            let contents: String
+            switch format {
+            case .txt: contents = TranscriptionExporter.text(result.segments, speakerNames: options.speakerNames)
+            case .json: contents = TranscriptionExporter.json(result, model: options.model, speakerNames: options.speakerNames)
+            case .srt, .vtt: contents = TranscriptionExporter.subtitles(result.segments, format: format, speakerNames: options.speakerNames)
             }
+            let file = staging.url.appending(path: "\(baseName).\(format.rawValue)")
+            do {
+                try Data(contents.utf8).write(to: file)
+            } catch {
+                throw ImageConversionError.destinationUnavailable(request.destinationDirectory.path)
+            }
+            exports.append(file)
+        }
+        try Task.checkCancellation()
+        // One suffix for all formats ("Talk 2.txt" with "Talk 2.srt"), and all of them or none.
+        do {
+            outputs = try OutputFile.placeGroup(exports, stem: baseName, directory: request.destinationDirectory)
         } catch {
-            // All formats or none: a cancelled or failed job leaves nothing half-exported.
-            for output in outputs { try? FileManager.default.removeItem(at: output) }
-            throw error
+            throw ImageConversionError.destinationUnavailable(request.destinationDirectory.path)
         }
         // No inputBytes: a transcript isn't a smaller copy of its source, so "48 MB → 12 KB" and a saving would mislead.
         return JobOutcome(outputs: outputs, outputBytes: outputs.compactMap(OutputFile.size(of:)).reduce(0, +), notes: notes,
