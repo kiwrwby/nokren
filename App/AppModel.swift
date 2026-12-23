@@ -160,7 +160,7 @@ final class AppModel {
     func receive(_ urls: [URL]) {
         let files = urls.filter(\.isFileURL)
         let links = InputClassifier.links(in: urls.filter { !$0.isFileURL }.map(\.absoluteString).joined(separator: " "))
-        let expanded = files.flatMap(expandFolder)
+        let expanded = files.flatMap { InputClassifier.files(at: $0) }
         let images = expanded.filter { InputClassifier.kind(of: $0) == .image }
         let media = expanded.filter { kind in [.video, .audio].contains(InputClassifier.kind(of: kind)) }
         let documents = expanded.filter { InputClassifier.kind(of: $0) == .document }
@@ -209,13 +209,6 @@ final class AppModel {
         } else if let text = board.string(forType: .string) {
             receive(text: text)
         }
-    }
-
-    /// One level deep: dropping a folder of photos is common, recursing into a whole disk is not.
-    private func expandFolder(_ url: URL) -> [URL] {
-        guard (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true else { return [url] }
-        let children = (try? FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: [.contentTypeKey], options: [.skipsHiddenFiles])) ?? []
-        return children.sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
     }
 
     // MARK: Actions
@@ -425,7 +418,7 @@ final class AppModel {
 
     /// The presets whose first step takes at least one of `inputs` (links count as downloads).
     func presets(for inputs: [URL]) -> [OperationPreset] {
-        let kinds = Set(inputs.filter(\.isFileURL).flatMap(expandFolder).map(InputClassifier.kind(of:)))
+        let kinds = Set(inputs.filter(\.isFileURL).flatMap { InputClassifier.files(at: $0) }.map(InputClassifier.kind(of:)))
         let hasLinks = inputs.contains { !$0.isFileURL }
         return presets.filter { preset in
             // A chain that ends in transcription would only get as far as the audio on a Mac that can't transcribe.
@@ -438,7 +431,7 @@ final class AppModel {
     @discardableResult
     func apply(_ preset: OperationPreset, to inputs: [URL], background: Bool) -> [Job] {
         guard preset.isValid else { return [] }
-        var jobs = inputs.filter(\.isFileURL).flatMap(expandFolder)
+        var jobs = inputs.filter(\.isFileURL).flatMap { InputClassifier.files(at: $0) }
             .filter { preset.accepts(InputClassifier.kind(of: $0)) }
             .map { queue.enqueue(settings.settings.spec(for: preset.steps[0], file: $0), origin: origin(of: $0), followUps: Array(preset.steps.dropFirst())) }
         if preset.acceptsLinks {
@@ -519,7 +512,7 @@ final class AppModel {
 
     @discardableResult
     func startQuickConversions(_ urls: [URL]) -> Int {
-        let images = urls.flatMap(expandFolder).filter { InputClassifier.kind(of: $0) == .image }
+        let images = urls.flatMap { InputClassifier.files(at: $0) }.filter { InputClassifier.kind(of: $0) == .image }
         guard !images.isEmpty else { return 0 }
         for image in images { markBackground(enqueueConversion(image)) }
         return images.count
@@ -530,7 +523,7 @@ final class AppModel {
     @discardableResult
     func startQuickJobs(_ urls: [URL], transcribe: Bool = false) -> [Job] {
         let current = settings.settings
-        let jobs: [Job] = urls.flatMap(expandFolder).compactMap { file in
+        let jobs: [Job] = urls.flatMap { InputClassifier.files(at: $0) }.compactMap { file in
             switch InputClassifier.kind(of: file) {
             case .image where !transcribe:
                 return enqueueConversion(file)

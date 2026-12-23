@@ -14,7 +14,7 @@ struct DropOverlay: View {
                 Text("Drop to Add")
                     .font(.title2)
                     .bold()
-                Text("Links, images or a folder of images")
+                Text("Links, images, media, PDFs or folders")
                     .foregroundStyle(.secondary)
             }
             .padding(.horizontal, 48)

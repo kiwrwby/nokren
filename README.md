@@ -14,7 +14,7 @@ Nokren is a native macOS app that downloads, converts and transcribes on your Ma
 - Transcription: on-device speech to text with WhisperKit into TXT, SRT, VTT or JSON, with optional speaker labels. Models download only when you ask.
 - Links: strips tracking parameters and unwraps redirect links, also straight from the clipboard.
 - Presets: chains like "extract audio, then transcribe". Each step writes a new file; a failed step retries from where it stopped.
-- Everywhere: a menu bar item to drop files and links on, Finder Quick Actions, Share › Nokren, Shortcuts actions, and an extension for Firefox and Chromium browsers.
+- Everywhere: a menu bar item to drop files and links on, Finder services (right-click › Services), Share › Nokren, and an extension for Firefox and Chromium browsers.
 - For agents: the `nokren` CLI, a local MCP server confined to the folders you name, and an Agent Skill.
 
 Nothing gets overwritten. Results take a free name (`name 2.ext`) next to the original or in the folder you pick, and originals are never touched. Losing your only copy of a file is a feature other tools can keep.
@@ -49,10 +49,10 @@ Command line and agents: Settings › Tools › Command Line and Agents copies t
 
 ## Examples
 
-- Drop a folder of HEIC photos on the window, pick WebP and a size: `.webp` files appear next to the originals.
+- Drop a folder of HEIC photos on the window, pick WebP and a size: `.webp` files appear next to the originals, in subfolders too.
 - Add Link (⌘L), paste a video link, pick Audio Only: the audio lands in Downloads.
 - Drop a PDF on the menu bar icon and run Agent-Ready Markdown: a `<name> Markdown/` folder with sections and figures.
-- In Finder, select recordings › Quick Actions › Apply Preset (set up once in Shortcuts) to run Audio and Transcript.
+- In Finder, right-click recordings › Services › Transcribe with Nokren: transcripts appear next to them. The window stays out of the way.
 
 ## CLI
 
@@ -88,11 +88,13 @@ In a sandboxed agent shell without IOSurface access (Codex `workspace-write`), H
 - No Developer ID or notarization, deliberately. No automatic updates either: install the next release over the old one.
 - No Safari extension; the browser extension isn't in the stores.
 - ffmpeg isn't bundled.
+- Shortcuts lists Nokren's actions but can't run them: macOS 27.3 refuses App Intents from an app without a Team ID, which an ad hoc signature doesn't have.
+- Share › Nokren gets HEIC photos as PNG copies, saved in the download folder, because the Share menu's Format is Automatic. To convert the originals, use Services or drop them on Nokren.
 - English and Russian have had a human review. The other 28 languages are machine-checked drafts no native speaker has read.
 - Not yet run on an Intel Mac or on macOS 26. It builds for both; whether it runs there is a matter of faith until someone tries.
 - VoiceOver and keyboard-only use are designed in but haven't had a full manual pass.
 
-Version 0.1.0, public beta: it works, it has rough edges, and they are listed above. Changes: [CHANGELOG.md](CHANGELOG.md).
+Version 0.1.1, public beta: it works, it has rough edges, and they are listed above. Changes: [CHANGELOG.md](CHANGELOG.md).
 
 ## Build
 

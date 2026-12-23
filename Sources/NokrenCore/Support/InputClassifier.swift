@@ -60,6 +60,30 @@ public enum InputClassifier {
     /// every extension then maps to a dynamic type and no file classifies as anything.
     public static var typeDatabaseAvailable: Bool { UTType(filenameExtension: "jpg")?.isDynamic == false }
 
+    /// `url` itself, or every file in it and its subfolders in Finder's name order. Hidden files are skipped, and packages
+    /// (a photo library) and symbolic links aren't opened.
+    /// shortcut: subfolders stop being opened after `limit` items, so that dropping a disk doesn't hang the main actor;
+    /// walk them in the background if real folders get that large.
+    public static func files(at url: URL, limit: Int = 10_000) -> [URL] {
+        let keys: Set<URLResourceKey> = [.isDirectoryKey, .isPackageKey, .contentTypeKey]
+        func isFolder(_ url: URL) -> Bool {
+            guard let values = try? url.resourceValues(forKeys: keys) else { return false }
+            return values.isDirectory == true && values.isPackage != true
+        }
+        guard isFolder(url) else { return [url] }
+        var folders = [url]
+        var files: [URL] = []
+        var opened = 0
+        while opened < folders.count, opened == 0 || files.count + folders.count < limit {
+            let children = (try? FileManager.default.contentsOfDirectory(at: folders[opened], includingPropertiesForKeys: Array(keys), options: .skipsHiddenFiles)) ?? []
+            for child in children {
+                if isFolder(child) { folders.append(child) } else { files.append(child) }
+            }
+            opened += 1
+        }
+        return files.sorted { $0.path.localizedStandardCompare($1.path) == .orderedAscending }
+    }
+
     public static func kind(of file: URL) -> FileKind {
         let type = (try? file.resourceValues(forKeys: [.contentTypeKey]).contentType)
             ?? UTType(filenameExtension: file.pathExtension)

@@ -358,6 +358,11 @@ final class DocumentTests {
         #expect(markdown.range(of: "| Model | Size | Speed |")!.lowerBound > markdown.range(of: "download size")!.lowerBound)
         #expect(markdown.range(of: "| Large | 3095 MB | slow |")!.lowerBound < markdown.range(of: "measured on disk")!.lowerBound)
         #expect(index.warnings.contains { $0.message.hasPrefix("Table structure") })
+        // Two columns with numbers.
+        let numbers = scratch.appending(path: "numbers.pdf")
+        DocumentFixtures.textPDF(DocumentFixtures.table([["Name", "Value"], ["Alpha", "10"], ["Beta", "25"]]), to: numbers)
+        let numbersMarkdown = try await convert(numbers, .balanced).markdown
+        #expect(numbersMarkdown.contains("| Name | Value |\n| --- | --- |\n| Alpha | 10 |\n| Beta | 25 |"), "\(numbersMarkdown)")
         // Fast doesn't look for tables, and doesn't pretend it did.
         let fast = try await convert(url, .fast)
         #expect(!fast.markdown.contains("| --- |"))
@@ -515,6 +520,10 @@ final class DocumentTests {
         }
         let toc = (0..<8).flatMap { [line("Chapter \($0) Title of the chapter", x: 60, y: 700 - CGFloat($0) * 14), line("\($0 * 12 + 3)", x: 520, y: 700 - CGFloat($0) * 14, width: 12)] }
         #expect(!PDFExtractor.looksTabular(toc))
+        #expect(!PDFExtractor.looksTabular([line("Preface", x: 60, y: 714), line("ix", x: 520, y: 714, width: 12)] + toc))
+        // Two columns with numbers under a header are a table.
+        let numbers = [("Name", "Value"), ("Alpha", "10"), ("Beta", "25")].enumerated().flatMap { [line($1.0, x: 70, y: 580 - CGFloat($0) * 24, width: 30), line($1.1, x: 220, y: 580 - CGFloat($0) * 24, width: 30)] }
+        #expect(PDFExtractor.looksTabular(numbers))
         let prose = (0..<8).flatMap { [line("long left column prose line number \($0) that keeps going", x: 60, y: 700 - CGFloat($0) * 14, width: 230),
                                        line("long right column prose line number \($0) that keeps going", x: 320, y: 700 - CGFloat($0) * 14, width: 230)] }
         #expect(!PDFExtractor.looksTabular(prose))

@@ -958,6 +958,9 @@ public struct PDFExtractor: Sendable {
             }
         }
         var shapes: [[Int]: Int] = [:]
+        // "Alpha | 10" is a table row under a "Name | Value" header, and a line of a table of contents without one.
+        var headers: Set<[Int]> = []
+        var numbered: [[Int]: Int] = [:]
         for row in rows where row.count >= 2 {
             let cells = row.sorted { $0.rect.minX < $1.rect.minX }
             let first = cells[0]
@@ -967,10 +970,16 @@ public struct PDFExtractor: Sendable {
             // PDFKit often hands a list's bullet over as its own line beside the item: a list, not a 2-column table.
             let marker = row.count == 2 && first.text.count <= 3
                 && (first.text.allSatisfy { "•◦▪▫●○■□‣⁃∙·–—-*".contains($0) } || first.text.wholeMatch(of: /\d{1,2}[.)]|[a-z][.)]/) != nil)
-            guard (row.count >= 3 || short), !numericTail, !marker else { continue }
+            guard row.count >= 3 || short, !marker else { continue }
+            if numericTail {
+                if headers.contains(starts) { numbered[starts, default: 0] += 1 }
+                continue
+            }
             shapes[starts, default: 0] += 1
+            // "Preface | ix" is a line of contents too.
+            if !cells[1].text.allSatisfy({ "ivxlc".contains($0) }) { headers.insert(starts) }
         }
-        return shapes.values.contains { $0 >= 3 }
+        return shapes.contains { $0.value + numbered[$0.key, default: 0] >= 3 }
     }
 
     static func nativeTable(_ table: DocumentObservation.Container.Table, page: PDFPage) -> (rect: CGRect, markdown: String)? {
@@ -979,7 +988,7 @@ public struct PDFExtractor: Sendable {
             let r = region.boundingBox.cgRect
             return CGRect(x: box.minX + r.minX * box.width, y: box.minY + r.minY * box.height, width: r.width * box.width, height: r.height * box.height)
         }
-        let grid = table.rows.map { row in
+        var grid = table.rows.map { row in
             row.indices.map { column -> String in
                 let cell = row[column]
                 let rect = pageRect(cell.content.boundingRegion)
@@ -991,12 +1000,16 @@ public struct PDFExtractor: Sendable {
                 return replacingPresentationForms(collapsingWhitespace(removingUnmappedRuns(text).0))
             }
         }
-        // A column that is mostly empty means Vision split something that isn't a grid; keep the text lines.
-        let width = grid.map(\.count).max() ?? 0
-        for column in 0..<width {
+        // Vision can add a column with nothing in it past the last one; that one goes. A column that is mostly empty means
+        // it split something that isn't a grid; keep the text lines.
+        var columns: [Int] = []
+        for column in 0..<(grid.map(\.count).max() ?? 0) {
             let filled = grid.count { column < $0.count && !$0[column].isEmpty }
+            if filled == 0 { continue }
             if filled * 2 < grid.count { return nil }
+            columns.append(column)
         }
+        grid = grid.map { row in columns.map { $0 < row.count ? row[$0] : "" } }
         guard let markdown = markdownTable(grid) else { return nil }
         return (pageRect(table.boundingRegion), markdown)
     }

@@ -3,6 +3,24 @@ import Testing
 @testable import NokrenCore
 
 struct InputClassifierTests {
+    @Test func foldersOpenWithTheirSubfolders() throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: "nokren-tests-\(UUID().uuidString)", directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: root) }
+        for path in ["a10.jpg", "a2.jpg", "trip/day 1/b.heic", ".hidden/c.jpg", "Photos.photoslibrary/originals/d.jpg"] {
+            let file = root.appending(path: path)
+            try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data().write(to: file)
+        }
+        try FileManager.default.createSymbolicLink(at: root.appending(path: "trip/loop"), withDestinationURL: root)
+        func names(_ url: URL, limit: Int = 10_000) -> [String] { InputClassifier.files(at: url, limit: limit).map(\.lastPathComponent) }
+
+        #expect(names(root) == ["a2.jpg", "a10.jpg", "Photos.photoslibrary", "b.heic", "loop"])
+        #expect(names(root.appending(path: "a2.jpg")) == ["a2.jpg"])
+        #expect(names(root.appending(path: "Photos.photoslibrary")) == ["Photos.photoslibrary"])
+        // The dropped folder itself is always read whole.
+        #expect(names(root, limit: 1) == ["a2.jpg", "a10.jpg", "Photos.photoslibrary"])
+    }
+
     @Test func extractsLinksFromMessyPaste() {
         let text = """
         look: <https://youtu.be/abc> and https://vimeo.com/1, again https://youtu.be/abc

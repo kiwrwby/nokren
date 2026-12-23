@@ -8,8 +8,8 @@ options:
 settings:
   base:
     # One version for the app and the extension embedded in it (Xcode warns when they differ).
-    MARKETING_VERSION: 0.1.0
-    CURRENT_PROJECT_VERSION: 1
+    MARKETING_VERSION: 0.1.1
+    CURRENT_PROJECT_VERSION: 2
 packages:
   NokrenKit:
     path: .
@@ -75,24 +75,29 @@ targets:
             UTTypeConformsTo: [public.data]
             UTTypeTagSpecification:
               public.filename-extension: [nokrenlinks]
-        # Finder Quick Actions. Delivered to the running app (no second engine); see App/Shell/ServiceProvider.swift.
+        # Finder › Services. Delivered to the running app (no second engine); see App/Shell/ServiceProvider.swift.
+        # Without NSRequiredContext, even an empty one, macOS lists a new service turned off.
         NSServices:
           - NSMenuItem:
               default: Convert with Nokren
             NSMessage: convertFiles
             NSSendFileTypes: [public.image, public.audiovisual-content]
+            NSRequiredContext: {}
           - NSMenuItem:
               default: Convert with Nokren…
             NSMessage: convertFilesWithOptions
             NSSendFileTypes: [public.image, public.audiovisual-content, com.adobe.pdf]
+            NSRequiredContext: {}
           - NSMenuItem:
               default: Convert to Markdown with Nokren
             NSMessage: convertFiles
             NSSendFileTypes: [com.adobe.pdf]
+            NSRequiredContext: {}
           - NSMenuItem:
               default: Transcribe with Nokren
             NSMessage: transcribeFiles
             NSSendFileTypes: [public.audiovisual-content]
+            NSRequiredContext: {}
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.nokren.Nokren

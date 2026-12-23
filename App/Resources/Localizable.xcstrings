@@ -55563,180 +55563,180 @@
         }
       }
     },
-    "Links, images or a folder of images" : {
+    "Links, images, media, PDFs or folders" : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "روابط أو صور أو مجلد صور"
+            "value" : "روابط أو صور أو وسائط أو ملفات PDF أو مجلدات"
           }
         },
         "be" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Спасылкі, выявы або папка з выявамі"
+            "value" : "Спасылкі, выявы, медыя, PDF або папкі"
           }
         },
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "লিংক, ছবি বা ছবির ফোল্ডার"
+            "value" : "লিংক, ছবি, মিডিয়া, PDF বা ফোল্ডার"
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Odkazy, obrázky nebo složka s obrázky"
+            "value" : "Odkazy, obrázky, média, PDF nebo složky"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Links, Bilder oder ein Ordner mit Bildern"
+            "value" : "Links, Bilder, Medien, PDFs oder Ordner"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Enlaces, imágenes o una carpeta de imágenes"
+            "value" : "Enlaces, imágenes, multimedia, PDF o carpetas"
           }
         },
         "es-419" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Enlaces, imágenes o una carpeta de imágenes"
+            "value" : "Enlaces, imágenes, multimedia, PDF o carpetas"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Liens, images ou dossier d’images"
+            "value" : "Liens, images, médias, PDF ou dossiers"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "लिंक, इमेज या इमेज का फ़ोल्डर"
+            "value" : "लिंक, इमेज, मीडिया, PDF या फ़ोल्डर"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tautan, gambar, atau folder gambar"
+            "value" : "Tautan, gambar, media, PDF, atau folder"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Link, immagini o una cartella di immagini"
+            "value" : "Link, immagini, media, PDF o cartelle"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "リンク、画像、または画像のフォルダ"
+            "value" : "リンク、画像、メディア、PDF、フォルダ"
           }
         },
         "kk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Сілтемелер, суреттер немесе суреттер бумасы"
+            "value" : "Сілтемелер, суреттер, медиа, PDF немесе бумалар"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "링크, 이미지 또는 이미지 폴더"
+            "value" : "링크, 이미지, 미디어, PDF 또는 폴더"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Links, afbeeldingen of een map met afbeeldingen"
+            "value" : "Links, afbeeldingen, media, pdf's of mappen"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Linki, obrazy lub folder z obrazami"
+            "value" : "Linki, obrazy, multimedia, pliki PDF lub foldery"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Links, imagens ou uma pasta de imagens"
+            "value" : "Links, imagens, mídia, PDFs ou pastas"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ligações, imagens ou uma pasta de imagens"
+            "value" : "Ligações, imagens, multimédia, PDF ou pastas"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ссылки, изображения или папка с изображениями"
+            "value" : "Ссылки, изображения, медиа, PDF или папки"
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Länkar, bilder eller en mapp med bilder"
+            "value" : "Länkar, bilder, media, PDF:er eller mappar"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ลิงก์ ภาพ หรือโฟลเดอร์ภาพ"
+            "value" : "ลิงก์ ภาพ สื่อ PDF หรือโฟลเดอร์"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bağlantılar, görüntüler veya bir görüntü klasörü"
+            "value" : "Bağlantılar, görüntüler, medya, PDF’ler veya klasörler"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Посилання, зображення або папка із зображеннями"
+            "value" : "Посилання, зображення, медіа, PDF або папки"
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "لنکس، تصاویر یا تصاویر کا فولڈر"
+            "value" : "لنکس، تصاویر، میڈیا، PDF یا فولڈرز"
           }
         },
         "uz" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Havolalar, rasmlar yoki rasmlar jildi"
+            "value" : "Havolalar, rasmlar, media, PDF fayllar yoki jildlar"
           }
         },
         "uz-Cyrl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ҳаволалар, расмлар ёки расмлар жилди"
+            "value" : "Ҳаволалар, расмлар, медиа, PDF файллар ёки жилдлар"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Liên kết, hình ảnh hoặc thư mục hình ảnh"
+            "value" : "Liên kết, hình ảnh, phương tiện, PDF hoặc thư mục"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "链接、图像或图像文件夹"
+            "value" : "链接、图像、媒体、PDF 或文件夹"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "連結、影像或影像檔案夾"
+            "value" : "連結、影像、媒體、PDF 或檔案夾"
           }
         }
       }

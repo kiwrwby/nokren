@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.1
+
+- Finder services are on from the start; in 0.1.0 they had to be turned on in System Settings.
+- Convert, Convert to Markdown and Transcribe from Finder no longer bring the Nokren window to the front.
+- A dropped folder is read with its subfolders. Photo libraries and other packages are left alone.
+- PDF to Markdown recognizes two-column tables with numbers, and tables Vision returns with an extra empty column.
+- The drop overlay names everything it accepts.
+
 ## 0.1.0 — first public beta
 
 First release. Everything below is new.

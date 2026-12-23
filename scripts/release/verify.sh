@@ -64,6 +64,11 @@ share_entitlements=$(codesign -d --entitlements - --xml "$share" 2>/dev/null | p
 [[ $share_entitlements == '{"com.apple.security.app-sandbox": true, "com.apple.security.files.user-selected.read-only": true}' ]] \
   && pass "Share extension sandboxed with read access to shared files only" || fail "Share extension entitlements" "$share_entitlements"
 
+# macOS lists a service without the key turned off.
+services=$(info NSServices | grep -c 'NSMessage = ')
+[[ $services -gt 0 && $(info NSServices | grep -c 'NSRequiredContext = ') == $services ]] \
+  && pass "$services Finder services on by default" || fail "Finder services on by default" "NSRequiredContext missing"
+
 codesign --verify --deep --strict "$app" 2>/dev/null && pass "signature seals the bundle (codesign --verify --deep --strict)" \
   || fail "signature seals the bundle" "$(codesign --verify --deep --strict "$app" 2>&1 | tail -1)"
 
