@@ -6,9 +6,9 @@
 |---|---|
 | `NokrenCore` (SwiftPM library) | Operations, backends, job queue, settings, history. No UI. |
 | `nokren` (SwiftPM executable) | CLI over `JobEngine`; `nokren mcp serve` runs the MCP server. |
-| `NokrenMCP` (SwiftPM library) | MCP server: stdio JSON-RPC, tools over `JobQueue`, access policy. See mcp.md. |
+| `NokrenMCP` (SwiftPM library) | [MCP server](mcp.md), stdio JSON-RPC, tools over `JobQueue` and access policy. |
 | `Nokren` (Xcode app, generated from `project.yml` by XcodeGen) | SwiftUI shell over `NokrenCore`. |
-| `NokrenBridge` (SwiftPM library) | Browser extension protocol, URL policy, Unix socket server, host manifests. Foundation and Security only. See browser-extension.md. |
+| `NokrenBridge` (SwiftPM library) | [Browser extension protocol](browser-extension.md), URL policy, Unix socket server, host manifests. Foundation and Security only. |
 | `nokren-browser-host` (SwiftPM executable, embedded in `Contents/Helpers`) | Native messaging host: relays browser ⇄ app socket. |
 | `NokrenShare` (app extension, embedded in `Contents/PlugIns`) | Share › Nokren. Sandboxed; hands files and links to the app. |
 
@@ -16,19 +16,21 @@
 
 ## Operation flow
 
-`JobSpec` (`.download`, `.convertImage`, `.convertMedia`, `.transcribe`, `.convertDocument`, `.fetchDocument`, `.convertArticle`) is the one description of an operation. Every surface builds one and hands it to `JobEngine.run`, directly (CLI) or through `JobQueue` (app, MCP, browser).
+The CLI passes a `JobSpec` directly to `JobEngine.run`. The app, MCP server and browser use `JobQueue`. All share the same operations (`.download`, `.convertImage`, `.convertMedia`, `.transcribe`, `.convertDocument`, `.fetchDocument`, `.convertArticle`).
 
-`JobQueue` (`@MainActor @Observable`) is the single owner of job state:
+`JobQueue` (`@MainActor @Observable`) owns job state.
 
-- Two lanes with separate limits: `network` (3) and `local` (half the cores, at least 2), so a slow download never blocks a conversion.
-- A `JobResource` (`videoEncode`, `transcription`) is held by one job at a time. A job waiting for its resource stays queued without a lane slot, so images and documents dropped behind a video batch still start at once.
-- Each start increments `Job.attempt`; progress and results from an older attempt are dropped.
+- Downloads and conversions run independently. The `network` lane allows three jobs. The `local` lane allows half the core count, with a minimum of two.
+- Only one job can hold each `JobResource` (`videoEncode` or `transcription`). Jobs waiting for a resource leave lane slots free for other work.
+- Each start increments `Job.attempt`. The queue ignores progress and results from older attempts.
 - Progress flows through an `AsyncStream` with a newest-only buffer.
-- Cancel marks the job cancelled and frees its slot at once; the task stays in `draining` until its processes have exited. `shutdown()` (after the quit confirmation) cancels everything and awaits the drained tasks, so no yt-dlp or ffmpeg outlives the app.
+- Cancellation frees the slot immediately. The task stays in `draining` until its processes exit. On confirmed quit, `shutdown()` cancels all jobs and waits for cleanup, including yt-dlp and ffmpeg.
 
 ### History and interrupted jobs
 
-`HistoryStore` keeps finished jobs (≤ 300) in `~/Library/Application Support/Nokren/history.json`, and the app's waiting, running and stopped ones in `unfinished.json`, rewritten after each queue change, at most twice a second. On launch `restoreUnfinished()` turns leftovers into history entries the person can retry. Nothing restarts by itself: the source may have changed, and a job that crashed Nokren would crash it again.
+`HistoryStore` keeps up to 300 finished jobs in `~/Library/Application Support/Nokren/history.json`. The app saves waiting, running and stopped jobs to `unfinished.json` on queue changes, at most twice a second.
+
+On launch, `restoreUnfinished()` moves interrupted jobs to history for manual retry. Automatic retries could process a changed source or repeat a crash.
 
 - `interruption` is `notStarted`, `unfinished` or `stopped`. Quitting freezes the file before cancelling, so quit jobs count as interrupted, not stopped. Interrupted entries also carry a `failure`, so an older version never shows them as done.
 - A finished job is written to `history.json` before it leaves `unfinished.json`; one found in both is finished.
@@ -51,7 +53,7 @@ yt-dlp runs with `--ignore-config --no-plugin-dirs`, its staging folder as worki
 
 ## Downloads
 
-yt-dlp never writes into the person's folder: given the real destination it treats a same-named file as already downloaded, post-processes it and deletes it. It downloads into `~/Library/Caches/Nokren/downloads/<sha256 of the request>/`, and `Downloader.publish` moves the finished files (subtitles and template subfolders included, `.part` excluded) out with `OutputFile`.
+yt-dlp can mistake an existing file for a completed download, post-process it and delete it. Nokren gives each request a staging folder at `~/Library/Caches/Nokren/downloads/<sha256 of the request>/`. `Downloader.publish` uses `OutputFile` to move finished files, including subtitles and template subfolders. `.part` files stay behind.
 
 - The staging folder is named by the request's hash, so a retry resumes `.part` files. `StagingLease` holds `flock` on `<name>.lock`; a second run of the same request (this process or the CLI) gets a private `<name>-<random>` folder. yt-dlp inherits the lock, so a folder it still writes to after Nokren died counts as in use.
 - The folder goes on success, cancel, and failure when empty. Folders untouched for 7 days that nobody holds are swept at launch, each with its lock file.
@@ -81,14 +83,14 @@ Links from the browser extension and the MCP server go through `BrowserDownloadS
 
 ### Fallback sampling
 
-Temperature fallbacks are sampled by Nokren (`FallbackSamplingDecoder`, passed as `WhisperKitConfig.textDecoder`); temperature 0 and the thresholds stay WhisperKit's. The `argmax-oss-swift` version is pinned exactly because of this. It fixes four WhisperKit 1.1.1 defects that lost speech:
+`FallbackSamplingDecoder` replaces WhisperKit's temperature fallback through `WhisperKitConfig.textDecoder`. WhisperKit still handles temperature zero and sets the thresholds. Four workarounds depend on the pinned `argmax-oss-swift` 1.1.1 implementation.
 
-1. `GreedyTokenSampler`'s MLTensor path (macOS 15+) runs `argsort` over cumulative sums that round to one Float32 value when the top token dominates, so it draws a near-impossible token. `TopKSampler` samples the same distribution on the CPU, reading logits through `MLShapedArray` because the buffer is padded past the vocabulary.
-2. `avgLogProb` counts forced prompt tokens and the final `<|endoftext|>` as 0, so a one-word sample over 25 s of speech passed. The check uses the average over sampled tokens, as OpenAI Whisper does.
-3. The last temperature keeps its sample even when it fails; it takes the most likely of 5. Best-of-5 on every temperature was about 4× slower and was dropped.
-4. Task and start-of-transcript tokens weren't suppressed; a sampled `<|transcribe|>` with timestamps after it moved the seek past the chunk. `detectLanguage` is unaffected.
+1. When one token dominates, cumulative probabilities can round to the same Float32 value. `GreedyTokenSampler`'s MLTensor `argsort` path can then draw a near-impossible token. `TopKSampler` samples on the CPU and reads logits through `MLShapedArray` to exclude padding.
+2. The `avgLogProb` check averages sampled tokens only. Counting forced prompt tokens and `<|endoftext|>` as zero once let a single word pass for 25 seconds of speech.
+3. At the last temperature, Nokren picks the most likely of five samples. WhisperKit keeps a single sample even if it fails. Sampling five at every temperature was about 4× slower.
+4. The sampler masks special tokens except timestamps and `<|endoftext|>`. A stray `<|transcribe|>` followed by timestamps could otherwise move the seek position past the chunk. `detectLanguage` is unchanged.
 
-Not fixed: on a phrase repeated ten times, each faithful window fails the compression-ratio check and the passing samples drop a repetition (about 2 of 32 runs with `base`; `testRepetitiveMonologueStress`, opt-in). WhisperKit hard-codes the no-speech probability to 0, so large-v3-turbo writes a few words over silence.
+Repeated speech can still fail the compression-ratio check. In `testRepetitiveMonologueStress` (opt-in), `base` skipped one of ten repetitions in 2 of 32 runs. WhisperKit sets the no-speech probability to zero, so `large-v3-turbo` can transcribe silence.
 
 Gates: `testContinuousSpeechLosesNoChunk` (30 known sentences joined end to end, each must be covered, deterministic at temperature 0), `testSegmentStartsFollowSpeechAfterLeadingSilence`, and `FallbackSamplingTests` without a model.
 
@@ -139,7 +141,12 @@ Optional and off by default. SpeakerKit (same package) runs pyannote 3 on Core M
 
 ### Availability
 
-`WhisperKitEngine.unavailable` is `needsAppleSilicon` on x86_64 (WhisperKit 1.1.1 overruns its Float16 inputs on Intel) and `computeUnavailable` without IOSurface (agent sandboxes such as Codex `workspace-write`, where Core ML can't run and `AVAudioFile` raises an uncatchable exception). It is checked before any source or model handling: the CLI exits 2, `nokren models download` refuses on x86_64 only, the MCP tool refuses before starting a job, and `nokren_capabilities` reports `transcription_available`. The app's media sheet shows the reason instead of Transcribe, model downloads are disabled, and presets with a transcribe step aren't offered.
+`WhisperKitEngine.unavailable` checks the environment before opening the source or loading a model.
+
+- `needsAppleSilicon` on x86_64. WhisperKit 1.1.1 writes past its Float16 input buffers.
+- `computeUnavailable` without IOSurface access, as in Codex `workspace-write`. Core ML can't run there and `AVAudioFile` can throw an uncatchable exception.
+
+The CLI exits 2. `nokren models download` checks only the architecture. MCP reports `transcription_available` and rejects unsupported requests before queuing them. On Intel, the app explains the restriction, disables model downloads and hides presets that require transcription.
 
 ## Links
 
@@ -184,7 +191,7 @@ Optional and off by default. SpeakerKit (same package) runs pyannote 3 on Core M
 
 ### Figures (`PDFAssetExtractor`)
 
-Agent-Ready extracts figures into `assets/` and references them in reading order (`![Figure on page N](assets/page-012-figure-01.jpg)`). Fast and Balanced publish a bare `.md`, so they extract nothing. Nothing about a figure is described or invented.
+Agent-Ready saves figures in `assets/` and links them in reading order, for example `![Figure on page N](assets/page-012-figure-01.jpg)`. Fast and Balanced export text only. Nokren doesn't generate figure descriptions.
 
 - `Sources/CGPDFShim` walks content streams in C: the macOS 26 SDK dropped the CGPDFScanner API from Swift. It tracks `q`/`Q`/`cm`, follows Form XObjects (Quartz wraps image draws in forms) and records painted paths and shadings as boxes.
 - A DCT stream without masks, Decode array or ImageMask is copied byte for byte as `.jpg`. Everything else is rendered from the page at native resolution (≤ 4,096 px) as PNG, so masks and colour come from the renderer.
@@ -237,9 +244,9 @@ Known limitations: tables of contents with leaders in separate columns become on
 ## File safety
 
 - Originals are never modified. Existing files are never replaced; collisions get Finder-style names (`photo 2.jpg`).
-- Results are written into a `TemporaryFolder` in the destination and published with `renamex_np(RENAME_EXCL)`. On volumes without it (exFAT, FAT, some SMB) the name is reserved with an empty placeholder and the result renamed over it; a crash in between leaves the empty placeholder.
-- `OutputFile.placeGroup` moves files of one result (a video and its subtitles, a transcript's formats) under one shared suffix; if any name is taken the whole group takes the next number, and on an error nothing of the group is left.
-- Across volumes, `FileCopy` copies into a `TemporaryFolder` in the destination first; cancelling or any read or write error fails the copy, and the source goes only after a whole copy has the result's name.
+- Results start in a `TemporaryFolder` at the destination. `renamex_np(RENAME_EXCL)` publishes them. On exFAT, FAT and some SMB volumes, Nokren reserves the name with an empty placeholder and renames over it. A crash between those steps can leave the placeholder.
+- `OutputFile.placeGroup` assigns one suffix to a video and its subtitles or to all formats of a transcript. If any name is taken, the whole group advances to the next number. On error, it rolls back files already placed.
+- Across volumes, `FileCopy` copies to a `TemporaryFolder` at the destination. Cancellation or any read or write error stops the move. Nokren checks file counts and total bytes and publishes the copy before deleting the source.
 - Every engine checks cancellation right before publishing.
 - Download filename templates may not be absolute, start with `~`, or contain `..`.
 
@@ -266,14 +273,14 @@ Nokren is free with every feature. The only prompt is one card at the foot of th
 
 ## Distribution
 
-Not sandboxed: Nokren runs external binaries and writes to folders the person chooses. Build, signing and verification: distribution.md. What is stored and what goes online: privacy.md.
+The app runs outside App Sandbox to launch external binaries and write to user-selected folders. See [build and signing](distribution.md) and [storage and network use](privacy.md).
 
 ## UI
 
 Requires macOS 26 (system Liquid Glass components, no fallbacks).
 
 - `NavigationSplitView`: a filter sidebar, a `Table` of transfers (sortable, multi-select, columns persisted), and an inspector with files, source, settings and log. `Transfer` flattens a live `Job` or a `HistoryEntry` into one row. Removing a row never deletes files.
-- Adding works like "Add Torrent": a link, files from Finder or a drop opens an intake sheet; its choices are written to `SettingsStore` and become the defaults. A mixed drop becomes one batch per sheet kind, opened one after another.
+- Pasting a link, opening files or dropping them on the app brings up the relevant sheet. Mixed drops open one sheet per file category in sequence. `SettingsStore` saves the choices as defaults.
 - Progress labels have no `numericText` transition: the rolling digits filled CoreGraphics' glyph cache and kept the main thread busy.
 
 ### Results
@@ -286,11 +293,15 @@ Requires macOS 26 (system Liquid Glass components, no fallbacks).
 
 ### Presets
 
-`OperationPreset` is a name and steps of existing operations; valid when each step accepts what the previous one produces. One that no longer decodes is dropped alone. There is no workflow engine: remaining steps ride in `Job.followUps`, and `JobQueue.continueChain` enqueues the next step for each accepted output from `onFinish`, with `origin` set. Every step writes a new file; originals and intermediates stay. A failed or stopped step keeps its remaining steps, so Retry continues the chain, including after a relaunch. A crash between recording a finished step and saving the next one ends the chain there.
+An `OperationPreset` names a chain of compatible steps. A preset that fails to decode is skipped individually. `Job.followUps` holds the remaining steps. In `onFinish`, `JobQueue.continueChain` queues the next step for each compatible output and sets `origin`.
+
+Each step writes a new file. Retry resumes at the failed or stopped step, even after relaunch. A crash between recording a finished step and saving the next can still break the chain.
 
 ### Layout
 
-Minimum window 600×440. The table measures its width and shows a column tier only when all its columns fit (Name, Progress, Status always; Size and Speed from about 590 pt; all from about 800 pt); `ColumnRefit` fits columns that arrive a pass after a resize. Under 720 pt of detail width the inspector becomes a sheet, decided from window and sidebar state, never through the inspector itself. Toolbar labels collapse to icons; the status bar sheds its parts through `ViewThatFits`.
+The minimum window is 640 × 440 pt. The table always shows Name, Progress and Status. It adds Size and Speed at roughly 590 pt of table width and the remaining columns at 800 pt. `ColumnRefit` fits columns that appear one layout pass after a resize.
+
+Below 720 pt of detail width the inspector opens as a sheet. The decision uses window and sidebar state to avoid a layout loop. Toolbar labels collapse to icons and `ViewThatFits` trims the status bar.
 
 ### Menu bar
 
@@ -302,7 +313,11 @@ A second process with the same bundle identifier (`open -n`, another copy) never
 
 ### Finder, Share menu and Shortcuts
 
-Four `NSServices` entries appear in Finder under Services, not under Quick Actions. Each has an empty `NSRequiredContext`: without the key macOS lists a new service turned off. pbs delivers services to the running app, so they share `JobQueue`, settings and history; every immediate action goes through `AppModel.startQuickJobs` with the saved settings. macOS activates the app for every service, so `ServiceProvider` gives focus back to the calling app after an immediate action, or hides Nokren when the service launched it. "Transcribe with Nokren" never downloads a model implicitly. Shortcuts actions (`FileIntents`) take files on disk only, wait for their own jobs and return the outputs; Apply Preset with "Use as Quick Action" is meant to put any preset in Finder. None of them run in the ad hoc build on macOS 27.3: `linkd` rejects App Intents clients without a Team ID. `CFBundleDocumentTypes` with rank Alternate make Open With list Nokren without becoming the default app.
+Finder lists four `NSServices` under **Services**. An empty `NSRequiredContext` keeps macOS from disabling them by default. `pbs` delivers requests to the running app, sharing its queue, settings and history. `AppModel.startQuickJobs` uses saved settings. **Transcribe with Nokren** never downloads a model implicitly.
+
+macOS activates Nokren for each service. After an immediate action, `ServiceProvider` returns focus to the caller or hides Nokren if the service launched it. `CFBundleDocumentTypes` with rank `Alternate` adds Nokren to **Open With** without making it the default.
+
+Shortcuts actions (`FileIntents`) take files on disk, wait for their jobs and return the outputs. **Apply Preset** supports **Use as Quick Action** in Finder. On macOS 27.3, `linkd` rejects App Intents clients without a Team ID, so these actions can't run in the ad hoc build.
 
 Share extension (`NokrenShare.appex`, `app.nokren.Nokren.Share`): images, audio, video, PDFs, folders and web links, no options. macOS loads share extensions only sandboxed, and its entitlements are `app-sandbox` and `files.user-selected.read-only` only (`verify.sh` checks). Without a Team ID there is no app group, so LaunchServices is the only channel, and it refuses documents the app doesn't claim and files the caller can't read:
 
@@ -317,7 +332,7 @@ Neither side trusts the other:
 - Suggested names become one visible file name of at most 200 bytes plus extension. Archived images decode with secure coding, up to 256 MB and 150 megapixels.
 - Both sides hold a shared `flock` on the item folders they use; the extension's sweep removes only day-old UUID folders nobody holds.
 
-New share extensions are added turned off; Settings › General › Share Menu opens the Extensions pane.
+Share starts disabled. **Settings → General → Share Menu** opens the system Extensions pane.
 
 ### Conventions
 

@@ -1,6 +1,8 @@
 # Localization
 
-The app ships English (development language) and 29 translations: ru, uk, be, kk, uz (Latin), uz-Cyrl, de, fr, it, nl, es (Spain), es-419, pt-PT, pt-BR, pl, cs, sv, zh-Hans, zh-Hant, ja, ko, hi, bn, ur, id, vi, th, ar, tr. Only English and Russian have had a human pass. The rest are drafts: machine-checked (placeholders, plurals, ellipses, narrow label widths), unread by native speakers, with rows still in `needs_review`.
+Nokren ships in 30 languages. English (the source) and Russian have had a human review. The other 28 translations are machine-checked drafts.
+
+The translations are ru, uk, be, kk, uz (Latin), uz-Cyrl, de, fr, it, nl, es (Spain), es-419, pt-PT, pt-BR, pl, cs, sv, zh-Hans, zh-Hant, ja, ko, hi, bn, ur, id, vi, th, ar, tr.
 
 ## Resources
 
@@ -8,17 +10,17 @@ The app ships English (development language) and 29 translations: ru, uk, be, kk
 |---|---|---|
 | App UI, notifications, alerts, NokrenCore errors and notes | `App/Resources/Localizable.xcstrings` | SwiftUI `Text`/`LocalizedStringKey`, `String(localized:)` |
 | Shortcuts phrases and titles | `App/Resources/AppShortcuts.xcstrings` | App Intents |
-| Share extension messages | `ShareExtension/Localizable.xcstrings` (compiled into the extension, which can't read the app's resources from its sandbox; `sync` routes the `NokrenShare` target's keys here) | `String(localized:)` |
+| Share extension messages | `ShareExtension/Localizable.xcstrings` | `sync` routes `NokrenShare` keys to the extension's own bundle |
 | Finder service titles | `App/Resources/<lang>.lproj/ServicesMenu.strings` | `NSServices` in `project.yml` |
 | Browser extension | `Extension/_locales/<dir>/messages.json` | `browser.i18n.getMessage` (`t()` in `native.js`), `__MSG_extDescription__` in the manifest |
 
-No runtime translation, no custom lookup: Foundation picks the language from the app's per-app setting (System Settings › General › Language & Region › Applications) and falls back to English for anything missing.
+Foundation follows **System Settings → General → Language & Region → Applications**, with English as the fallback.
 
-NokrenCore is a package the app links. Its user-facing errors and notes use `String(localized:)`, which resolves against `Bundle.main`, so inside the app they come out in the app's language and their keys live in the app's catalog as `manual` entries. The command-line tool and the MCP server are in `Contents/Helpers`, have no `.lproj` of their own and stay English, as do CLI commands, MCP tool names and every machine-readable field. Progress phases are English names from NokrenCore that `Formatting.phase` looks up as catalog keys.
+NokrenCore resolves `String(localized:)` against `Bundle.main`. Keep its errors and notes as `manual` entries in the app catalog. `Formatting.phase` looks up English progress names there too. The CLI and MCP helpers have no `.lproj` resources, so their messages, commands, tool names and structured fields stay in English.
 
-What the app sends to the browser extension (job phases, error messages, notes) is in the app's language; the extension's own labels follow the browser's language. With different languages in the app and the browser the popup mixes them; this is accepted.
+The browser sets the popup language. Job phases, errors and notes come from the app and can appear in a different language.
 
-UI language is independent of transcription and OCR language: those come from the job options and the model, never from the UI locale.
+Job options and models determine transcription and OCR languages independently of the interface.
 
 ## Locale names
 
@@ -39,17 +41,17 @@ Both browsers load all 30 `_locales` directories. Chrome picks one from its UI l
 
 ## Rules for strings
 
-- English is the key. Changing the English text creates a new key; the old one goes stale and its translations stop shipping until the new key is translated.
-- Counts use a plural variation (`%lld files`) only when the count is the only argument. With more arguments use a label form (`%@ · documents: %lld` in the translation) instead of nested plurals.
-- File names, paths, commands and other technical tokens inside Arabic and Urdu text are wrapped in Unicode isolates (FSI U+2068 or LRI U+2066 … PDI U+2069), never in U+200E/U+200F marks; `check` rejects the marks, and a command-line flag (`--ocr`) left outside an isolate, which shows as `ocr--`. Text that mixes a sign or unit with a number in a view (`−95%`) gets a left-to-right isolate in code. Settings paths in Arabic and Urdu use ←: `→` doesn't mirror in right-to-left text (`›` does), and `check` rejects it there.
+- English text doubles as the key. Editing it creates a new key that needs new translations.
+- Use plural forms when the count is the only argument (`%lld files`). For multiple arguments, use a separate count label (`%@ · documents: %lld`).
+- In Arabic and Urdu, wrap filenames, paths and commands in Unicode isolates (FSI U+2068 or LRI U+2066 through PDI U+2069). Without them, `--ocr` can display as `ocr--`. Use a left-to-right isolate for signed values such as `−95%`. Use ← or the self-mirroring › in settings paths. `check` rejects → and U+200E/U+200F marks in RTL strings.
 - AppKit's standard menus (File, Edit, Window) come from macOS. In be, kk, uz, bn and ur macOS has no localization, so those menus stay English while the app's own items are translated.
 - Destructive actions keep distinct labels from their cancel button in every language (`DISTINCT` in the tool).
-- Text with a fixed width has a budget in `WIDTHS`, in points of 13 pt system text: the table headers Size (`transfer.column.size`), Speed, ETA and Saved at their default column width, and the media sheet's three mode segments together, which must fit the 520 pt sheet. `check` measures them with AppKit through `scripts/l10n/textwidth.swift`, so it needs `swift`.
+- `WIDTHS` sets limits for Size, Speed, ETA and Saved at their default column widths and for the three mode segments in the 520 pt media sheet. `check` measures 13 pt system text with AppKit via `scripts/l10n/textwidth.swift`.
 - Strings about deletion, privacy, permissions, model downloads or file handling match `SENSITIVE` and stay `needs_review` until a native speaker confirms them.
 
 ## Workflow
 
-Add or change a string in code, then extract keys. Xcode adds app keys to the catalog during an IDE build; from the command line run both builds and sync:
+After editing a string, build the app and core library to extract the keys.
 
 ```bash
 xcodegen generate --quiet
@@ -58,9 +60,9 @@ swift build --target NokrenCore --scratch-path build/l10n-spm -Xswiftc -emit-loc
 python3 scripts/l10n/catalog.py sync build/l10n build/l10n-core
 ```
 
-The separate `--scratch-path` matters: an incremental `swift build` that compiles nothing also writes no `.stringsdata`, and `sync` would then see no NokrenCore keys. `sync` adds new keys, marks keys that vanished from the app as `stale` and keeps NokrenCore keys `manual`. Manual keys that are no longer used (a removed phase name, a removed core error) have to be deleted by hand.
+Use a separate `--scratch-path`. An incremental build that skips compilation produces no `.stringsdata`. `sync` adds new keys, marks missing app keys `stale` and keeps NokrenCore entries `manual`. Remove obsolete manual keys by hand.
 
-Translate and review:
+Export the rows for a language, edit the JSON and apply it.
 
 ```bash
 python3 scripts/l10n/catalog.py todo de > de.json   # untranslated, stale-source and needs_review rows with the English
@@ -68,17 +70,26 @@ python3 scripts/l10n/catalog.py todo de > de.json   # untranslated, stale-source
 python3 scripts/l10n/catalog.py apply de de.json
 ```
 
-A native speaker's corrections go in the same way with `--reviewed`, which marks the rows `translated`. Use `--reviewed` only for text a fluent speaker has actually read.
+Use `apply TAG FILE --reviewed` only for rows a fluent speaker has checked. It marks them `translated`.
 
-Validate before committing:
+Run both checks before committing.
 
 ```bash
 python3 scripts/l10n/catalog.py check          # every language; exits non-zero on any problem
 python3 scripts/l10n/catalog.py selftest       # the checker still catches injected defects
 ```
 
-`check` covers coverage, placeholder sets and order-independent counts, plural categories (CLDR 48), ellipses, isolates, destructive labels, the `WIDTHS` budgets and the extension's `$n` substitutions. It does not judge meaning or length elsewhere; look at the language in the app (see QA below) after a large change.
+`check` validates coverage, placeholders, CLDR 48 plurals, ellipses, isolates, destructive labels, width budgets and browser `$n` substitutions. Review meaning and layout in the app.
 
 ## QA
 
-Run a translated build only through `scripts/qa/isolated-app.sh`, which uses a separate bundle id and data folder. Launch it in a language with `-AppleLanguages '(de)'` on the command line. Check the transfer table at the default window size (narrow headers), Settings at its minimum width, sheets, the inspector and the menu bar panel; `QA_PSEUDO=1` doubles every string to find layouts that break before a language does; for Arabic and Urdu add `QA_RTL=1`, since a per-app language alone leaves the window left-to-right, and check that file names with Latin script stay in one piece and that playback-style controls are not mirrored.
+Launch an isolated copy from the Debug build above. Pass the language in `QA_LANG`. Arguments after the app path are files to open.
+
+```sh
+app=build/l10n/Build/Products/Debug/Nokren.app
+QA_LANG=de scripts/qa/isolated-app.sh "$app"
+QA_LANG=ar QA_RTL=1 scripts/qa/isolated-app.sh "$app"
+QA_PSEUDO=1 scripts/qa/isolated-app.sh "$app"
+```
+
+Check the table at its default width, Settings at minimum width, sheets, the inspector and the menu bar panel. Pseudolocalization doubles strings to expose clipping. For Arabic and Urdu, force RTL layout and check that Latin filenames stay intact and playback controls keep their direction.

@@ -5,19 +5,9 @@
   </picture>
 </p>
 
-Nokren is a native macOS app that downloads, converts and transcribes on your Mac. It exists because "HEIC to JPG online" shouldn't mean mailing your photos to a stranger, and nobody remembers ffmpeg flags. One tool, reachable from the window, the menu bar, Finder, the browser and coding agents. No accounts, no telemetry, no server of its own; the network is used only for downloads you start. Free, with nothing to upsell.
+Nokren is a free Mac app for downloading media, converting files and transcribing speech. It turns PDFs into Markdown and strips tracking parameters from links. File processing stays on your Mac. No account or telemetry.
 
-- Downloads: video and audio from the sites yt-dlp supports, H.264/AAC MP4 by default, or audio only.
-- Images: JPEG, PNG, WebP, AVIF and HEIC, with resizing and removal of location and camera data.
-- Audio and video: conversion with ffmpeg (MP3, M4A, FLAC, WAV, Opus; MP4, MKV, WebM, MOV with H.264, HEVC or VP9), hardware-encoded where macOS allows.
-- Documents: PDF to Markdown. Fast and Balanced give one `.md`; Agent-Ready gives a folder with an index, sections an agent reads one at a time, page markers and the figures. Scans go through on-device OCR. Locked PDFs work; the password stays in memory.
-- Transcription: on-device speech to text with WhisperKit into TXT, SRT, VTT or JSON, with optional speaker labels. Models download only when you ask.
-- Links: strips tracking parameters and unwraps redirect links, also straight from the clipboard.
-- Presets: chains like "extract audio, then transcribe". Each step writes a new file; a failed step retries from where it stopped.
-- Everywhere: a menu bar item to drop files and links on, Finder services (right-click › Services), Share › Nokren, and an extension for Firefox and Chromium browsers.
-- For agents: the `nokren` CLI, a local MCP server confined to the folders you name, and an Agent Skill.
-
-Nothing gets overwritten. Results take a free name (`name 2.ext`) next to the original or in the folder you pick, and originals are never touched. Losing your only copy of a file is a feature other tools can keep.
+[Download the public beta](https://github.com/kiwrwby/nokren/releases) · [Changelog](CHANGELOG.md) · [Privacy](docs/privacy.md)
 
 <p align="center">
   <img src="./docs/assets/nokren-transfers.webp" alt="The transfers table with finished image, PDF, transcription and download jobs and one video conversion in progress" width="100%">
@@ -27,113 +17,83 @@ Nothing gets overwritten. Results take a free name (`name 2.ext`) next to the or
   <img src="./docs/assets/nokren-transcribe.webp" alt="The transcription sheet with the Small model on this Mac" width="49%">
 </p>
 
-## Requirements
-
-- macOS 26 or later. The app is universal, but so far it has run only on Apple silicon with macOS 27.
-- Transcription needs Apple silicon: the WhisperKit version Nokren uses crashes on Intel, so on Intel the app, the CLI and the MCP server refuse to transcribe and don't download models.
-- ffmpeg for audio and video conversion. Not bundled; the media sheet offers Install with Homebrew when Homebrew is there. Without it, transcription still reads WAV, AIFF, M4A, MP3 and the audio of MP4 and MOV.
-- yt-dlp for downloads, installed from Settings › Tools and checked against its published SHA-256.
-- 79 MB to 3.1 GB of disk per transcription model.
-
 ## Install
 
-1. Download `Nokren-<version>.dmg` from the GitHub release and compare `shasum -a 256 Nokren-<version>.dmg` with `Nokren-<version>.sha256`.
-2. Drag Nokren to Applications and open it from there.
-3. Nokren is signed ad hoc and not notarized, on purpose. macOS therefore blocks the first launch ("Apple could not verify…"). Open System Settings › Privacy & Security, click Open Anyway next to the message about Nokren, and confirm. It may ask again after an update. Don't remove the quarantine attribute or turn Gatekeeper off: it is annoying here, not wrong.
+Requires **macOS 26 or later**. The app is universal. Transcription and speech model downloads require **Apple silicon**.
 
-Share › Nokren: macOS adds share extensions turned off. Turn Nokren on in System Settings › General › Login Items & Extensions › Sharing; Nokren's Settings › General › Share Menu goes there.
+1. Get the `.dmg` and `.sha256` files from the [same release](https://github.com/kiwrwby/nokren/releases). Compare the output of `shasum -a 256 Nokren-*.dmg` with the DMG entry in the checksum file.
+2. Open the disk image, drag Nokren to Applications and launch it from there.
+3. The app is signed ad hoc and isn't notarized. If macOS can't verify Nokren and you trust the download, go to **System Settings → Privacy & Security → Open Anyway** and confirm. Leave Gatekeeper on.
 
-Browser extension: not in the stores yet. Load `Extension/` from this repository unpacked (Chrome: `chrome://extensions` › Developer mode › Load unpacked; Firefox: `about:debugging` › This Firefox › Load Temporary Add-on, which lasts until Firefox quits). Nokren registers its helper with every installed browser at launch.
+To update, replace the app in Applications. Your settings, history and models stay put.
 
-Command line and agents: Settings › Tools › Command Line and Agents copies the commands that link `nokren` onto PATH, register the MCP server with Claude Code or Codex, and link the Agent Skill. Nokren never edits an agent's configuration itself. Homebrew tap, building from source and the release process: [docs/distribution.md](docs/distribution.md).
+| Task | What you need |
+|---|---|
+| Video and audio downloads | **Settings → Tools → yt-dlp**. Nokren checks the download against the published SHA-256. |
+| Media conversion and merging separate streams | **ffmpeg**. Run `brew install ffmpeg` or use **Install with Homebrew** in the media sheet. |
+| Transcription | Choose a model in **Settings → Transcription** (79 MB to 3.1 GB). **Always Ask** is the default. Choose **Automatic** to fetch missing models or **Offline Only** to block downloads. |
+
+Transcription works without ffmpeg for WAV, AIFF, M4A, MP3, MP4 and MOV. To enable **Share → Nokren**, open **Settings → General → Share Menu**.
 
 ## Examples
 
-- Drop a folder of HEIC photos on the window, pick WebP and a size: `.webp` files appear next to the originals, in subfolders too.
-- Add Link (⌘L), paste a video link, pick Audio Only: the audio lands in Downloads.
-- Drop a PDF on the menu bar icon and run Agent-Ready Markdown: a `<name> Markdown/` folder with sections and figures.
-- In Finder, right-click recordings › Services › Transcribe with Nokren: transcripts appear next to them. The window stays out of the way.
+- **Photos.** Drop a folder of HEICs on the window, pick WebP and set a maximum size. You can strip location and camera data in the same step.
+- **Video.** Press ⌘L and paste a link. Downloads prefer H.264/AAC in MP4. Choose **Audio Only** for the soundtrack or **Whole Playlist** for the entire list.
+- **Recordings.** In Finder, right-click a file and choose **Services → Transcribe with Nokren**. Export TXT, SRT, VTT or JSON, with optional speaker labels.
+- **PDFs.** Drop a PDF on the menu bar icon. Fast and Balanced produce one Markdown file. Agent-Ready writes a folder with an index, sections and any extracted figures. Scans go through local OCR. [What gets cached](docs/privacy.md#stored-on-this-mac).
+- **Links.** Strip tracking parameters from the clipboard or use the [Firefox and Chromium extension](docs/browser-extension.md#install).
+
+Right-click a result to use it in another job. Save common steps as a preset, like extracting audio and then transcribing it. Retry picks up at the failed step.
+
+Nokren keeps the original. If `talk.txt` already exists, a new transcript and its subtitles become `talk 2.txt` and `talk 2.srt`.
 
 ## CLI
 
+Under **Settings → Tools → Command Line and Agents**, copy the command to put `nokren` on your PATH.
+
 ```sh
-nokren tools install                                   # fetch yt-dlp, verify SHA-256
-nokren download --max-height 1080 --to ~/Movies URL...
-nokren download --audio --audio-format mp3 URL
+nokren tools install                         # install yt-dlp
+nokren download --max-height 1080 --to ~/Movies "$URL"
 nokren convert --format webp --quality 80 --max-size 2560 photos/*.heic
 nokren audio --format mp3 clips/*.mp4
 nokren video --format mkv --codec hevc --max-height 1080 movie.mov
 nokren transcribe --model small --language ru --format txt,srt --download-model talk.mp4
-nokren link clean 'https://youtu.be/dQw4w9WgXcQ?si=abc&t=138'   # → https://youtu.be/dQw4w9WgXcQ?t=138
+nokren link clean 'https://youtu.be/dQw4w9WgXcQ?si=abc&t=138'
 nokren doc convert --preset agent --to ~/Notes manual.pdf
-nokren doc sections manual.pdf && nokren doc read --section s0012 manual.pdf
+nokren doc read --pages 2-4 manual.pdf
 ```
 
-`nokren --help` prints the full syntax. Result paths go to stdout, one per line; progress and errors to stderr. Exit status: 0 success, 1 a job failed, 2 usage error or unavailable model, 3 PDF password needed or wrong, 4 no such PDF section or page, 130/143 interrupted (running ffmpeg and yt-dlp stop, no partial file is left). Per-command options, JSON output and failure handling: [skills/nokren/references](skills/nokren/references).
+Set `URL` to a video link for the download example. File jobs print output paths to stdout and progress and errors to stderr. See `nokren --help`, the [command reference](skills/nokren/references) and [exit codes](skills/nokren/references/errors.md).
 
 ## Agents
 
-- Agent Skill: `skills/nokren` teaches agents the CLI and the rules for untrusted content. Link it where the agent looks for skills: `ln -s "$PWD/skills/nokren" ~/.claude/skills/nokren` for Claude Code, `<project>/.agents/skills/nokren` for Codex and OpenCode. `skills/nokren-pdf` is the older PDF-only skill; don't install both.
-- MCP server: `nokren mcp serve --root DIR` (stdio) exposes the same operations as jobs, confined to the given folders. Tools, protocol and access policy: [docs/mcp.md](docs/mcp.md).
-
-```sh
-claude mcp add --scope project nokren -- nokren mcp serve --root "$PWD"   # Claude Code
-codex mcp add nokren -- nokren mcp serve --root "$PWD"                    # Codex
-```
-
-In a sandboxed agent shell without IOSurface access (Codex `workspace-write`), HEIC/AVIF conversion and transcription fail with an error that says so; run them outside the sandbox.
+[Register the local MCP server](docs/mcp.md#clients) with Claude Code, Codex or OpenCode. Choose which folders to share with `--root`. To use the CLI directly, [link the bundled skill](docs/distribution.md#installing).
 
 ## Known limitations
 
-- No Developer ID or notarization, deliberately. No automatic updates either: install the next release over the old one.
-- No Safari extension; the browser extension isn't in the stores.
-- ffmpeg isn't bundled.
-- Shortcuts lists Nokren's actions but can't run them: macOS 27.3 refuses App Intents from an app without a Team ID, which an ad hoc signature doesn't have.
-- Share › Nokren gets HEIC photos as PNG copies, saved in the download folder, because the Share menu's Format is Automatic. To convert the originals, use Services or drop them on Nokren.
-- English and Russian have had a human review. The other 28 languages are machine-checked drafts no native speaker has read.
-- Not yet run on an Intel Mac or on macOS 26. It builds for both; whether it runs there is a matter of faith until someone tries.
-- VoiceOver and keyboard-only use are designed in but haven't had a full manual pass.
-
-Version 0.1.1, public beta: it works, it has rough edges, and they are listed above. Changes: [CHANGELOG.md](CHANGELOG.md).
+- **Share** can send a PNG copy of an HEIC photo when Format is set to Automatic. Use Finder Services or drag the original to Nokren to keep the HEIC input.
+- **Shortcuts** lists the actions but macOS 27.3 refuses to run them without a Team ID.
+- **Safari** has no extension. Install the Firefox or Chromium version manually.
+- **Intel** builds have only been checked under Rosetta. The app has been tested on Apple silicon with macOS 27. Testing on macOS 26, a full VoiceOver pass and keyboard-only testing are still pending.
+- English and Russian have been reviewed. The other 28 translations are drafts.
 
 ## Build
 
-Xcode 27, Swift 6, [XcodeGen](https://github.com/yonaskolb/XcodeGen).
+Use Xcode 27, Swift 6 and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
 
 ```sh
-swift test                      # engine tests
-swift build                     # the nokren CLI
-xcodegen generate               # Nokren.xcodeproj from project.yml
+swift test
+swift build
+xcodegen generate
 xcodebuild -project Nokren.xcodeproj -scheme Nokren -derivedDataPath build/DerivedData build
-scripts/qa/isolated-app.sh build/DerivedData/Build/Products/Debug/Nokren.app   # a copy with its own defaults and home
+scripts/qa/isolated-app.sh build/DerivedData/Build/Products/Debug/Nokren.app
 ```
 
-Opt-in suites: `CFFIXED_USER_HOME=$(mktemp -d) NOKREN_TRANSCRIBE=1 swift test --filter TranscriptionTests` downloads the base model into that home; `NOKREN_NETWORK_TESTS=1 swift test --filter NetworkTests` runs yt-dlp against YouTube and real model downloads. Release builds: [docs/distribution.md](docs/distribution.md).
-
-```text
-App/                      SwiftUI app: window, menu bar, Finder services, browser bridge
-Sources/NokrenCore/       operations, job queue, settings, history; no UI
-Sources/nokren/           CLI
-Sources/NokrenMCP/        MCP server
-Sources/NokrenBridge/     browser protocol, URL policy, socket server, host manifests
-Sources/nokren-browser-host/  native messaging relay
-Sources/CGPDFShim/        C content-stream scanner for PDF figures
-ShareExtension/           Share › Nokren
-Extension/                Firefox and Chromium extension
-skills/                   Agent Skills
-scripts/                  release build and verify, end-to-end checks, localization tools
-Vendored/libwebp/         libwebp 1.6.0, built with -O3
-```
+The last command launches a separate copy with its own settings and home directory. See [distribution](docs/distribution.md) for opt-in tests and release builds.
 
 ## Docs
 
-- [Architecture](docs/architecture.md): job flow, file safety, crash recovery, engines, decisions
-- [MCP server](docs/mcp.md): protocol, tools, access policy, client setup
-- [Browser extension](docs/browser-extension.md): protocol, security boundary, verification
-- [Privacy](docs/privacy.md): every network connection and everything stored
-- [Distribution](docs/distribution.md): build, verify, release, install
-- [Localization](docs/localization.md): workflow, checks, review policy
-- [Dependencies](docs/dependencies.md) and [third-party licenses](docs/third-party-licenses.md)
+[Architecture](docs/architecture.md) · [Browser extension](docs/browser-extension.md) · [MCP](docs/mcp.md) · [Privacy](docs/privacy.md) · [Localization](docs/localization.md) · [Dependencies](docs/dependencies.md) · [Third-party licenses](docs/third-party-licenses.md)
 
 ## License
 

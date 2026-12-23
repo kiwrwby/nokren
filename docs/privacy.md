@@ -1,44 +1,52 @@
 # Privacy
 
-Nokren has no accounts, analytics, telemetry, crash reporting, ads or server of its own. Files are processed on this Mac. This page lists every network connection it makes and everything it stores.
+Nokren processes files on your Mac. It has no accounts, ads, analytics, telemetry, crash reporter or backend.
+
+**PDF passwords stay in memory.** Exported Markdown and cached text are **unencrypted**, even for a protected PDF. Clear the document cache in **Settings → General → Documents** or run `nokren doc cache clear`. This leaves your exports in place.
 
 ## Network
 
-Nokren connects only for an operation the user, or an agent the user runs, started:
+Opening the app, converting local files, OCR, cleaning links and showing the support reminder work offline. Speech recognition and speaker identification run locally once their models are installed.
 
-| When | Where | What is sent |
-|---|---|---|
-| A download (app, menu bar, browser extension, `nokren download`, `nokren_download_media`) | The site of the link, through yt-dlp | What yt-dlp sends to fetch that page and its media |
-| Article or PDF link from the browser extension | The page's site | A plain HTTP request for that URL |
-| Installing or updating yt-dlp (Settings → Tools, `nokren tools install`) | github.com (yt-dlp releases) | Requests for the release and its `SHA2-256SUMS` |
-| Installing ffmpeg with the Install with Homebrew button (only offered when Homebrew is installed) | Homebrew's own servers, by `brew install ffmpeg` | What Homebrew sends; Nokren turns off its auto-update for this run, the user's Homebrew settings (analytics included) apply |
-| Downloading the speaker model (its Download button, `nokren models download speakers`, `--speakers --download-model`, `identify_speakers` with `allow_model_download`, or a job under Automatic) | huggingface.co | File listings and files of three folders of `argmaxinc/speakerkit-coreml` at a pinned commit; no token. Offline Only blocks it. |
-| Downloading a transcription model (the Download button, Add from Hugging Face, `--download-model`, `nokren models download`, `allow_model_download`, or a job under Automatic) | huggingface.co | The model's file listing and files at the chosen revision; no token. Offline Only blocks it. |
+| Action | Network activity |
+|---|---|
+| Download media from the app, extension, CLI or MCP | yt-dlp contacts the linked site and the services hosting its media. |
+| Save an article | The extension passes the current page's HTML to Nokren. Images remain remote links that a Markdown viewer may fetch. |
+| Convert a PDF from the browser | The browser can fetch an open PDF with your session and pass the bytes to Nokren. For a PDF link, Nokren fetches the URL without browser cookies or credentials. |
+| Install or update yt-dlp | Nokren requests the binary and `SHA2-256SUMS` from GitHub Releases. |
+| Install ffmpeg | The Homebrew button runs `brew install ffmpeg` with auto-update disabled. Your Homebrew settings, including analytics, apply. |
+| Download a model | Nokren requests file lists and model files from Hugging Face without a token. Speech models use the selected revision and tokenizer. The speaker model uses a pinned revision of `argmaxinc/speakerkit-coreml`. |
 
-Transcription, image, audio, video and PDF conversion, OCR, link cleaning, the support reminder and opening the app make no network requests. Downloads started from the browser or an agent can reach only public addresses (browser-extension.md).
+**Settings → Transcription → Model Downloads** applies to the app, CLI and MCP. **Always Ask** (default) requires a download request from you or [your agent](mcp.md#downloads). **Automatic** lets jobs fetch missing models. **Offline Only** blocks model downloads, including explicit requests from agents.
+
+[Browser and MCP media downloads](browser-extension.md#downloads-and-fetches-started-from-the-browser) are restricted to public destinations.
 
 ## Stored on this Mac
 
-| What | Where | Removed by |
+These paths are relative to `~/Library/Application Support/Nokren/`.
+
+| Data | Location | Retention |
 |---|---|---|
-| Settings | `UserDefaults` of `app.nokren.Nokren`, key `settings.v1` | Deleting the app's preferences |
-| Job history (titles, output paths, failure messages, the job's options) | `~/Library/Application Support/Nokren/history.json`, latest 300 finished and 1,000 interrupted jobs | Remove in the app; deleting the file |
-| Jobs that haven't finished (titles, sources, options), to list them after a crash | `~/Library/Application Support/Nokren/unfinished.json` | Moves into the history at the next launch; removing the jobs |
-| Where unfinished outputs are (folder path, volume, creation time), to clean them up after a crash | `~/Library/Application Support/Nokren/temporary/` | Each record goes with its folder, at the latest after 180 days |
-| Support reminder counts (date of first use, active days, number of finished jobs, recent job ids, when the note was shown or dismissed) | `~/Library/Application Support/Nokren/support.json` | Deleting the file (the note may then appear again later) |
-| Transcription models and the speaker model | `~/Library/Application Support/Nokren/models/` (the speaker model in `speakerkit-pyannote-v3/`) | Deleting the folder, or Delete in Settings → Transcription |
-| yt-dlp | `~/Library/Application Support/Nokren/bin/` | Deleting the folder |
-| Browser bridge socket | `~/Library/Application Support/Nokren/Bridge/` | Recreated at launch |
-| Document cache (converted PDFs) | `~/Library/Caches/Nokren/documents/` | Settings → General → clear, or its size limit |
-| Download and browser staging | `~/Library/Caches/Nokren/downloads/`, `…/browser/` | Removed when the job ends or at the next launch |
-| Native messaging host manifests | `NativeMessagingHosts/app.nokren.browser.json` in each installed browser's folder under `~/Library/Application Support` | Settings → Browser Extension off |
+| Job titles, paths, options and failures | `history.json` | Up to 300 finished and 1,000 interrupted jobs. Remove rows in the app to clear entries. |
+| Pending jobs, including sources and options | `unfinished.json` | Restored to history at next launch for manual retry. |
+| Temporary output locations and volume identifiers | `temporary/` | Removed with the temporary folder. Records for disconnected volumes wait up to 180 days. |
+| First use, active days, successful jobs, recent job IDs and reminder dates | `support.json` | Deleting the file resets the reminder. |
+| Speech and speaker models | `models/` by default, including `speakerkit-pyannote-v3/` | Delete in **Settings → Transcription**. Changing the model folder leaves existing models in place. |
+| yt-dlp | `bin/` | Until removed or replaced. |
+| Browser socket | `Bridge/bridge.sock` | Recreated at launch. |
 
-PDF passwords are never written anywhere; the app keeps them in memory until the conversion ends. The converted text of a protected PDF sits unencrypted in the output and the document cache.
+Outputs go next to the originals or in the folder you choose. Clearing history leaves those files alone.
 
-Speaker identification keeps nothing about a voice: embeddings live in memory for one recording, so the same person in two recordings isn't linked. Speaker names typed for a transcription appear in its outputs.
+Speaker embeddings last for one recording. Nokren doesn't link voices across recordings. Names you supply appear in the exported transcript.
 
-Nothing in these files is sent anywhere. Outputs go where the user chose (next to the original by default); originals are never modified.
+### Caches, preferences and browser data
+
+- Preferences use `UserDefaults` for `app.nokren.Nokren`, key `settings.v1`.
+- Converted PDFs live in `~/Library/Caches/Nokren/documents/`. Defaults are 2 GB and 30 days since last use. [Eviction skips active documents](architecture.md#package-cache-and-output).
+- Failed downloads can leave partial files in `~/Library/Caches/Nokren/downloads/` for retry. Launch cleanup removes unused staging folders after seven days. Under `~/Library/Caches/Nokren/browser/`, cleanup removes leftovers older than a day.
+- The [Share extension](architecture.md#finder-share-menu-and-shortcuts) stages temporary inputs in its container. The app moves accepted copies to the download folder. Unclaimed copies become eligible for cleanup after a day.
+- Each registered browser has a `NativeMessagingHosts/app.nokren.browser.json` manifest in its support folder. Turn off **Settings → General → Browser Extension** to remove this copy's registrations.
 
 ## Agents
 
-`nokren mcp serve` runs only when an agent client starts it. It reads and writes only inside the folders it was given (`--root`), logs no arguments, URLs or file contents, and keeps job state in memory only. See mcp.md, Access policy.
+An MCP client starts `nokren mcp serve` and receives tool results, which can include transcript text, document excerpts, paths and error logs. Choose the client's [allowed folders](mcp.md#access-policy) accordingly. The server keeps job state in memory, logs no tool arguments or file contents and shares the local document cache.

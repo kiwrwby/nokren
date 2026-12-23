@@ -6,7 +6,7 @@
 | [yt-dlp](https://github.com/yt-dlp/yt-dlp) `yt-dlp_macos` | Separate process; downloaded at runtime into Application Support after a SHA-256 check | Unlicense | no |
 | ffmpeg | Separate process, used by yt-dlp and by media conversion (audio extraction, video conversion; ffprobe for probing); found on the system (Homebrew) | LGPL/GPL depending on build | no |
 | [argmax-oss-swift](https://github.com/argmaxinc/argmax-oss-swift) 1.1.1, pinned exactly (WhisperKit, SpeakerKit, ArgmaxCore) | On-device speech-to-text, linked via SwiftPM; ArgmaxCore carries modified Hub/Tokenizers code from huggingface/swift-transformers 1.1.6 | MIT; vendored swift-transformers parts Apache-2.0 (see the package's `NOTICES`) | yes |
-| Whisper Core ML models from [argmaxinc/whisperkit-coreml](https://huggingface.co/argmaxinc/whisperkit-coreml) | Downloaded at runtime on explicit request into Application Support | MIT (repo); original weights `openai/whisper-*` Apache-2.0 | no |
+| Whisper Core ML models from [argmaxinc/whisperkit-coreml](https://huggingface.co/argmaxinc/whisperkit-coreml) | Downloaded to the configured model folder according to the [model download policy](privacy.md#network) | MIT (repo); original weights `openai/whisper-*` Apache-2.0 | no |
 | Whisper tokenizers from `openai/whisper-base`, `-small`, `-large-v3` | `tokenizer.json` + `tokenizer_config.json`, downloaded with the model | Apache-2.0 | no |
 | deno / node / bun | Separate process, JS runtime for yt-dlp's YouTube extractor; found on the system | MIT | no |
 
