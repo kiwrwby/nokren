@@ -3,6 +3,7 @@ import SwiftUI
 struct Sidebar: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(AppModel.self) private var model
+    @Environment(\.openSettings) private var openSettings
     @Binding var filter: TransferFilter?
 
     var body: some View {
@@ -21,11 +22,20 @@ struct Sidebar: View {
         }
         .listStyle(.sidebar)
         .safeAreaInset(edge: .bottom) {
-            if model.showsSupportReminder {
-                SupportReminderCard()
-                    .padding(Theme.Space.small)
-                    .transition(.opacity)
+            VStack(spacing: Theme.Space.small) {
+                if model.showsSupportReminder {
+                    SupportReminderCard()
+                        .transition(.opacity)
+                }
+                Button { openSettings() } label: {
+                    Label { Text("Settings") } icon: { Image(systemName: "gearshape").imageScale(.large) }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .buttonStyle(.accessoryBar)
+                .controlSize(.large)
+                .help("Settings (⌘,)")
             }
+            .padding(Theme.Space.small)
         }
         .animation(Theme.motion(reduceMotion), value: model.showsSupportReminder)
     }

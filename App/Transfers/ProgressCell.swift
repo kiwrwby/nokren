@@ -20,6 +20,8 @@ struct ProgressCell: View {
         }
         .controlSize(.small)
         .animation(Theme.motion(reduceMotion), value: transfer.fraction)
+        // The table reuses its cells: without this, a filter change slides the bar from the previous row's value.
+        .id(transfer.id)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Progress")
         .accessibilityValue(transfer.fraction.map(Formatting.percent) ?? String(localized: "Not started"))

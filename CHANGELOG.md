@@ -7,6 +7,10 @@
 - A dropped folder is read with its subfolders. Photo libraries and other packages are left alone.
 - PDF to Markdown recognizes two-column tables with numbers, and tables Vision returns with an extra empty column.
 - The drop overlay names everything it accepts.
+- Settings has a button at the bottom of the sidebar.
+- Sheets keep their height when a tab, format or preset changes; options that don't apply are dimmed instead of removed.
+- Table columns no longer slide over each other when the inspector opens or closes, and progress bars no longer move when the sidebar filter changes.
+- The Settings window is taller and scrolls to its edges.
 
 ## 0.1.0 — first public beta
 

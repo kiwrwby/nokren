@@ -5,7 +5,7 @@ struct GeneralSettings: View {
     @Environment(AppModel.self) private var model
     @AppStorage("showsMenuBarExtra") private var showsMenuBarExtra = true
     @AppStorage("notifiesOnBackground") private var notifiesOnBackground = true
-    @State private var modelBytes: Int64 = 0
+    @State private var modelBytes: Int64 = -1
     @State private var cacheBytes: Int64 = -1
     @State private var cachePackages = 0
     @State private var confirmClearCache = false
@@ -68,9 +68,8 @@ struct GeneralSettings: View {
                 ForEach(TranscriptionModel.catalog) { item in
                     ModelDownloadRow(name: item.name, title: item.displayName)
                 }
-                if modelBytes > 0 {
-                    LabeledContent("Space Used", value: String(localized: "\(Formatting.bytes(modelBytes)) on this Mac"))
-                }
+                LabeledContent("Space Used", value: modelBytes < 0 ? "…" : modelBytes == 0 ? String(localized: "Empty")
+                               : String(localized: "\(Formatting.bytes(modelBytes)) on this Mac"))
             } header: {
                 Text("Transcription")
             } footer: {

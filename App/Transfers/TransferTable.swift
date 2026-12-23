@@ -8,6 +8,7 @@ struct TransferTable: View {
     @Binding var selection: Set<Transfer.ID>
     @State private var sortOrder = [KeyPathComparator(\Transfer.date, order: .reverse)]
     @SceneStorage("transferColumns") private var columns = TableColumnCustomization<Transfer>()
+    @State private var measuredWidth: CGFloat = 800
     @State private var availableWidth: CGFloat = 800
 
     /// A tier shows only when all its columns fit at their minimum width plus about 17 pt of cell padding each.
@@ -28,76 +29,97 @@ struct TransferTable: View {
         static let speed: CGFloat = size + 12, eta: CGFloat = 40, saved: CGFloat = 44, added: CGFloat = 80
     }
 
-    enum ColumnTier: Comparable {
+    enum ColumnTier {
         case compact, medium, full
+
+        var hiddenColumns: [String] {
+            switch self {
+            case .compact: ["size", "speed", "eta", "saved", "added"]
+            case .medium: ["eta", "saved", "added"]
+            case .full: []
+            }
+        }
+    }
+
+    /// The person's columns without those that don't fit. Hidden, not left out of the table: SwiftUI appends an added
+    /// column and then slides it across its neighbors into place.
+    private var fittedColumns: Binding<TableColumnCustomization<Transfer>> {
+        Binding {
+            var fitted = columns
+            for id in tier.hiddenColumns { fitted[visibility: id] = .hidden }
+            return fitted
+        } set: { changed in
+            var saved = changed
+            for id in tier.hiddenColumns where changed[visibility: id] == .hidden { saved[visibility: id] = columns[visibility: id] }
+            columns = saved
+        }
     }
 
     var body: some View {
         let rows = model.transfers.filter(matches).sorted(using: sortOrder)
-        Table(of: Transfer.self, selection: $selection, sortOrder: $sortOrder, columnCustomization: $columns) {
+        Table(of: Transfer.self, selection: $selection, sortOrder: $sortOrder, columnCustomization: fittedColumns) {
             TableColumn("Name", value: \.title) { NameCell(transfer: $0) }
                 .width(min: Width.name, ideal: 280)
                 .customizationID("name")
                 .disabledCustomizationBehavior(.visibility)
-            if tier >= .medium {
-                // Its own key: "Size" also labels image and video dimensions, and the header has less room than they do.
-                TableColumn(String(localized: "transfer.column.size", defaultValue: "Size", comment: "Transfer table header: file size"),
-                            value: \.sortSize) { transfer in
-                    Text(transfer.sizeBytes.map(Formatting.bytes) ?? "—")
-                        .foregroundStyle(.secondary)
-                }
-                .width(min: Width.size, ideal: max(76, Width.size))
-                .alignment(.trailing)
-                .customizationID("size")
+            // Its own key: "Size" also labels image and video dimensions, and the header has less room than they do.
+            TableColumn(String(localized: "transfer.column.size", defaultValue: "Size", comment: "Transfer table header: file size"),
+                        value: \.sortSize) { transfer in
+                Text(transfer.sizeBytes.map(Formatting.bytes) ?? "—")
+                    .foregroundStyle(.secondary)
             }
+            .width(min: Width.size, ideal: max(76, Width.size))
+            .alignment(.trailing)
+            .customizationID("size")
             TableColumn("Progress", value: \.sortProgress) { ProgressCell(transfer: $0) }
                 .width(min: Width.progress, ideal: 140)
                 .customizationID("progress")
             TableColumn("Status") { StatusCell(transfer: $0) }
                 .width(min: Width.status, ideal: 130)
                 .customizationID("status")
-            if tier >= .medium {
-                TableColumn("Speed") { transfer in
-                    Text(transfer.speed.map { "\(Formatting.bytes(Int64($0)))/s" } ?? "")
-                        .foregroundStyle(.secondary)
-                }
-                .width(min: Width.speed, ideal: 80)
-                .alignment(.trailing)
-                .customizationID("speed")
-            }
-            if tier == .full {
-                TableColumn("ETA") { transfer in
-                    Text(transfer.secondsRemaining.map(Formatting.duration) ?? "")
-                        .foregroundStyle(.secondary)
-                }
-                .width(min: Width.eta, ideal: 52)
-                .alignment(.trailing)
-                .customizationID("eta")
-                TableColumn("Saved") { SavingsText(change: $0.change) }
-                    .width(min: Width.saved, ideal: 56)
-                    .alignment(.trailing)
-                    .customizationID("saved")
-                TableColumn("Added", value: \.date) { transfer in
-                    // Long month names and 12-hour times don't fit the default width in every language: the time goes
-                    // first, then the month turns numeric. The tooltip keeps the whole date.
-                    ViewThatFits(in: .horizontal) {
-                        Text(transfer.date, format: .dateTime.day().month(.abbreviated).hour().minute())
-                        Text(transfer.date, format: .dateTime.day().month(.abbreviated))
-                        Text(transfer.date, format: .dateTime.day().month(.twoDigits))
-                    }
+            TableColumn("Speed") { transfer in
+                Text(transfer.speed.map { "\(Formatting.bytes(Int64($0)))/s" } ?? "")
                     .foregroundStyle(.secondary)
-                    .help(transfer.date.formatted(date: .long, time: .shortened))
-                }
-                .width(min: Width.added, ideal: 116)
-                .customizationID("added")
             }
+            .width(min: Width.speed, ideal: 80)
+            .alignment(.trailing)
+            .customizationID("speed")
+            TableColumn("ETA") { transfer in
+                Text(transfer.secondsRemaining.map(Formatting.duration) ?? "")
+                    .foregroundStyle(.secondary)
+            }
+            .width(min: Width.eta, ideal: 52)
+            .alignment(.trailing)
+            .customizationID("eta")
+            TableColumn("Saved") { SavingsText(change: $0.change) }
+                .width(min: Width.saved, ideal: 56)
+                .alignment(.trailing)
+                .customizationID("saved")
+            TableColumn("Added", value: \.date) { transfer in
+                // Long month names and 12-hour times don't fit the default width in every language: the time goes
+                // first, then the month turns numeric. The tooltip keeps the whole date.
+                ViewThatFits(in: .horizontal) {
+                    Text(transfer.date, format: .dateTime.day().month(.abbreviated).hour().minute())
+                    Text(transfer.date, format: .dateTime.day().month(.abbreviated))
+                    Text(transfer.date, format: .dateTime.day().month(.twoDigits))
+                }
+                .foregroundStyle(.secondary)
+                .help(transfer.date.formatted(date: .long, time: .shortened))
+            }
+            .width(min: Width.added, ideal: 116)
+            .customizationID("added")
         } rows: {
             ForEach(rows) { transfer in
                 // One file per row drag: the first usable output. Other outputs drag from the inspector.
                 TableRow(transfer).itemProvider { dragItem(transfer) }
             }
         }
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { availableWidth = $0 }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { measuredWidth = $0 }
+        // Columns change once the width settles: while the inspector slides, its width runs through several tiers.
+        .task(id: measuredWidth) {
+            guard (try? await Task.sleep(for: .milliseconds(60))) != nil else { return }
+            availableWidth = measuredWidth
+        }
         .background(ColumnRefit(tier: tier))
         .monospacedDigit()
         .contextMenu(forSelectionType: Transfer.ID.self) { ids in

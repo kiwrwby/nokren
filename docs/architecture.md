@@ -299,9 +299,11 @@ Each step writes a new file. Retry resumes at the failed or stopped step, even a
 
 ### Layout
 
-The minimum window is 640 × 440 pt. The table always shows Name, Progress and Status. It adds Size and Speed at roughly 590 pt of table width and the remaining columns at 800 pt. `ColumnRefit` fits columns that appear one layout pass after a resize.
+The minimum window is 640 × 440 pt. The table always shows Name, Progress and Status. It adds Size and Speed at roughly 590 pt of table width and the remaining columns at 800 pt. `ColumnRefit` fits columns that appear one layout pass after a resize. Columns that don't fit are hidden through `TableColumnCustomization` once the width settles. The saved customization keeps the person's own choice.
 
-Below 720 pt of detail width the inspector opens as a sheet. The decision uses window and sidebar state to avoid a layout loop. Toolbar labels collapse to icons and `ViewThatFits` trims the status bar.
+Below 720 pt of detail width the inspector opens as a sheet. The decision uses window and sidebar state to avoid a layout loop. Toolbar labels collapse to icons and `ViewThatFits` trims the status bar. Settings opens from the bottom of the sidebar.
+
+SwiftUI doesn't animate a sheet's height and the sheet is centered in its window, so a choice must not change that height. Controls that don't apply are disabled, and `MediaSheet` has one height for its three modes.
 
 ### Menu bar
 

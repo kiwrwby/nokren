@@ -131,7 +131,9 @@ struct MediaSheet: View {
                 SheetPresetMenu(model: model, inputs: files)
             }
         }
+        // One height for the three tabs, so the picker stays under the pointer.
         .frame(width: 520)
+        .frame(idealHeight: 600, maxHeight: 600)
         .onChange(of: preferredMode, initial: true) { if let preferredMode { mode = preferredMode.rawValue } }
     }
 

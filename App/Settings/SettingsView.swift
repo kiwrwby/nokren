@@ -19,7 +19,6 @@ struct SettingsView: View {
                 .tabItem { Label("Tools", systemImage: "wrench.and.screwdriver") }
                 .tag("tools")
         }
-        .frame(width: 540)
-        .scenePadding()
+        .frame(width: 580, height: 520)
     }
 }

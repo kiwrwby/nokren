@@ -49,8 +49,6 @@ struct DownloadSheet: View {
                             Text("Best Available").tag(Int?.none)
                             ForEach([2160, 1440, 1080, 720, 480], id: \.self) { Text("Up to \($0)p").tag(Int?.some($0)) }
                         }
-                        Toggle("Prefer MP4 (H.264)", isOn: $store.settings.download.preferCompatible)
-                            .help("Picks H.264 and AAC streams that QuickTime plays, up to 1080p on YouTube. Nothing is re-encoded. Turn off for 4K and the best quality, usually WebM.")
                     } else {
                         Picker("Audio Format", selection: $store.settings.download.audioFormat) {
                             Text("Original (No Re-encoding)").tag(DownloadOptions.AudioFormat.original)
@@ -61,6 +59,10 @@ struct DownloadSheet: View {
                             Text("FLAC").tag(DownloadOptions.AudioFormat.flac)
                         }
                     }
+                    // Disabled, not removed, for audio: the sheet keeps its height (see OptionControls).
+                    Toggle("Prefer MP4 (H.264)", isOn: $store.settings.download.preferCompatible)
+                        .disabled(options.mode == .audio)
+                        .help("Picks H.264 and AAC streams that QuickTime plays, up to 1080p on YouTube. Nothing is re-encoded. Turn off for 4K and the best quality, usually WebM.")
                 }
                 Section("Options") {
                     Toggle("Subtitles", isOn: $store.settings.download.subtitles)

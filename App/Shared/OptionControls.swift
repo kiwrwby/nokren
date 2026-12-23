@@ -3,6 +3,9 @@ import SwiftUI
 
 // The option controls of each operation, shared by its intake sheet (bound to the saved settings) and the preset
 // editor (bound to a preset's step), so both offer the same choices.
+//
+// A control that doesn't apply is disabled, not removed: a sheet is centered in its window and SwiftUI doesn't animate its
+// height, so a missing row makes the whole sheet jump under the pointer.
 
 struct ImageFormatControls: View {
     @Binding var options: ImageConversionOptions
@@ -17,22 +20,20 @@ struct ImageFormatControls: View {
         }
         .segmentedIfFits()
         .labelsHidden()
-        if options.usesQualitySlider {
-            LabeledContent("Quality") {
-                HStack {
-                    Slider(value: $options.quality, in: 0.1...1, step: 0.01)
-                        .accessibilityValue(Formatting.percent(options.quality))
-                    Text(Formatting.percent(options.quality))
-                        .monospacedDigit()
-                        .foregroundStyle(.secondary)
-                        .frame(width: 40, alignment: .trailing)
-                        .accessibilityHidden(true)
-                }
+        LabeledContent("Quality") {
+            HStack {
+                Slider(value: $options.quality, in: 0.1...1, step: 0.01)
+                    .accessibilityValue(Formatting.percent(options.quality))
+                Text(Formatting.percent(options.quality))
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+                    .frame(width: 40, alignment: .trailing)
+                    .accessibilityHidden(true)
             }
         }
-        if options.format.hasLosslessOption {
-            Toggle("Lossless", isOn: $options.lossless)
-        }
+        .disabled(!options.usesQualitySlider)
+        Toggle("Lossless", isOn: options.format.hasLosslessOption ? $options.lossless : .constant(options.format.isAlwaysLossless))
+            .disabled(!options.format.hasLosslessOption)
     }
 }
 
@@ -57,19 +58,18 @@ struct AudioOptionsControls: View {
         }
         .segmentedIfFits()
         .labelsHidden()
-        if !options.audioFormat.isLossless {
-            LabeledContent("Quality") {
-                HStack {
-                    Slider(value: $options.audioKilobitsPerSecond, in: 96...320, step: 32)
-                        .accessibilityValue("\(Int(options.audioKilobitsPerSecond)) kb/s")
-                    Text("\(Int(options.audioKilobitsPerSecond)) kb/s")
-                        .monospacedDigit()
-                        .foregroundStyle(.secondary)
-                        .frame(width: 64, alignment: .trailing)
-                        .accessibilityHidden(true)
-                }
+        LabeledContent("Quality") {
+            HStack {
+                Slider(value: $options.audioKilobitsPerSecond, in: 96...320, step: 32)
+                    .accessibilityValue("\(Int(options.audioKilobitsPerSecond)) kb/s")
+                Text("\(Int(options.audioKilobitsPerSecond)) kb/s")
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+                    .frame(width: 64, alignment: .trailing)
+                    .accessibilityHidden(true)
             }
         }
+        .disabled(options.audioFormat.isLossless)
         Toggle("Copy Without Re-encoding", isOn: $options.copyAudioWhenPossible)
     }
 }
@@ -118,13 +118,19 @@ struct DocumentOptionsControls: View {
         }
         .segmentedIfFits()
         .labelsHidden()
-        Text(options.preset.summary)
-            .font(.callout)
-            .foregroundStyle(.secondary)
-            .fixedSize(horizontal: false, vertical: true)
-        if options.preset == .fast {
-            Toggle("Read Scanned Pages with OCR", isOn: $options.ocr)
+        // As tall as the longest summary.
+        ZStack(alignment: .topLeading) {
+            ForEach(DocumentOptions.Preset.allCases) { preset in
+                Text(preset.summary)
+                    .opacity(preset == options.preset ? 1 : 0)
+                    .accessibilityHidden(preset != options.preset)
+            }
         }
+        .font(.callout)
+        .foregroundStyle(.secondary)
+        .fixedSize(horizontal: false, vertical: true)
+        Toggle("Read Scanned Pages with OCR", isOn: options.preset == .fast ? $options.ocr : .constant(true))
+            .disabled(options.preset != .fast)
     }
 }
 

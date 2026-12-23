@@ -2,13 +2,11 @@ import NokrenCore
 import SwiftUI
 
 struct ImageSheet: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(AppModel.self) private var model
     let images: [URL]
 
     var body: some View {
         @Bindable var store = model.settings
-        let options = store.settings.image
 
         VStack(spacing: 0) {
             SheetHeader(title: title, subtitle: subtitle) {
@@ -40,7 +38,6 @@ struct ImageSheet: View {
             }
         }
         .frame(width: 520)
-        .animation(Theme.motion(reduceMotion), value: options.usesQualitySlider)
     }
 
     private var title: String {
