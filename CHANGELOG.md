@@ -2,16 +2,13 @@
 
 **english** / [русский](CHANGELOG.ru.md) · [nokren](README.md)
 
-## Unreleased
+## 0.1.1
 
 - Settings has a sidebar with one pane per topic, and every output folder is in one list.
 - File names are chosen from a list: title and ID, title, or a folder per channel. Custom still takes a yt-dlp template.
 - Subtitle languages are chosen by name. Custom still takes yt-dlp codes.
 - Transcription models are listed once, in Settings → Transcription.
 - Settings → General and the occasional sidebar note link to GitHub Sponsors. Nokren stays free with every feature; support is voluntary and unlocks nothing.
-
-## 0.1.1
-
 - Finder services are on from the start; in 0.1.0 they had to be turned on in System Settings.
 - Convert, Convert to Markdown and Transcribe from Finder no longer bring the Nokren window to the front.
 - A dropped folder is read with its subfolders. Photo libraries and other packages are left alone.
