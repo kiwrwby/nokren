@@ -1,5 +1,7 @@
 # Localization
 
+**english** / [русский](localization.ru.md) · [nokren](../README.md)
+
 Nokren ships in 30 languages. English (the source) and Russian have had a human review. The other 28 translations are machine-checked drafts.
 
 The translations are ru, uk, be, kk, uz (Latin), uz-Cyrl, de, fr, it, nl, es (Spain), es-419, pt-PT, pt-BR, pl, cs, sv, zh-Hans, zh-Hant, ja, ko, hi, bn, ur, id, vi, th, ar, tr.

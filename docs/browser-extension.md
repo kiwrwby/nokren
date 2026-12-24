@@ -1,5 +1,7 @@
 # Browser extension
 
+**english** / [русский](browser-extension.ru.md) · [nokren](../README.md)
+
 Use the toolbar popup or right-click a link to send it to Nokren. Firefox and Chromium browsers are supported. There's no Safari version or store listing.
 
 ## Install

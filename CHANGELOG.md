@@ -1,5 +1,7 @@
 # Changelog
 
+**english** / [русский](CHANGELOG.ru.md) · [nokren](README.md)
+
 ## Unreleased
 
 - Settings has a sidebar with one pane per topic, and every output folder is in one list.

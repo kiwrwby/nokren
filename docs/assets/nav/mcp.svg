@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="40" viewBox="0 0 160 40" role="img" aria-label="mcp setup">
+<title>mcp setup</title>
+<style>@media (prefers-color-scheme: dark){.a{stop-color:#101e33}.b{stop-color:#152a40}.c{stop-color:#152e43}.edge{stroke:#385874}.icon{stroke:#72e1ee}.ink{fill:#e3f7ff}}</style>
+<defs><linearGradient id="sky" x1="0" x2="1" y1="0" y2="0.4"><stop offset="0" class="a" stop-color="#eef8ff"/><stop offset="0.5" class="b" stop-color="#f5fbff"/><stop offset="1" class="c" stop-color="#ebf7ff"/></linearGradient><clipPath id="frame"><rect width="160" height="40" rx="11"/></clipPath></defs>
+<g clip-path="url(#frame)"><rect width="160" height="40" fill="url(#sky)"/></g>
+<rect x=".5" y=".5" width="159" height="39" rx="10.5" class="edge" stroke="#b2d1e3" opacity=".8" fill="none"/>
+<path transform="translate(29 11.5) scale(0.7083)" fill="none" class="icon" stroke="#116d89" stroke-width="2.05" stroke-linejoin="round" stroke-linecap="round" d="M4 5h16q1 0 1 1v4q0 1-1 1H4q-1 0-1-1V6q0-1 1-1ZM4 14h16q1 0 1 1v4q0 1-1 1H4q-1 0-1-1v-4q0-1 1-1ZM6 8h.8M6 17h.8"/>
+<text x="53" y="24.3" class="ink" fill="#12395a" font-family="Inter,-apple-system,BlinkMacSystemFont,Segoe UI,Arial,sans-serif" font-size="13.4" font-weight="600" letter-spacing="-.32">mcp setup</text>
+</svg>

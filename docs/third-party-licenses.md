@@ -1,5 +1,7 @@
 # Third-party code and licenses
 
+**english** / [русский](third-party-licenses.ru.md) · [nokren](../README.md)
+
 Inventory of what a release build contains and what it only uses at runtime. Checked 2026-11-30 against a release build from a clean clone (`scripts/release/build.sh`, commit a786bff, arm64 + x86_64): `strings` and `otool -L` on each binary, `Package.resolved`, and the vendored sources. Nokren's own code is under the NO RANSOM LICENSE (`LICENSE`, bundled as `Contents/Resources/LICENSE.txt`); its clause 5 leaves the components below under their own licenses.
 
 ## Compiled into the bundle

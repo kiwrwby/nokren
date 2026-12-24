@@ -1,5 +1,7 @@
 # Dependencies and licenses
 
+**english** / [русский](dependencies.ru.md) · [nokren](../README.md)
+
 | Dependency | How it's used | License | Shipped in the app |
 |---|---|---|---|
 | [libwebp](https://github.com/webmproject/libwebp) 1.6.0 | WebP encoding and mux, linked statically via SwiftPM | BSD-3-Clause (+ patent grant) | yes |
