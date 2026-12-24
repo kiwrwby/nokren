@@ -267,10 +267,11 @@ Not cleaned: leftovers of earlier versions (nothing proves whose they are), a fo
 
 Nokren is free with every feature. The only prompt is one card at the foot of the sidebar (`SupportReminderCard`): no dialog, notification or menu bar entry.
 
-- `SupportReminderPolicy`: 21 days after the first finished operation, 10 active days, 15 finished operations; at most once per 90 days, 180 after "Not now". "Never Show Again" and "Support Development" end it for good. Never while a job runs.
+- `SupportReminderPolicy`: 21 days after the first finished operation, 10 active days, 15 finished operations; at most once per 90 days, 180 after "Not now". "Never Show Again" ends it for good, and so does opening the support page. If macOS can't open the page, the card stays, shows the error, and nothing is recorded. Never while a job runs.
 - Only successful downloads, conversions, transcriptions and documents count; link cleaning and MCP jobs don't. App surfaces count through `AppModel.queue` (each job id once); the CLI counts its own.
 - `support.json` in Application Support, shared by the app and the CLI under `flock`. `NOKREN_SUPPORT_FILE` redirects it (tests do). Nothing leaves the Mac.
-- The destination is the `NOKREN_SUPPORT_URL` build setting (https only, empty by default). Without one there is no card and no button.
+- The address is set once, as `NOKREN_SUPPORT_URL` in `project.yml`: https://github.com/sponsors/kiwrwby in Debug and Release. It reaches the app as `NokrenSupportURL` in Info.plist. `SupportDestination` accepts only HTTPS URLs with a host and no user name; anything else, or an empty value, removes the card and the settings section. See [distribution.md](distribution.md).
+- `SupportButton`, in the card and in **Settings → General**, opens the page with `NSWorkspace`. The settings button stays after the reminder ends. Nokren doesn't ask GitHub anything and can't tell who sponsors it.
 
 ## Distribution
 

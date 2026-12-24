@@ -9,7 +9,7 @@
 #                          ad hoc: fine on this Mac, blocked by Gatekeeper anywhere else.
 #   NOKREN_NOTARY_PROFILE  notarytool keychain profile (xcrun notarytool store-credentials). Submits the
 #                          zip to Apple's notary service and staples the ticket. Needs NOKREN_SIGN_IDENTITY.
-#   NOKREN_SUPPORT_URL     https destination of "Support Development". Empty: no support action anywhere.
+#   NOKREN_SUPPORT_URL     replaces the https support page set in project.yml. Set but empty: no support action anywhere.
 #   NOKREN_ARCHS           default "arm64 x86_64".
 #   NOKREN_RELEASE_DIR     where everything is written, default build/release. A build anywhere else also leaves no
 #                          LaunchServices or Share menu registration behind.
@@ -25,7 +25,8 @@ cd "$repo"
 archs=${NOKREN_ARCHS:-"arm64 x86_64"}
 identity=${NOKREN_SIGN_IDENTITY:-}
 notary=${NOKREN_NOTARY_PROFILE:-}
-support=${NOKREN_SUPPORT_URL:-}
+support_setting=()
+(( $+NOKREN_SUPPORT_URL )) && support_setting=("NOKREN_SUPPORT_URL=$NOKREN_SUPPORT_URL")
 out=${${NOKREN_RELEASE_DIR:-build/release}:a}
 derived=$out/DerivedData
 
@@ -33,8 +34,8 @@ if [[ -n $notary && -z $identity ]]; then
   echo "NOKREN_NOTARY_PROFILE needs NOKREN_SIGN_IDENTITY: Apple notarizes only Developer ID signatures." >&2
   exit 2
 fi
-if [[ -n $support && $support != https://* ]]; then
-  echo "NOKREN_SUPPORT_URL must be an https URL." >&2
+if [[ -n ${NOKREN_SUPPORT_URL:-} && ! $NOKREN_SUPPORT_URL =~ '^https://[^/?#@[:space:]]+([/?#][^[:space:]]*)?$' ]]; then
+  echo "NOKREN_SUPPORT_URL must be an https URL without a user name or spaces." >&2
   exit 2
 fi
 
@@ -77,7 +78,7 @@ xcodegen generate --quiet
 # Signing happens below, inside-out, so the embedded CLI and skill are sealed by the app's signature.
 # DEPLOYMENT_POSTPROCESSING strips the symbol tables (half of each binary); the dSYMs stay in $derived.
 xcodebuild -project Nokren.xcodeproj -scheme Nokren -configuration Release -derivedDataPath "$derived" \
-  ARCHS="$archs" ONLY_ACTIVE_ARCH=NO NOKREN_SUPPORT_URL="$support" DEPLOYMENT_POSTPROCESSING=YES \
+  ARCHS="$archs" ONLY_ACTIVE_ARCH=NO $support_setting DEPLOYMENT_POSTPROCESSING=YES \
   CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO build -quiet
 ditto "$derived/Build/Products/Release/Nokren.app" "$out/Nokren.app"
 app=$out/Nokren.app
@@ -105,6 +106,7 @@ sign=(codesign --force --options runtime --sign "${identity:--}")
 "${sign[@]}" --entitlements ShareExtension/NokrenShare.entitlements "$app/Contents/PlugIns/NokrenShare.appex"
 "${sign[@]}" "$app"
 
+support=$(/usr/libexec/PlistBuddy -c "Print :NokrenSupportURL" "$app/Contents/Info.plist")
 version=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$app/Contents/Info.plist")
 build=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$app/Contents/Info.plist")
 zip=$out/Nokren-$version.zip

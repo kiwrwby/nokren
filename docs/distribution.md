@@ -74,7 +74,15 @@ scripts/release/build.sh
 scripts/release/verify.sh --distribution build/release/Nokren.app
 ```
 
-With a notary profile, the script submits the ZIP and DMG to Apple, staples the tickets and rebuilds the ZIP after stapling the app. Signing requires the identity above. Set `NOKREN_SUPPORT_URL` to an HTTPS URL to enable the support link. It defaults to empty.
+With a notary profile, the script submits the ZIP and DMG to Apple, staples the tickets and rebuilds the ZIP after stapling the app. Signing requires the identity above.
+
+The support link comes from `NOKREN_SUPPORT_URL` in `project.yml` and points to GitHub Sponsors. Set the variable to another HTTPS URL to replace it, or set it empty to build without support actions:
+
+```sh
+NOKREN_SUPPORT_URL= scripts/release/build.sh
+```
+
+`build.sh` and `verify.sh` reject URLs that aren't HTTPS or contain a user name or spaces. For a plain `xcodebuild`, pass `NOKREN_SUPPORT_URL=…` as a build setting.
 
 ## What isn't verified
 

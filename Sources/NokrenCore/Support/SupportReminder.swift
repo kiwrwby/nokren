@@ -113,14 +113,27 @@ public struct SupportUsageStore: Sendable {
     public func recordOperation(_ operation: UUID, at date: Date = Date()) {
         update { $0.recordOperation(operation, at: date) }
     }
+
+    /// Ends the reminders once `open` has shown the support page. If it throws, nothing changes.
+    public func suppress(isolation: isolated (any Actor)? = #isolation, after open: () async throws -> Void) async rethrows {
+        try await open()
+        update { $0.suppressed = true }
+    }
 }
 
 /// Set at build time (`NOKREN_SUPPORT_URL`); nil means nothing in the app offers to support.
 public enum SupportDestination {
     public static func url(infoValue: Any?) -> URL? {
         guard let text = (infoValue as? String)?.trimmingCharacters(in: .whitespaces), !text.isEmpty,
-              let url = URL(string: text), url.scheme == "https", url.host() != nil
+              let url = URL(string: text, encodingInvalidCharacters: false), url.scheme == "https",
+              // "https://github.com@example.com" opens example.com.
+              url.host()?.isEmpty == false, url.user() == nil, url.password() == nil
         else { return nil }
         return url
+    }
+
+    /// A build can point elsewhere; its button must not promise GitHub.
+    public static func isGitHubSponsors(_ url: URL) -> Bool {
+        url.host() == "github.com" && url.path().hasPrefix("/sponsors/")
     }
 }

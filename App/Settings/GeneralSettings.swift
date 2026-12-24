@@ -42,16 +42,20 @@ struct GeneralSettings: View {
             } footer: {
                 Text("Send images, audio, video, PDFs and web links to Nokren from the Share menu of any app. macOS adds new share extensions turned off: turn Nokren on in the extension settings, or in the list of extensions at the end of a Share menu.")
             }
-            Section {
-                Text("Nokren is free for everyone, with every feature included. No ads, accounts, subscriptions or tracking.")
-                    .foregroundStyle(.secondary)
-                if model.supportURL != nil {
-                    LabeledContent("If Nokren is useful to you") {
-                        Button("Support Development…") { model.supportDevelopment() }
+            if let url = model.supportURL {
+                Section {
+                    LabeledContent {
+                        SupportButton(url: url, alignment: .trailing)
+                    } label: {
+                        Label {
+                            Text("Support Nokren")
+                            Text("Nokren is free, with every feature. Support is voluntary and unlocks nothing extra.")
+                        } icon: {
+                            Image(systemName: "heart")
+                                .foregroundStyle(.tint)
+                        }
                     }
                 }
-            } header: {
-                Text("Support Nokren")
             }
         }
     }

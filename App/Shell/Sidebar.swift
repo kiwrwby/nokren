@@ -52,8 +52,10 @@ struct SupportReminderCard: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            Button("Support Development") { model.supportDevelopment() }
-                .controlSize(.small)
+            if let url = model.supportURL {
+                SupportButton(url: url)
+                    .controlSize(.small)
+            }
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: Theme.Space.medium) { secondaryButtons }
                 VStack(alignment: .leading, spacing: Theme.Space.tight) { secondaryButtons }

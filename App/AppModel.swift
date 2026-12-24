@@ -115,11 +115,12 @@ final class AppModel {
         supportStore.update { $0.lastShown = Date() }
     }
 
-    func supportDevelopment() {
+    func supportDevelopment() async throws {
         guard let supportURL else { return }
-        NSWorkspace.shared.open(supportURL)
+        try await supportStore.suppress {
+            _ = try await NSWorkspace.shared.open(supportURL, configuration: NSWorkspace.OpenConfiguration())
+        }
         supportReminderDue = false
-        supportStore.update { $0.suppressed = true }
     }
 
     func dismissSupportReminder(permanently: Bool) {

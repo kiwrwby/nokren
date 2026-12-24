@@ -51468,184 +51468,6 @@
         }
       }
     },
-    "If Nokren is useful to you" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "إذا كان Nokren مفيدًا لك"
-          }
-        },
-        "be" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Калі Nokren вам карысны"
-          }
-        },
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nokren আপনার কাজে লাগলে"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pokud je vám Nokren užitečný"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wenn dir Nokren nützt"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Si Nokren te resulta útil"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Si Nokren te resulta útil"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Si Nokren vous est utile"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "अगर Nokren आपके काम आता है"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jika Nokren bermanfaat bagi Anda"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se Nokren ti è utile"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nokrenが役に立っているなら"
-          }
-        },
-        "kk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nokren сізге пайдалы болса"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nokren이 유용하다면"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Als je Nokren nuttig vindt"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jeśli Nokren Ci się przydaje"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se o Nokren for útil para você"
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se o Nokren lhe é útil"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Если Nokren вам полезен"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Om du har nytta av Nokren"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "หาก Nokren มีประโยชน์กับคุณ"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nokren işinize yarıyorsa"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Якщо Nokren вам корисний"
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "اگر Nokren آپ کے کام آتا ہے"
-          }
-        },
-        "uz" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Agar Nokren sizga foydali boʻlsa"
-          }
-        },
-        "uz-Cyrl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Агар Nokren сизга фойдали бўлса"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nếu Nokren hữu ích với bạn"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "如果 Nokren 对你有帮助"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "如果 Nokren 對你有幫助"
-          }
-        }
-      }
-    },
     "Images" : {
       "localizations" : {
         "ar" : {
@@ -65362,190 +65184,12 @@
         }
       }
     },
-    "Nokren is free for everyone, with every feature included. No ads, accounts, subscriptions or tracking." : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Nokren مجاني للجميع، مع كل الميزات. لا إعلانات ولا حسابات ولا اشتراكات ولا تتبع."
-          }
-        },
-        "be" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Nokren бясплатны для ўсіх, з усімі функцыямі. Без рэкламы, уліковых запісаў, падпісак і сачэння."
-          }
-        },
-        "bn" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Nokren সবার জন্য বিনামূল্যে, সব বৈশিষ্ট্যসহ। কোনো বিজ্ঞাপন, অ্যাকাউন্ট, সাবস্ক্রিপশন বা ট্র্যাকিং নেই।"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Nokren je zdarma pro všechny a se všemi funkcemi. Žádné reklamy, účty, předplatné ani sledování."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Nokren ist für alle kostenlos, mit allen Funktionen. Ohne Werbung, Accounts, Abos oder Tracking."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Nokren es gratuito para todos, con todas las funciones incluidas. Sin anuncios, cuentas, suscripciones ni rastreo."
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Nokren es gratuito para todos, con todas las funciones incluidas. Sin anuncios, cuentas, suscripciones ni rastreo."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Nokren est gratuit pour tous, avec toutes les fonctionnalités. Ni publicité, ni compte, ni abonnement, ni pistage."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Nokren सभी के लिए मुफ़्त है, हर सुविधा के साथ। कोई विज्ञापन, खाता, सब्सक्रिप्शन या ट्रैकिंग नहीं।"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Nokren gratis untuk semua orang, dengan semua fitur. Tanpa iklan, akun, langganan, atau pelacakan."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Nokren è gratuito per tutti, con tutte le funzioni incluse. Niente pubblicità, account, abbonamenti o tracciamento."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Nokrenはすべての機能を含め、誰でも無料で使えます。広告、アカウント、サブスクリプション、トラッキングはありません。"
-          }
-        },
-        "kk" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Nokren барлығына тегін, барлық мүмкіндіктерімен. Жарнамасыз, тіркелгісіз, жазылымсыз және бақылаусыз."
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Nokren은 모든 기능을 포함하여 누구나 무료로 사용할 수 있습니다. 광고, 계정, 구독, 추적이 없습니다."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Nokren is gratis voor iedereen, met alle functies. Geen advertenties, accounts, abonnementen of tracking."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Nokren jest bezpłatny dla wszystkich, ze wszystkimi funkcjami. Bez reklam, kont, subskrypcji i śledzenia."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "O Nokren é gratuito para todos, com todos os recursos incluídos. Sem anúncios, contas, assinaturas ou rastreamento."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "O Nokren é gratuito para todos, com todas as funcionalidades. Sem anúncios, contas, subscrições ou rastreio."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nokren бесплатен для всех и со всеми функциями. Без рекламы, аккаунтов, подписок и слежки."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Nokren är gratis för alla, med alla funktioner. Inga annonser, konton, prenumerationer eller spårning."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Nokren ใช้ได้ฟรีสำหรับทุกคน พร้อมทุกคุณสมบัติ ไม่มีโฆษณา บัญชี การสมัครสมาชิก หรือการติดตาม"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Nokren herkes için ücretsizdir ve tüm özellikleri içerir. Reklam, hesap, abonelik veya izleme yoktur."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Nokren безкоштовний для всіх, з усіма функціями. Без реклами, облікових записів, підписок і стеження."
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Nokren سب کے لیے مفت ہے، ہر خصوصیت کے ساتھ۔ کوئی اشتہار، اکاؤنٹ، سبسکرپشن یا ٹریکنگ نہیں۔"
-          }
-        },
-        "uz" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Nokren hamma uchun bepul, barcha imkoniyatlari ochiq. Reklama, hisob, obuna va kuzatuv yoʻq."
-          }
-        },
-        "uz-Cyrl" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Nokren ҳамма учун бепул, барча имкониятлари очиқ. Реклама, ҳисоб, обуна ва кузатув йўқ."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Nokren miễn phí cho mọi người, có đầy đủ mọi tính năng. Không quảng cáo, tài khoản, gói đăng ký hay theo dõi."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Nokren 对所有人免费，包含全部功能。没有广告、账户、订阅或跟踪。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Nokren 對所有人免費，包含所有功能。沒有廣告、帳號、訂閱或追蹤。"
-          }
-        }
-      }
-    },
     "Nokren is free, with every feature and no ads. If it saves you time, you can support its development." : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Nokren مجاني، مع كل الميزات وبلا إعلانات. إذا وفّر لك الوقت، يمكنك دعم تطويره."
+            "value" : "تطبيق Nokren مجاني، مع كل الميزات وبلا إعلانات. إذا وفّر لك الوقت، يمكنك دعم تطويره."
           }
         },
         "be" : {
@@ -65683,7 +65327,7 @@
         "ur" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Nokren مفت ہے، ہر خصوصیت کے ساتھ اور بغیر اشتہارات کے۔ اگر اس سے آپ کا وقت بچتا ہے تو آپ اس کی تیاری میں مدد کر سکتے ہیں۔"
+            "value" : "ایپ Nokren مفت ہے، ہر خصوصیت کے ساتھ اور بغیر اشتہارات کے۔ اگر اس سے آپ کا وقت بچتا ہے تو آپ اس کی تیاری میں مدد کر سکتے ہیں۔"
           }
         },
         "uz" : {
@@ -65714,6 +65358,184 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Nokren 免費提供所有功能，且沒有廣告。如果它為你節省了時間，你可以支持它的開發。"
+          }
+        }
+      }
+    },
+    "Nokren is free, with every feature. Support is voluntary and unlocks nothing extra." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "تطبيق Nokren مجاني، مع كل الميزات. الدعم طوعي ولا يفتح أي ميزات إضافية."
+          }
+        },
+        "be" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nokren бясплатны, з усімі функцыямі. Падтрымка добраахвотная і нічога дадаткова не адкрывае."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nokren বিনামূল্যে, সব বৈশিষ্ট্যসহ। সহায়তা স্বেচ্ছামূলক এবং এতে বাড়তি কিছু আনলক হয় না।"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nokren je zdarma, se všemi funkcemi. Podpora je dobrovolná a nic navíc neodemyká."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nokren ist kostenlos, mit allen Funktionen. Unterstützung ist freiwillig und schaltet nichts Zusätzliches frei."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nokren es gratuito, con todas las funciones. El apoyo es voluntario y no desbloquea nada adicional."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nokren es gratuito, con todas las funciones. El apoyo es voluntario y no desbloquea nada adicional."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nokren est gratuit et complet. Le soutien est facultatif et ne débloque rien de plus."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nokren मुफ़्त है, हर सुविधा के साथ। सहयोग स्वैच्छिक है और इससे कुछ अतिरिक्त अनलॉक नहीं होता।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nokren gratis, dengan semua fitur. Dukungan bersifat sukarela dan tidak membuka fitur tambahan apa pun."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nokren è gratuito e completo. Il sostegno è volontario e non sblocca nulla in più."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nokrenは無料で、すべての機能が使えます。支援は任意で、追加の機能が使えるようになることはありません。"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nokren тегін, барлық мүмкіндіктерімен. Қолдау ерікті және қосымша ештеңе ашпайды."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nokren은 무료이며 모든 기능을 제공합니다. 후원은 자발적이며 추가로 잠금 해제되는 기능은 없습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nokren is gratis, met alle functies. Steunen is vrijwillig en ontgrendelt niets extra’s."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nokren jest bezpłatny i ma wszystkie funkcje. Wsparcie jest dobrowolne i nie odblokowuje niczego dodatkowego."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "O Nokren é gratuito, com todos os recursos. O apoio é voluntário e não desbloqueia nada a mais."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "O Nokren é gratuito, com todas as funcionalidades. O apoio é voluntário e não desbloqueia nada adicional."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nokren бесплатен, со всеми функциями. Поддержка добровольная и ничего дополнительно не открывает."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nokren är gratis, med alla funktioner. Stöd är frivilligt och låser inte upp något extra."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nokren ใช้ได้ฟรี มีทุกคุณสมบัติ การสนับสนุนเป็นไปโดยสมัครใจและไม่ได้ปลดล็อกสิ่งใดเพิ่มเติม"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nokren ücretsizdir ve tüm özellikleri içerir. Destek gönüllüdür ve ek hiçbir şeyin kilidini açmaz."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nokren безкоштовний, з усіма функціями. Підтримка добровільна й нічого додатково не відкриває."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ایپ Nokren مفت ہے، ہر خصوصیت کے ساتھ۔ مدد رضاکارانہ ہے اور اس سے کوئی اضافی چیز نہیں کھلتی۔"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nokren bepul, barcha imkoniyatlari ochiq. Qoʻllab-quvvatlash ixtiyoriy va qoʻshimcha hech narsa ochmaydi."
+          }
+        },
+        "uz-Cyrl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nokren бепул, барча имкониятлари очиқ. Қўллаб-қувватлаш ихтиёрий ва қўшимча ҳеч нарса очмайди."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nokren miễn phí, có mọi tính năng. Việc ủng hộ là tự nguyện và không mở khóa thêm gì."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nokren 免费提供全部功能。支持完全自愿，不会解锁任何额外内容。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nokren 免費提供所有功能。支持完全自願，不會解鎖任何額外內容。"
           }
         }
       }
@@ -73573,6 +73395,184 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "打開可搜尋的語言列表"
+          }
+        }
+      }
+    },
+    "Opens in your browser" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "يُفتح في متصفحك"
+          }
+        },
+        "be" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Адкрыецца ў браўзеры"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "আপনার ব্রাউজারে খোলে"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Otevře se v prohlížeči"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Wird in deinem Browser geöffnet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Se abre en tu navegador"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Se abre en tu navegador"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "S’ouvre dans votre navigateur"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "आपके ब्राउज़र में खुलता है"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dibuka di browser Anda"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Si apre nel browser"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ブラウザで開きます"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Браузерде ашылады"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "브라우저에서 열립니다"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Wordt in je browser geopend"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Otwiera się w przeglądarce"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Abre no seu navegador"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Abre no seu navegador"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Откроется в браузере"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Öppnas i din webbläsare"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "เปิดในเบราว์เซอร์ของคุณ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tarayıcınızda açılır"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Відкриється у браузері"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "آپ کے براؤزر میں کھلتا ہے"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Brauzerda ochiladi"
+          }
+        },
+        "uz-Cyrl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Браузерда очилади"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mở trong trình duyệt của bạn"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "在浏览器中打开"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "在瀏覽器中打開"
           }
         }
       }
@@ -92599,184 +92599,6 @@
         }
       }
     },
-    "Support Development…" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "دعم التطوير…"
-          }
-        },
-        "be" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Падтрымаць распрацоўку…"
-          }
-        },
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "উন্নয়নে সহায়তা করুন…"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Podpořit vývoj…"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Entwicklung unterstützen …"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apoyar el desarrollo…"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apoyar el desarrollo…"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Soutenir le développement…"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "विकास में सहयोग करें…"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dukung Pengembangan…"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sostieni lo sviluppo…"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "開発を支援…"
-          }
-        },
-        "kk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Дамуды қолдау…"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "개발 후원…"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Steun de ontwikkeling…"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wesprzyj rozwój…"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apoiar o Desenvolvimento…"
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apoiar o desenvolvimento…"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Поддержать разработку…"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stöd utvecklingen…"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "สนับสนุนการพัฒนา…"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Geliştirmeyi Destekle…"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Підтримати розробку…"
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "تیاری میں مدد کریں…"
-          }
-        },
-        "uz" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rivojlanishni qoʻllab-quvvatlash…"
-          }
-        },
-        "uz-Cyrl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ривожланишни қўллаб-қувватлаш…"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ủng hộ phát triển…"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "支持开发…"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "支持開發⋯"
-          }
-        }
-      }
-    },
     "Support Nokren" : {
       "localizations" : {
         "ar" : {
@@ -92920,7 +92742,7 @@
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nokren کی مدد کریں"
+            "value" : "ایپ Nokren کی مدد کریں"
           }
         },
         "uz" : {

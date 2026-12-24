@@ -111,6 +111,43 @@ struct SupportReminderTests {
         #expect(SupportDestination.url(infoValue: "https://example.com/donate")?.host() == "example.com")
     }
 
+    @Test(arguments: ["https://", "https:///sponsors", "https://github.com@example.com/", "https://user:pw@example.com/", "https://exa mple.com/",
+                      "https://example.com/a b", "javascript:alert(1)", "file:///etc/passwd", "github.com/sponsors/kiwrwby", "x-apple.systempreferences:com.apple.preference"])
+    func malformedAndUnsafeDestinationsAreRefused(text: String) {
+        #expect(SupportDestination.url(infoValue: text) == nil)
+    }
+
+    @Test func onlyGitHubSponsorsIsNamedSo() throws {
+        let named = ["https://github.com/sponsors/kiwrwby": true, "https://github.com/kiwrwby": false,
+                     "https://example.com/sponsors/kiwrwby": false, "https://github.com.example.com/sponsors/kiwrwby": false]
+        for (text, expected) in named {
+            #expect(SupportDestination.isGitHubSponsors(try #require(URL(string: text))) == expected, "\(text)")
+        }
+    }
+
+    /// The address in project.yml: ours, and nothing appended that could identify or track anyone.
+    @Test func theDefaultDestinationIsPlain() throws {
+        let project = try String(contentsOf: URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../project.yml"), encoding: .utf8)
+        let setting = try #require(project.firstMatch(of: /NOKREN_SUPPORT_URL: (\S+)/)).1
+        let url = try #require(SupportDestination.url(infoValue: String(setting)))
+        #expect(url.absoluteString == "https://github.com/sponsors/kiwrwby")
+    }
+
+    @Test func remindersEndOnlyWhenThePageOpened() async throws {
+        let file = FileManager.default.temporaryDirectory.appending(path: "nokren-support-\(UUID().uuidString)/support.json")
+        defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
+        let store = SupportUsageStore(fileURL: file)
+        let ready = usage()
+        store.update { $0 = ready }
+
+        await #expect(throws: CocoaError.self) { try await store.suppress { throw CocoaError(.fileNoSuchFile) } }
+        #expect(store.load() == ready)
+        #expect(policy.isDue(store.load(), now: day(30), isBusy: false))
+
+        await store.suppress {}
+        #expect(SupportUsageStore(fileURL: file).load().suppressed)
+    }
+
     /// The CLI counts its own successful jobs, into the file NOKREN_SUPPORT_FILE names.
     @Test func cliCountsSuccessfulJobsOnly() async throws {
         let bundlePath = try #require(ProcessInfo.processInfo.arguments.first { $0.contains(".xctest/") })

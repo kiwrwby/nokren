@@ -6,6 +6,7 @@
 - File names are chosen from a list: title and ID, title, or a folder per channel. Custom still takes a yt-dlp template.
 - Subtitle languages are chosen by name. Custom still takes yt-dlp codes.
 - Transcription models are listed once, in Settings → Transcription.
+- Settings → General and the occasional sidebar note link to GitHub Sponsors. Nokren stays free with every feature; support is voluntary and unlocks nothing.
 
 ## 0.1.1
 

@@ -93,8 +93,8 @@ version=$(info CFBundleShortVersionString)
 [[ -n $version ]] && pass "version $version ($(info CFBundleVersion))" || fail "version" "CFBundleShortVersionString missing"
 support=$(info NokrenSupportURL)
 if [[ -z $support ]]; then pass "support URL empty: no support action in this build"
-elif [[ $support == https://* ]]; then pass "support URL $support"
-else fail "support URL" "'$support' is neither empty nor https"; fi
+elif [[ $support =~ '^https://[^/?#@[:space:]]+([/?#][^[:space:]]*)?$' ]]; then pass "support URL $support"
+else fail "support URL" "'$support' is neither empty nor an https URL without a user name"; fi
 
 [[ -s $app/Contents/Resources/ThirdPartyNotices.txt ]] && pass "third-party notices bundled" || fail "third-party notices bundled" "Resources/ThirdPartyNotices.txt missing"
 license=${0:A:h:h:h}/LICENSE

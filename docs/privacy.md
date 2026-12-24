@@ -16,6 +16,7 @@ Opening the app, converting local files, OCR, cleaning links and showing the sup
 | Install or update yt-dlp | Nokren requests the binary and `SHA2-256SUMS` from GitHub Releases. |
 | Install ffmpeg | The Homebrew button runs `brew install ffmpeg` with auto-update disabled. Your Homebrew settings, including analytics, apply. |
 | Download a model | Nokren requests file lists and model files from Hugging Face without a token. Speech models use the selected revision and tokenizer. The speaker model uses a pinned revision of `argmaxinc/speakerkit-coreml`. |
+| Open the support page | Your browser opens GitHub Sponsors. Nokren makes no request itself and adds nothing to the address: no usage counts, identifiers or referral tags. |
 
 **Settings → Transcription → Model Downloads** applies to the app, CLI and MCP. **Always Ask** (default) requires a download request from you or [your agent](mcp.md#downloads). **Automatic** lets jobs fetch missing models. **Offline Only** blocks model downloads, including explicit requests from agents.
 
@@ -30,7 +31,7 @@ These paths are relative to `~/Library/Application Support/Nokren/`.
 | Job titles, paths, options and failures | `history.json` | Up to 300 finished and 1,000 interrupted jobs. Remove rows in the app to clear entries. |
 | Pending jobs, including sources and options | `unfinished.json` | Restored to history at next launch for manual retry. |
 | Temporary output locations and volume identifiers | `temporary/` | Removed with the temporary folder. Records for disconnected volumes wait up to 180 days. |
-| First use, active days, successful jobs, recent job IDs and reminder dates | `support.json` | Deleting the file resets the reminder. |
+| First use, active days, successful jobs, recent job IDs and reminder dates | `support.json` | Never sent anywhere. Deleting the file resets the reminder. |
 | Speech and speaker models | `models/` by default, including `speakerkit-pyannote-v3/` | Delete in **Settings → Transcription**. Changing the model folder leaves existing models in place. |
 | yt-dlp | `bin/` | Until removed or replaced. |
 | Browser socket | `Bridge/bridge.sock` | Recreated at launch. |

@@ -44,7 +44,7 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSApplicationCategoryType: public.app-category.utilities
         NSHumanReadableCopyright: ""
-        # "Support Development" destination; empty (the default) hides every support action. See docs/distribution.md.
+        # From the build setting below; an empty value hides every support action. See docs/distribution.md.
         NokrenSupportURL: $(NOKREN_SUPPORT_URL)
         # "Open With → Nokren" and drops on its Dock or Finder toolbar icon, without becoming the default app.
         CFBundleDocumentTypes:
@@ -104,7 +104,7 @@ targets:
         # String Catalog extraction (App/Resources/Localizable.xcstrings): English source, Russian translation.
         SWIFT_EMIT_LOC_STRINGS: YES
         LOCALIZATION_PREFERS_STRING_CATALOGS: YES
-        NOKREN_SUPPORT_URL: ""
+        NOKREN_SUPPORT_URL: https://github.com/sponsors/kiwrwby
         SWIFT_VERSION: "6.0"
         ENABLE_HARDENED_RUNTIME: YES
         DEAD_CODE_STRIPPING: YES
