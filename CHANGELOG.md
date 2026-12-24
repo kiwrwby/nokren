@@ -18,6 +18,7 @@
 - Sheets keep their height when a tab, format or preset changes; options that don't apply are dimmed instead of removed.
 - Table columns no longer slide over each other when the inspector opens or closes, and progress bars no longer move when the sidebar filter changes.
 - The Settings window is taller and scrolls to its edges.
+- The inspector shows a file icon for folders and SRT files instead of an empty square.
 
 ## 0.1.0 — first public beta
 

@@ -6,13 +6,15 @@ struct Thumbnail: View {
     let url: URL
     var size: CGFloat = 20
     @Environment(\.displayScale) private var displayScale
-    @State private var image: NSImage?
+    @State private var preview: QLThumbnailRepresentation?
 
     var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: Theme.Radius.thumbnail).fill(.quaternary)
-            if let image {
-                Image(nsImage: image)
+            if preview?.type != .icon {
+                RoundedRectangle(cornerRadius: Theme.Radius.thumbnail).fill(.quaternary)
+            }
+            if let preview {
+                Image(nsImage: preview.nsImage)
                     .resizable()
                     .scaledToFill()
                     .transition(.opacity)
@@ -20,13 +22,14 @@ struct Thumbnail: View {
         }
         .frame(width: size, height: size)
         .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.thumbnail))
-        .animation(Theme.motion(reduceMotion), value: image != nil)
+        .animation(Theme.motion(reduceMotion), value: preview != nil)
         .task(id: url) { await load() }
         .accessibilityHidden(true)
     }
 
     private func load() async {
-        let request = QLThumbnailGenerator.Request(fileAt: url, size: CGSize(width: size, height: size), scale: displayScale, representationTypes: .thumbnail)
-        image = try? await QLThumbnailGenerator.shared.generateBestRepresentation(for: request).nsImage
+        // Folders and some text formats (SRT) have no thumbnail; `.all` falls back to the file's icon.
+        let request = QLThumbnailGenerator.Request(fileAt: url, size: CGSize(width: size, height: size), scale: displayScale, representationTypes: .all)
+        preview = try? await QLThumbnailGenerator.shared.generateBestRepresentation(for: request)
     }
 }
