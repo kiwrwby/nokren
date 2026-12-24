@@ -5,7 +5,12 @@
   </picture>
 </p>
 
-**english** / [русский](README.ru.md) · [download the beta](https://github.com/kiwrwby/nokren/releases) · [changelog](CHANGELOG.md) · [privacy](docs/privacy.md)
+<p align="center">
+  <a href="https://github.com/kiwrwby/nokren/releases"><img src="./docs/assets/nav/download.svg" alt="download beta" width="160"></a>
+  <a href="CHANGELOG.md"><img src="./docs/assets/nav/changes.svg" alt="changelog" width="160"></a>
+  <a href="docs/privacy.md"><img src="./docs/assets/nav/privacy.svg" alt="privacy" width="160"></a>
+  <a href="README.ru.md"><img src="./docs/assets/nav/language.svg" alt="русский" width="160"></a>
+</p>
 
 nokren is a free mac app for downloading videos, converting files and transcribing recordings locally.
 
@@ -50,6 +55,7 @@ nokren never overwrites a file. if `talk.txt` already exists, the next pair is `
 **settings → tools → command line and agents** has the command to put `nokren` on your `PATH`. set `URL` to a video link for the download example.
 
 ```sh
+nokren --help
 nokren tools install
 nokren download --max-height 1080 --to ~/Movies "$URL"
 nokren convert --format webp --quality 80 --max-size 2560 photos/*.heic
@@ -61,7 +67,12 @@ nokren doc convert --preset agent --to ~/Notes manual.pdf
 nokren doc read --pages 2-4 manual.pdf
 ```
 
-`nokren --help` · [commands](skills/nokren/references) · [exit codes](skills/nokren/references/errors.md) · [mcp setup](docs/mcp.md#clients) · [agent skill](docs/distribution.md#installing)
+<p align="center">
+  <a href="skills/nokren/references"><img src="./docs/assets/nav/commands.svg" alt="commands" width="160"></a>
+  <a href="skills/nokren/references/errors.md"><img src="./docs/assets/nav/exit-codes.svg" alt="exit codes" width="160"></a>
+  <a href="docs/mcp.md#clients"><img src="./docs/assets/nav/mcp.svg" alt="mcp setup" width="160"></a>
+  <a href="docs/distribution.md#installing"><img src="./docs/assets/nav/skill.svg" alt="agent skill" width="160"></a>
+</p>
 
 ## limitations
 
@@ -83,4 +94,11 @@ xcodebuild -project Nokren.xcodeproj -scheme Nokren -derivedDataPath build/Deriv
 scripts/qa/isolated-app.sh build/DerivedData/Build/Products/Debug/Nokren.app
 ```
 
-[release builds](docs/distribution.md) · [architecture](docs/architecture.md) · [localization](docs/localization.md) · [dependencies](docs/dependencies.md) · [third-party licenses](docs/third-party-licenses.md) · [no ransom license](LICENSE)
+<p align="center">
+  <a href="docs/distribution.md"><img src="./docs/assets/nav/release.svg" alt="release builds" width="216"></a>
+  <a href="docs/architecture.md"><img src="./docs/assets/nav/architecture.svg" alt="architecture" width="216"></a>
+  <a href="docs/localization.md"><img src="./docs/assets/nav/localization.svg" alt="localization" width="216"></a><br>
+  <a href="docs/dependencies.md"><img src="./docs/assets/nav/dependencies.svg" alt="dependencies" width="216"></a>
+  <a href="docs/third-party-licenses.md"><img src="./docs/assets/nav/third-party.svg" alt="third-party licenses" width="216"></a>
+  <a href="LICENSE"><img src="./docs/assets/nav/license.svg" alt="no ransom license" width="216"></a>
+</p>

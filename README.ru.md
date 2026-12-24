@@ -5,7 +5,12 @@
   </picture>
 </p>
 
-[english](README.md) / **русский** · [скачать бету](https://github.com/kiwrwby/nokren/releases) · [что нового](CHANGELOG.ru.md) · [приватность](docs/privacy.ru.md)
+<p align="center">
+  <a href="https://github.com/kiwrwby/nokren/releases"><img src="./docs/assets/nav/download.ru.svg" alt="скачать бету" width="160"></a>
+  <a href="CHANGELOG.ru.md"><img src="./docs/assets/nav/changes.ru.svg" alt="что нового" width="160"></a>
+  <a href="docs/privacy.ru.md"><img src="./docs/assets/nav/privacy.ru.svg" alt="приватность" width="160"></a>
+  <a href="README.md"><img src="./docs/assets/nav/language.ru.svg" alt="english" width="160"></a>
+</p>
 
 nokren — бесплатная утилита для macos. скачивает видео, конвертирует файлы и расшифровывает записи прямо на маке.
 
@@ -50,6 +55,7 @@ nokren не перезаписывает файлы. если `talk.txt` уже 
 в разделе **«настройки → инструменты → командная строка и агенты»** есть команда, которая добавит `nokren` в `PATH`. для примера со скачиванием запиши ссылку на видео в `URL`.
 
 ```sh
+nokren --help
 nokren tools install
 nokren download --max-height 1080 --to ~/Movies "$URL"
 nokren convert --format webp --quality 80 --max-size 2560 photos/*.heic
@@ -61,7 +67,12 @@ nokren doc convert --preset agent --to ~/Notes manual.pdf
 nokren doc read --pages 2-4 manual.pdf
 ```
 
-`nokren --help` · [команды (en)](skills/nokren/references) · [коды выхода (en)](skills/nokren/references/errors.md) · [настройка mcp](docs/mcp.ru.md#клиенты) · [скилл для агентов](docs/distribution.ru.md#установка)
+<p align="center">
+  <a href="skills/nokren/references"><img src="./docs/assets/nav/commands.ru.svg" alt="команды (en)" width="160"></a>
+  <a href="skills/nokren/references/errors.md"><img src="./docs/assets/nav/exit-codes.ru.svg" alt="коды выхода (en)" width="160"></a>
+  <a href="docs/mcp.ru.md#клиенты"><img src="./docs/assets/nav/mcp.ru.svg" alt="настройка mcp" width="160"></a>
+  <a href="docs/distribution.ru.md#установка"><img src="./docs/assets/nav/skill.ru.svg" alt="скилл для агентов" width="160"></a>
+</p>
 
 ## ограничения
 
@@ -83,4 +94,11 @@ xcodebuild -project Nokren.xcodeproj -scheme Nokren -derivedDataPath build/Deriv
 scripts/qa/isolated-app.sh build/DerivedData/Build/Products/Debug/Nokren.app
 ```
 
-[сборка релиза](docs/distribution.ru.md) · [архитектура](docs/architecture.ru.md) · [локализация](docs/localization.ru.md) · [зависимости](docs/dependencies.ru.md) · [сторонние лицензии](docs/third-party-licenses.ru.md) · [no ransom license](LICENSE)
+<p align="center">
+  <a href="docs/distribution.ru.md"><img src="./docs/assets/nav/release.ru.svg" alt="сборка релиза" width="216"></a>
+  <a href="docs/architecture.ru.md"><img src="./docs/assets/nav/architecture.ru.svg" alt="архитектура" width="216"></a>
+  <a href="docs/localization.ru.md"><img src="./docs/assets/nav/localization.ru.svg" alt="локализация" width="216"></a><br>
+  <a href="docs/dependencies.ru.md"><img src="./docs/assets/nav/dependencies.ru.svg" alt="зависимости" width="216"></a>
+  <a href="docs/third-party-licenses.ru.md"><img src="./docs/assets/nav/third-party.ru.svg" alt="сторонние лицензии" width="216"></a>
+  <a href="LICENSE"><img src="./docs/assets/nav/license.svg" alt="no ransom license" width="216"></a>
+</p>
