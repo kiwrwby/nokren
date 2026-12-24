@@ -5,11 +5,9 @@
   </picture>
 </p>
 
-**english** / [русский](README.ru.md) · [download the beta](https://github.com/kiwrwby/nokren/releases) · [changelog](CHANGELOG.md)
+**english** / [русский](README.ru.md) · [download the beta](https://github.com/kiwrwby/nokren/releases) · [changelog](CHANGELOG.md) · [privacy](docs/privacy.md)
 
-i was too lazy to upload an 8 gb video to some website just to get the audio back. apparently i wasn't too lazy to write a whole mac app for it.
-
-nokren also downloads videos, converts photos, audio and video, transcribes recordings, turns pdfs into markdown and cleans up links. files stay on your mac. free, no account, no telemetry.
+nokren is a free mac app for downloading videos, converting files and transcribing recordings locally.
 
 <p align="center">
   <img src="./docs/assets/nokren-transfers.webp" alt="The transfers table with finished image, PDF, transcription and download jobs and one video conversion in progress" width="100%">
@@ -29,21 +27,23 @@ nokren also downloads videos, converts photos, audio and video, transcribes reco
 
 to update, replace the app. your history, settings and models stay put.
 
-## what you can do with it
+## usage
 
-**download a video.** install `yt-dlp` in **settings → tools**. hit ⌘l and paste a link. nokren prefers mp4 with h.264 and aac. a link from a playlist gets you one video. there's a checkbox if you really did want all 83.
+**download a video.** install `yt-dlp` in **settings → tools**. hit ⌘l and paste a link. nokren prefers mp4 with h.264 and aac. playlist links with a video id download just that video unless you select **whole playlist**.
 
-right-click the finished download to pull out the audio, convert it or get a transcript. conversion and merging separate streams need `ffmpeg`. run `brew install ffmpeg` or click **install with homebrew**.
+right-click a finished download to extract audio, convert the file or get a transcript. converting media and merging separate streams require `ffmpeg`. run `brew install ffmpeg` or click **install with homebrew**.
 
 **get subtitles.** right-click a recording in finder → **services → transcribe with nokren**. pick a model in **settings → transcription** (79 mb to 3.1 gb). you can label speakers and export txt, srt, vtt and json together. wav, aiff, m4a, mp3, mp4 and mov work without ffmpeg. [model download settings](docs/privacy.md#network)
 
-save “extract audio → transcribe” as a preset if you do this a lot. if the second step fails, retry starts there. originals stay put. if `talk.txt` already exists, the next pair is `talk 2.txt` and `talk 2.srt`.
+you can save “extract audio → transcribe” as a preset. if transcription fails, **retry** skips the audio extraction step.
 
-**convert a whole folder of photos.** drop it on the window. pick jpeg, png, webp, avif or heic. you can resize everything and strip camera and location data in the same pass. subfolders count too.
+nokren never overwrites a file. if `talk.txt` already exists, the next pair is `talk 2.txt` and `talk 2.srt`.
+
+**convert photos.** drop a folder on the window and choose jpeg, png, webp, avif or heic. you can resize photos and remove camera and location data in the same pass. nokren includes subfolders.
 
 **get text out of a pdf.** drop it on the menu bar icon. fast and balanced give you one markdown file. agent-ready gives you a folder with sections, an index and figures. scans go through local ocr. [what stays in the cache](docs/privacy.md#stored-on-this-mac)
 
-**clean links.** from the clipboard or the [firefox / chromium extension](docs/browser-extension.md#install). `si=…` goes, `t=138` stays.
+**clean links.** enable clipboard cleaning or use the [firefox / chromium extension](docs/browser-extension.md#install). on youtube links, nokren removes the tracking parameter `si=…` and keeps the timestamp `t=138`.
 
 ## cli
 
@@ -63,10 +63,10 @@ nokren doc read --pages 2-4 manual.pdf
 
 `nokren --help` · [commands](skills/nokren/references) · [exit codes](skills/nokren/references/errors.md) · [mcp setup](docs/mcp.md#clients) · [agent skill](docs/distribution.md#installing)
 
-## the fine print
+## limitations
 
 - enable **share → nokren** in **settings → general → share menu**. macos can hand over a png copy of an heic photo. drag the original from finder if you want the actual file.
-- shortcuts lists the actions. macos 27.3 won't run them without a team id.
+- nokren actions appear in shortcuts but require a team id to run on macos 27.3.
 - the browser extension is a manual install. no safari version.
 - tested on apple silicon with macos 27. the intel build has only run under rosetta. macos 26, voiceover and keyboard-only use still need a full pass.
 - english and russian have been reviewed. the other 28 translations are drafts.
@@ -83,4 +83,4 @@ xcodebuild -project Nokren.xcodeproj -scheme Nokren -derivedDataPath build/Deriv
 scripts/qa/isolated-app.sh build/DerivedData/Build/Products/Debug/Nokren.app
 ```
 
-[release builds](docs/distribution.md) · [architecture](docs/architecture.md) · [privacy](docs/privacy.md) · [localization](docs/localization.md) · [dependencies](docs/dependencies.md) · [third-party licenses](docs/third-party-licenses.md) · [no ransom license](LICENSE)
+[release builds](docs/distribution.md) · [architecture](docs/architecture.md) · [localization](docs/localization.md) · [dependencies](docs/dependencies.md) · [third-party licenses](docs/third-party-licenses.md) · [no ransom license](LICENSE)
