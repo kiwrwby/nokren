@@ -1,5 +1,7 @@
 # MCP server
 
+**english** / [русский](mcp.ru.md) · [nokren](../README.md)
+
 `nokren mcp serve [--root DIR]... [--max-model-download-mb N]` runs a local Model Context Protocol server over stdio. It uses the same engines, document cache and link rules as the app, with its own queue. It opens no listening port. Only media and model downloads need network access.
 
 ## Clients

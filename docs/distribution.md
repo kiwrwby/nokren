@@ -1,5 +1,7 @@
 # Distribution
 
+**english** / [русский](distribution.ru.md) · [nokren](../README.md)
+
 ## Installing
 
 [Download and first launch](../README.md#install) · [GitHub Releases](https://github.com/kiwrwby/nokren/releases)

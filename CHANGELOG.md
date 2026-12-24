@@ -1,5 +1,7 @@
 # Changelog
 
+**english** / [русский](CHANGELOG.ru.md) · [nokren](README.md)
+
 ## 0.1.1
 
 - Finder services are on from the start; in 0.1.0 they had to be turned on in System Settings.

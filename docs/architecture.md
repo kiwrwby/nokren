@@ -1,5 +1,7 @@
 # Architecture
 
+**english** / [русский](architecture.ru.md) · [nokren](../README.md)
+
 ## Targets
 
 | Target | What it is |

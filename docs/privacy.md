@@ -1,5 +1,7 @@
 # Privacy
 
+**english** / [русский](privacy.ru.md) · [nokren](../README.md)
+
 Nokren processes files on your Mac. It has no accounts, ads, analytics, telemetry, crash reporter or backend.
 
 **PDF passwords stay in memory.** Exported Markdown and cached text are **unencrypted**, even for a protected PDF. Clear the document cache in **Settings → General → Documents** or run `nokren doc cache clear`. This leaves your exports in place.
