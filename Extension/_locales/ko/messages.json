@@ -57,7 +57,7 @@
     "message": "Nokren이 이 작업을 수행할 수 없습니다."
   },
   "notInstalled": {
-    "message": "이 브라우저에 Nokren이 설정되어 있지 않습니다. Nokren에서 설정 → 일반 → 브라우저 확장 프로그램을 열고 ‘Nokren 브라우저 확장 프로그램 허용’을 켜십시오."
+    "message": "이 브라우저에 Nokren이 설정되어 있지 않습니다. Nokren에서 설정 → 브라우저 확장 프로그램을 열고 ‘Nokren 브라우저 확장 프로그램 허용’을 켜십시오."
   },
   "stoppedResponding": {
     "message": "Nokren이 응답하지 않습니다. Nokren을 열고 다시 시도하십시오."

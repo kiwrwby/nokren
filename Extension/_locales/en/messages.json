@@ -76,7 +76,7 @@
     "description": "Error when the app gave no reason."
   },
   "notInstalled": {
-    "message": "Nokren isn't set up for this browser. In Nokren, open Settings → General → Browser Extension and turn on Allow the Nokren Browser Extension.",
+    "message": "Nokren isn't set up for this browser. In Nokren, open Settings → Browser Extension and turn on Allow the Nokren Browser Extension.",
     "description": "Error. Settings, General, Browser Extension and the toggle name must match the Nokren app's own labels in this language."
   },
   "stoppedResponding": {

@@ -57,7 +57,7 @@
     "message": "Nokren kon dat niet doen."
   },
   "notInstalled": {
-    "message": "Nokren is niet ingesteld voor deze browser. Open in Nokren Instellingen → Algemeen → Browserextensie en schakel ‘Sta de Nokren-browserextensie toe’ in."
+    "message": "Nokren is niet ingesteld voor deze browser. Open in Nokren Instellingen → Browserextensie en schakel ‘Sta de Nokren-browserextensie toe’ in."
   },
   "stoppedResponding": {
     "message": "Nokren reageert niet meer. Open Nokren en probeer het opnieuw."

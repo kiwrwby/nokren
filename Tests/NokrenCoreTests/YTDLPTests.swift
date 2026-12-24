@@ -31,6 +31,29 @@ struct YTDLPTests {
         }
     }
 
+    @Test func offeredFileNamesAreValidAndKeepPlaylistItemsApart() throws {
+        for naming in FileNaming.allCases {
+            let args = try YTDLP.arguments(for: request { $0.filenameTemplate = naming.template }, toolchain: tools)
+            #expect(args.contains(naming.template))
+            #expect(naming.template.contains("%(id)s") || naming.template.contains("playlist_index"))
+        }
+    }
+
+    @Test func subtitleLanguagesToggleAndKeepOne() {
+        var languages = SubtitleLanguages("en.*, ru")
+        #expect(languages.codes == ["en", "ru"])
+        languages.toggle("ru")
+        languages.toggle("de")
+        #expect(languages.text == "en.*,de.*")
+        languages.toggle("en")
+        languages.toggle("de")
+        #expect(languages.text == "de.*")
+    }
+
+    @Test(arguments: ["all,-live_chat", "zh-Hans", "en.*,all"]) func subtitleCodesOutsideTheMenuAreCustom(text: String) {
+        #expect(SubtitleLanguages(text).codes == nil)
+    }
+
     @Test func audioOriginalDoesNotReencode() throws {
         let args = try YTDLP.arguments(for: request { $0.mode = .audio }, toolchain: tools)
         #expect(args.contains("--extract-audio"))

@@ -57,7 +57,7 @@
     "message": "Nokren konnte das nicht ausführen."
   },
   "notInstalled": {
-    "message": "Nokren ist für diesen Browser nicht eingerichtet. Öffne in Nokren Einstellungen → Allgemein → Browsererweiterung und aktiviere „Nokren-Browsererweiterung erlauben“."
+    "message": "Nokren ist für diesen Browser nicht eingerichtet. Öffne in Nokren Einstellungen → Browsererweiterung und aktiviere „Nokren-Browsererweiterung erlauben“."
   },
   "stoppedResponding": {
     "message": "Nokren reagiert nicht mehr. Öffne Nokren und versuche es erneut."

@@ -57,7 +57,7 @@
     "message": "Nokren bunu yapamadı."
   },
   "notInstalled": {
-    "message": "Nokren bu tarayıcı için ayarlanmamış. Nokren’de Ayarlar → Genel → Tarayıcı Uzantısı bölümünü açın ve “Nokren Tarayıcı Uzantısına İzin Ver” seçeneğini etkinleştirin."
+    "message": "Nokren bu tarayıcı için ayarlanmamış. Nokren’de Ayarlar → Tarayıcı Uzantısı bölümünü açın ve “Nokren Tarayıcı Uzantısına İzin Ver” seçeneğini etkinleştirin."
   },
   "stoppedResponding": {
     "message": "Nokren yanıt vermiyor. Nokren’i açıp yeniden deneyin."

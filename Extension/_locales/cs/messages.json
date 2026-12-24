@@ -57,7 +57,7 @@
     "message": "Nokren to nedokázal provést."
   },
   "notInstalled": {
-    "message": "Nokren není pro tento prohlížeč nastavený. V Nokrenu otevřete Nastavení → Obecné → Rozšíření prohlížeče a zapněte „Povolit rozšíření prohlížeče Nokren“."
+    "message": "Nokren není pro tento prohlížeč nastavený. V Nokrenu otevřete Nastavení → Rozšíření prohlížeče a zapněte „Povolit rozšíření prohlížeče Nokren“."
   },
   "stoppedResponding": {
     "message": "Nokren přestal odpovídat. Otevřete Nokren a zkuste to znovu."

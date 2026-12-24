@@ -20,6 +20,46 @@ struct TranscriptionSettings: View {
                     Label(reason.localizedDescription, systemImage: "exclamationmark.triangle")
                 }
             }
+            Section("Models") {
+                ForEach(TranscriptionModel.catalog) { item in
+                    let local = installed.first { $0.name == item.name }
+                    ModelRow(title: item.displayName, detail: item.multilingual ? item.note : String(localized: "English only"),
+                             bytes: local?.bytes) {
+                        if let local {
+                            deleteButton(local)
+                        } else {
+                            ModelDownloadRow(name: item.name, title: "")
+                                .labelsHidden()
+                        }
+                    }
+                }
+                ForEach(installed.filter { $0.catalogItem == nil }) { local in
+                    ModelRow(title: local.name, detail: local.multilingual ? String(localized: "Imported") : String(localized: "Imported, English only"),
+                             bytes: local.bytes) { deleteButton(local) }
+                }
+            }
+
+            Section {
+                let speakers = SpeakerModel.isDownloaded(store: folder)
+                ModelRow(title: SpeakerModel.displayName, detail: String(localized: "Identify Speakers in the Transcribe options"),
+                         bytes: speakers ? SpeakerModel.diskUsage(store: folder) : nil) {
+                    if speakers {
+                        Button("Delete…") { deletingSpeakers = true }
+                            .disabled(model.modelInUse(SpeakerModel.name))
+                            .help(model.modelInUse(SpeakerModel.name) ? String(localized: "A queued or running job needs this model.") : "")
+                    } else {
+                        ModelDownloadRow(name: SpeakerModel.name, title: "")
+                            .labelsHidden()
+                    }
+                }
+            } header: {
+                Text("Speaker Identification")
+            } footer: {
+                Text("Pyannote models from SpeakerKit (CC BY 4.0), used only when a transcription asks for speaker labels. Voices are compared within one recording; nothing about a voice is stored.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
             Section {
                 Picker("Model Downloads", selection: $store.settings.transcriptionModels.policy) {
                     Text("Always Ask").tag(ModelDownloadPolicy.ask)
@@ -37,46 +77,6 @@ struct TranscriptionSettings: View {
             } footer: {
                 Text(policyExplanation(store.settings.transcriptionModels.policy)
                      + " " + String(localized: "Changing the folder doesn't move models already downloaded."))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-
-            Section("Models") {
-                ForEach(TranscriptionModel.catalog) { item in
-                    let local = installed.first { $0.name == item.name }
-                    ModelRow(title: item.displayName, detail: item.multilingual ? item.note : String(localized: "English only"),
-                             size: local?.bytes ?? Int64(item.megabytes) * 1_000_000, installed: local != nil) {
-                        if let local {
-                            deleteButton(local)
-                        } else {
-                            ModelDownloadRow(name: item.name, title: "")
-                                .labelsHidden()
-                        }
-                    }
-                }
-                ForEach(installed.filter { $0.catalogItem == nil }) { local in
-                    ModelRow(title: local.name, detail: local.multilingual ? String(localized: "Imported") : String(localized: "Imported, English only"),
-                             size: local.bytes, installed: true) { deleteButton(local) }
-                }
-            }
-
-            Section {
-                let speakers = SpeakerModel.isDownloaded(store: folder)
-                ModelRow(title: SpeakerModel.displayName, detail: String(localized: "Identify Speakers in the Transcribe options"),
-                         size: speakers ? SpeakerModel.diskUsage(store: folder) : Int64(SpeakerModel.megabytes) * 1_000_000, installed: speakers) {
-                    if speakers {
-                        Button("Delete…") { deletingSpeakers = true }
-                            .disabled(model.modelInUse(SpeakerModel.name))
-                            .help(model.modelInUse(SpeakerModel.name) ? String(localized: "A queued or running job needs this model.") : "")
-                    } else {
-                        ModelDownloadRow(name: SpeakerModel.name, title: "")
-                            .labelsHidden()
-                    }
-                }
-            } header: {
-                Text("Speaker Identification")
-            } footer: {
-                Text("Pyannote models from SpeakerKit (CC BY 4.0), used only when a transcription asks for speaker labels. Voices are compared within one recording; nothing about a voice is stored.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -101,7 +101,6 @@ struct TranscriptionSettings: View {
                     .foregroundStyle(.secondary)
             }
         }
-        .formStyle(.grouped)
         .confirmationDialog(deleting.map { String(localized: "Delete \($0.catalogItem?.displayName ?? $0.name)?") } ?? "",
                             isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), presenting: deleting) { local in
             Button("Delete", role: .destructive) { model.deleteTranscriptionModel(local.name) }
@@ -147,8 +146,8 @@ struct TranscriptionSettings: View {
 private struct ModelRow<Actions: View>: View {
     let title: String
     let detail: String
-    let size: Int64
-    let installed: Bool
+    /// nil when it isn't on this Mac; the Download button then says how big it is.
+    let bytes: Int64?
     @ViewBuilder let actions: () -> Actions
 
     var body: some View {
@@ -156,7 +155,7 @@ private struct ModelRow<Actions: View>: View {
             actions()
         } label: {
             Text(title)
-            Text(installed ? "\(detail) · \(Formatting.bytes(size))" : "\(detail) · ~\(Formatting.bytes(size))")
+            Text(bytes.map { String(localized: "\(detail) · \(Formatting.bytes($0))") } ?? detail)
         }
     }
 }

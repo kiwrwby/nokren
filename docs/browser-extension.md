@@ -13,7 +13,7 @@ Use the toolbar popup or right-click a link to send it to Nokren. Firefox and Ch
 | Chrome | Open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked** and select the `Extension` folder. |
 | Firefox | Open `about:debugging` → **This Firefox** → **Load Temporary Add-on**. Select `Extension/manifest.json`. Repeat after restarting Firefox. |
 
-Open the popup and try copying a cleaned link. If the browser can't reach Nokren, check **Settings → General → Browser Extension** in the app. Turn on **Allow the Nokren Browser Extension**. If it says **Uses another copy**, click **Use This Copy**.
+Open the popup and try copying a cleaned link. If the browser can't reach Nokren, check **Settings → Browser Extension** in the app. Turn on **Allow the Nokren Browser Extension**. If it says **Uses another copy**, click **Use This Copy**.
 
 ## What it does
 

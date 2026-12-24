@@ -57,7 +57,7 @@
     "message": "Nokren no ha podido hacerlo."
   },
   "notInstalled": {
-    "message": "Nokren no está configurado para este navegador. En Nokren, abre Ajustes → General → Extensión de navegador y activa «Permitir la extensión de navegador de Nokren»."
+    "message": "Nokren no está configurado para este navegador. En Nokren, abre Ajustes → Extensión de navegador y activa «Permitir la extensión de navegador de Nokren»."
   },
   "stoppedResponding": {
     "message": "Nokren ha dejado de responder. Abre Nokren y vuelve a intentarlo."

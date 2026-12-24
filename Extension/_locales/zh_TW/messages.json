@@ -57,7 +57,7 @@
     "message": "Nokren 無法完成此動作。"
   },
   "notInstalled": {
-    "message": "此瀏覽器尚未設定 Nokren。請在 Nokren 中打開「設定」→「一般」→「瀏覽器延伸功能」，然後開啟「允許 Nokren 瀏覽器延伸功能」。"
+    "message": "此瀏覽器尚未設定 Nokren。請在 Nokren 中打開「設定」→「瀏覽器延伸功能」，然後開啟「允許 Nokren 瀏覽器延伸功能」。"
   },
   "stoppedResponding": {
     "message": "Nokren 已停止回應。請打開 Nokren 後再試一次。"

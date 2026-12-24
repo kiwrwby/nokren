@@ -57,7 +57,7 @@
     "message": "Nokren nie może tego zrobić."
   },
   "notInstalled": {
-    "message": "Nokren nie jest skonfigurowany dla tej przeglądarki. W Nokren otwórz Ustawienia → Ogólne → Rozszerzenie przeglądarki i włącz „Zezwalaj na rozszerzenie przeglądarki Nokren”."
+    "message": "Nokren nie jest skonfigurowany dla tej przeglądarki. W Nokren otwórz Ustawienia → Rozszerzenie przeglądarki i włącz „Zezwalaj na rozszerzenie przeglądarki Nokren”."
   },
   "stoppedResponding": {
     "message": "Nokren przestał odpowiadać. Otwórz Nokren i spróbuj ponownie."

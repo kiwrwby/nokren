@@ -61,6 +61,7 @@ yt-dlp can mistake an existing file for a completed download, post-process it an
 - Files of one video (`Clip.mp4`, `Clip.en.vtt`) are published with `OutputFile.placeGroup`, so a collision renumbers them together.
 - Reported paths are matched through relative subpaths of the staging root, so `/var` vs `/private/var` and on-disk case don't matter.
 - Prefer MP4 is on: `--format-sort vcodec:h264,acodec:aac` and `--merge-output-format mp4` pick streams QuickTime plays without re-encoding. A quality cap goes first in the sort, so "Up to 2160p" on YouTube takes 4K VP9 over 1080p H.264, and the outcome names the codec when no H.264 or HEVC arrived.
+- File names: `FileNaming` holds the templates Settings offers; anything else is Custom. yt-dlp skips an item whose name is already taken in the staging folder, so the templates without an ID number playlist items.
 - Whole Playlist is off by default and chosen per download; settings never restore it.
 - Progress: `before_dl` prints `format_id`; the number of `+`-separated parts is the number of streams, and `DownloadProgressTracker` folds stream and playlist position into one fraction.
 
@@ -302,6 +303,8 @@ Each step writes a new file. Retry resumes at the failed or stopped step, even a
 The minimum window is 640 × 440 pt. The table always shows Name, Progress and Status. It adds Size and Speed at roughly 590 pt of table width and the remaining columns at 800 pt. `ColumnRefit` fits columns that appear one layout pass after a resize. Columns that don't fit are hidden through `TableColumnCustomization` once the width settles. The saved customization keeps the person's own choice.
 
 Below 720 pt of detail width the inspector opens as a sheet. The decision uses window and sidebar state to avoid a layout loop. Toolbar labels collapse to icons and `ViewThatFits` trims the status bar. Settings opens from the bottom of the sidebar.
+
+Settings is a `NavigationSplitView` with one `SettingsPane` per topic. All five output folders are in General. Tools and the command-line setup share the last pane. The window has one size, so switching panes moves nothing.
 
 SwiftUI doesn't animate a sheet's height and the sheet is centered in its window, so a choice must not change that height. Controls that don't apply are disabled, and `MediaSheet` has one height for its three modes.
 

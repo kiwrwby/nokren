@@ -4,7 +4,7 @@ struct StatusBar: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(AppModel.self) private var model
     @Environment(\.openSettings) private var openSettings
-    @AppStorage("settingsTab") private var settingsTab = "general"
+    @AppStorage("settingsTab") private var settingsPane = SettingsPane.general
 
     var body: some View {
         let transfers = model.transfers
@@ -36,7 +36,7 @@ struct StatusBar: View {
             }
             Divider().frame(height: 14)
             Button {
-                settingsTab = "tools"
+                settingsPane = .tools
                 openSettings()
             } label: {
                 if tools {

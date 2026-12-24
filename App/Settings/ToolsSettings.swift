@@ -8,17 +8,15 @@ struct ToolsSettings: View {
         let tools = model.toolchain
         Form {
             Section {
-                ToolRow(name: "yt-dlp", path: tools.ytdlp, detail: tools.ytdlp == nil ? nil : (model.ytdlpVersion ?? "…"))
-                HStack {
-                    if case .failed(let message) = model.toolInstall {
-                        Text(message).font(.caption).foregroundStyle(Theme.failure)
-                    }
-                    Spacer()
+                ToolRow(name: "yt-dlp", path: tools.ytdlp, detail: tools.ytdlp == nil ? nil : (model.ytdlpVersion ?? "…")) {
                     if model.toolInstall == .installing {
                         ProgressView().controlSize(.small).accessibilityLabel("Installing yt-dlp")
                     }
                     Button(installTitle(tools), action: model.installYTDLP)
                         .disabled(model.toolInstall == .installing)
+                }
+                if case .failed(let message) = model.toolInstall {
+                    Text(message).font(.caption).foregroundStyle(Theme.failure)
                 }
             } footer: {
                 Text("Nokren downloads the official yt-dlp_macos build from GitHub and checks it against the published SHA-256 before replacing anything.")
@@ -36,7 +34,6 @@ struct ToolsSettings: View {
             }
             AgentSetupSection()
         }
-        .formStyle(.grouped)
         .task { await model.loadToolVersion() }
     }
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Settings has a sidebar with one pane per topic, and every output folder is in one list.
+- File names are chosen from a list: title and ID, title, or a folder per channel. Custom still takes a yt-dlp template.
+- Subtitle languages are chosen by name. Custom still takes yt-dlp codes.
+- Transcription models are listed once, in Settings → Transcription.
+
 ## 0.1.1
 
 - Finder services are on from the start; in 0.1.0 they had to be turned on in System Settings.

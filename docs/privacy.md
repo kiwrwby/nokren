@@ -2,7 +2,7 @@
 
 Nokren processes files on your Mac. It has no accounts, ads, analytics, telemetry, crash reporter or backend.
 
-**PDF passwords stay in memory.** Exported Markdown and cached text are **unencrypted**, even for a protected PDF. Clear the document cache in **Settings → General → Documents** or run `nokren doc cache clear`. This leaves your exports in place.
+**PDF passwords stay in memory.** Exported Markdown and cached text are **unencrypted**, even for a protected PDF. Clear the document cache in **Settings → Documents** or run `nokren doc cache clear`. This leaves your exports in place.
 
 ## Network
 
@@ -45,7 +45,7 @@ Speaker embeddings last for one recording. Nokren doesn't link voices across rec
 - Converted PDFs live in `~/Library/Caches/Nokren/documents/`. Defaults are 2 GB and 30 days since last use. [Eviction skips active documents](architecture.md#package-cache-and-output).
 - Failed downloads can leave partial files in `~/Library/Caches/Nokren/downloads/` for retry. Launch cleanup removes unused staging folders after seven days. Under `~/Library/Caches/Nokren/browser/`, cleanup removes leftovers older than a day.
 - The [Share extension](architecture.md#finder-share-menu-and-shortcuts) stages temporary inputs in its container. The app moves accepted copies to the download folder. Unclaimed copies become eligible for cleanup after a day.
-- Each registered browser has a `NativeMessagingHosts/app.nokren.browser.json` manifest in its support folder. Turn off **Settings → General → Browser Extension** to remove this copy's registrations.
+- Each registered browser has a `NativeMessagingHosts/app.nokren.browser.json` manifest in its support folder. Turn off **Settings → Browser Extension** to remove this copy's registrations.
 
 ## Agents
 

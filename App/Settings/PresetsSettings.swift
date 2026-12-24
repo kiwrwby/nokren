@@ -31,7 +31,6 @@ struct PresetsSettings: View {
                 .fixedSize()
             }
         }
-        .formStyle(.grouped)
         .sheet(item: editedPreset) { _ in
             if let index = store.settings.presets.firstIndex(where: { $0.id == editing }) {
                 PresetEditor(preset: $store.settings.presets[index]) { editing = nil }

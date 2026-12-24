@@ -57,7 +57,7 @@
     "message": "Nokren buni bajara olmadi."
   },
   "notInstalled": {
-    "message": "Nokren bu brauzer uchun sozlanmagan. Nokren ilovasida Sozlamalar → Umumiy → Brauzer kengaytmasi boʻlimini oching va “Nokren brauzer kengaytmasiga ruxsat berish” parametrini yoqing."
+    "message": "Nokren bu brauzer uchun sozlanmagan. Nokren ilovasida Sozlamalar → Brauzer kengaytmasi boʻlimini oching va “Nokren brauzer kengaytmasiga ruxsat berish” parametrini yoqing."
   },
   "stoppedResponding": {
     "message": "Nokren javob bermay qoldi. Nokren ilovasini ochib, qayta urinib koʻring."

@@ -57,7 +57,7 @@
     "message": "Nokren 无法完成此操作。"
   },
   "notInstalled": {
-    "message": "此浏览器尚未设置 Nokren。请在 Nokren 中打开“设置” → “通用” → “浏览器扩展”，然后启用“允许 Nokren 浏览器扩展”。"
+    "message": "此浏览器尚未设置 Nokren。请在 Nokren 中打开“设置” → “浏览器扩展”，然后启用“允许 Nokren 浏览器扩展”。"
   },
   "stoppedResponding": {
     "message": "Nokren 已停止响应。请打开 Nokren 后重试。"

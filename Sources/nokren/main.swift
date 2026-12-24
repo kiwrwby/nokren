@@ -461,7 +461,7 @@ case "doc":
     func emit(_ value: some Encodable) {
         print(String(decoding: (try? encoder.encode(value)) ?? Data("{}".utf8), as: UTF8.self))
     }
-    // The app's limits (Settings › General), so the CLI evicts by the same rules; defaults if the app
+    // The app's limits (Settings › Documents), so the CLI evicts by the same rules; defaults if the app
     // never saved settings.
     let cachePolicy = UserDefaults(suiteName: "app.nokren.Nokren")?.data(forKey: "settings.v1")
         .flatMap { try? JSONDecoder().decode(NokrenSettings.self, from: $0) }?.documentCache ?? DocumentCacheSettings()

@@ -57,7 +57,7 @@
     "message": "Nokren không thể thực hiện việc đó."
   },
   "notInstalled": {
-    "message": "Nokren chưa được thiết lập cho trình duyệt này. Trong Nokren, hãy mở Cài đặt → Cài đặt chung → Tiện ích mở rộng trình duyệt rồi bật “Cho phép tiện ích mở rộng trình duyệt Nokren”."
+    "message": "Nokren chưa được thiết lập cho trình duyệt này. Trong Nokren, hãy mở Cài đặt → Tiện ích mở rộng trình duyệt rồi bật “Cho phép tiện ích mở rộng trình duyệt Nokren”."
   },
   "stoppedResponding": {
     "message": "Nokren đã ngừng phản hồi. Hãy mở Nokren và thử lại."

@@ -57,7 +57,7 @@
     "message": "Nokrenで実行できませんでした。"
   },
   "notInstalled": {
-    "message": "このブラウザではNokrenが設定されていません。Nokrenで“設定”→“一般”→“ブラウザ機能拡張”を開き、“Nokrenブラウザ機能拡張を許可”をオンにしてください。"
+    "message": "このブラウザではNokrenが設定されていません。Nokrenで“設定”→“ブラウザ機能拡張”を開き、“Nokrenブラウザ機能拡張を許可”をオンにしてください。"
   },
   "stoppedResponding": {
     "message": "Nokrenが応答しなくなりました。Nokrenを開いて、もう一度お試しください。"

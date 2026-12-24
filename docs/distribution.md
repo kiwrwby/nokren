@@ -26,7 +26,7 @@ Updates are manual. Replace the app in place to keep the links above working. Se
 
 ## Native messaging on a development Mac
 
-A working registration belongs to one copy of Nokren. If **Settings → General → Browser Extension** says **Uses another copy**, click **Use This Copy**. Alternatively, run the other copy's `Contents/Helpers/nokren-browser-host --uninstall`.
+A working registration belongs to one copy of Nokren. If **Settings → Browser Extension** says **Uses another copy**, click **Use This Copy**. Alternatively, run the other copy's `Contents/Helpers/nokren-browser-host --uninstall`.
 
 ## Opt-in tests
 

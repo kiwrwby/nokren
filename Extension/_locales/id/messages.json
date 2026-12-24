@@ -57,7 +57,7 @@
     "message": "Nokren tidak dapat melakukannya."
   },
   "notInstalled": {
-    "message": "Nokren belum diatur untuk browser ini. Di Nokren, buka Pengaturan → Umum → Ekstensi Browser, lalu nyalakan “Izinkan Ekstensi Browser Nokren”."
+    "message": "Nokren belum diatur untuk browser ini. Di Nokren, buka Pengaturan → Ekstensi Browser, lalu nyalakan “Izinkan Ekstensi Browser Nokren”."
   },
   "stoppedResponding": {
     "message": "Nokren berhenti merespons. Buka Nokren dan coba lagi."

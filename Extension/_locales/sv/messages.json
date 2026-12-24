@@ -57,7 +57,7 @@
     "message": "Nokren kunde inte göra det."
   },
   "notInstalled": {
-    "message": "Nokren är inte konfigurerat för den här webbläsaren. Öppna Inställningar → Allmänt → Webbläsartillägg i Nokren och slå på ”Tillåt webbläsartillägget Nokren”."
+    "message": "Nokren är inte konfigurerat för den här webbläsaren. Öppna Inställningar → Webbläsartillägg i Nokren och slå på ”Tillåt webbläsartillägget Nokren”."
   },
   "stoppedResponding": {
     "message": "Nokren slutade svara. Öppna Nokren och försök igen."

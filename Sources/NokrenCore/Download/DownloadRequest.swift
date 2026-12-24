@@ -28,6 +28,52 @@ public struct DownloadOptions: Codable, Sendable, Hashable {
     public init() {}
 }
 
+/// The file names Settings offers; any other template is the person's own.
+public enum FileNaming: CaseIterable, Sendable {
+    case titleAndID, title, channelFolder
+
+    public var template: String {
+        // yt-dlp skips an item whose name is already taken, so without the ID playlist items are numbered.
+        let numberedTitle = "%(playlist_index&{} - |)s%(title)s.%(ext)s"
+        return switch self {
+        case .titleAndID: DownloadOptions.defaultTemplate
+        case .title: numberedTitle
+        case .channelFolder: "%(channel,uploader,extractor)s/" + numberedTitle
+        }
+    }
+}
+
+/// `--sub-langs` as a list. A language is written "ru.*", which also takes its regional variants.
+public struct SubtitleLanguages: Sendable, Equatable {
+    public private(set) var tokens: [String]
+
+    public init(_ text: String) {
+        tokens = text.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+    }
+
+    public var text: String { tokens.joined(separator: ",") }
+
+    /// The language codes, or nil when the list has something else in it, such as "all" or "-live_chat".
+    public var codes: [String]? {
+        var codes: [String] = []
+        for token in tokens {
+            let code = token.hasSuffix(".*") ? String(token.dropLast(2)) : token
+            guard (2...3).contains(code.count), code != "all", code.allSatisfy({ $0.isASCII && $0.isLowercase }) else { return nil }
+            if !codes.contains(code) { codes.append(code) }
+        }
+        return codes
+    }
+
+    public func contains(_ code: String) -> Bool { tokens.contains(code) || tokens.contains("\(code).*") }
+
+    /// The last entry stays: yt-dlp needs at least one.
+    public mutating func toggle(_ code: String) {
+        guard contains(code) else { return tokens.append("\(code).*") }
+        let rest = tokens.filter { $0 != code && $0 != "\(code).*" }
+        if !rest.isEmpty { tokens = rest }
+    }
+}
+
 public struct DownloadRequest: Codable, Sendable, Hashable {
     public var url: URL
     public var destination: URL

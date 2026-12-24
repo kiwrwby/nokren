@@ -1,7 +1,7 @@
 import NokrenBridge
 import SwiftUI
 
-struct BrowserExtensionSettingsSection: View {
+struct BrowserExtensionSettings: View {
     @Environment(AppModel.self) private var model
     @State private var rows: [Row] = []
 
@@ -13,31 +13,31 @@ struct BrowserExtensionSettingsSection: View {
 
     var body: some View {
         @Bindable var store = model.settings
-        Section {
-            Toggle("Allow the Nokren Browser Extension", isOn: $store.settings.browserExtension)
-            if store.settings.browserExtension {
-                ForEach(rows) { row in
-                    LabeledContent(row.browser, value: Self.describe(row.registration))
-                }
-                if rows.contains(where: { if case .other = $0.registration { true } else { false } }) {
-                    HStack {
-                        Spacer()
-                        Button("Use This Copy") {
-                            try? BridgeManifests.install(host: BrowserBridge.helperURL)
-                            refresh()
+        Form {
+            Section {
+                Toggle("Allow the Nokren Browser Extension", isOn: $store.settings.browserExtension)
+                if store.settings.browserExtension {
+                    ForEach(rows) { row in
+                        LabeledContent(row.browser, value: Self.describe(row.registration))
+                    }
+                    if rows.contains(where: { if case .other = $0.registration { true } else { false } }) {
+                        HStack {
+                            Spacer()
+                            Button("Use This Copy") {
+                                try? BridgeManifests.install(host: BrowserBridge.helperURL)
+                                refresh()
+                            }
                         }
                     }
                 }
+                if let message = model.browserBridgeError {
+                    Text(message)
+                        .font(.callout)
+                        .foregroundStyle(.red)
+                }
+            } footer: {
+                Text("Lets the Nokren extension in Firefox and Chromium browsers hand links, articles and PDFs to this app. Only Nokren's own extension and helper can connect, nothing listens on the network, and downloads it starts run confined to public websites.")
             }
-            if let message = model.browserBridgeError {
-                Text(message)
-                    .font(.callout)
-                    .foregroundStyle(.red)
-            }
-        } header: {
-            Text("Browser Extension")
-        } footer: {
-            Text("Lets the Nokren extension in Firefox and Chromium browsers hand links, articles and PDFs to this app. Only Nokren's own extension and helper can connect, nothing listens on the network, and downloads it starts run confined to public websites.")
         }
         .task { refresh() }
         .onChange(of: store.settings.browserExtension) { _, enabled in

@@ -84,7 +84,7 @@ let relay = Relay()
 /// The app hung up. If it never answered, say why instead of leaving the browser with a dead port.
 func hangUp() -> Never {
     if let id = relay.takeUnanswered() {
-        let message = "The running Nokren didn't accept this browser helper. Quit other copies of Nokren, or in the one you use open Settings → General → Browser Extension and click Use This Copy."
+        let message = "The running Nokren didn't accept this browser helper. Quit other copies of Nokren, or in the one you use open Settings → Browser Extension and click Use This Copy."
         _ = BridgeFrame.write(BridgeReply.failure(id, BridgeError(.appUnavailable, message)), to: output)
     }
     exit(0)

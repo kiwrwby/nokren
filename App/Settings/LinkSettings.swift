@@ -2,7 +2,7 @@ import AppKit
 import NokrenCore
 import SwiftUI
 
-struct LinkSettingsSection: View {
+struct LinkSettings: View {
     @Environment(AppModel.self) private var model
     @State private var access = NSPasteboard.general.accessBehavior
     // Edited as typed; settings get the parsed list. Re-rendering from the list would eat a just-typed comma.
@@ -11,32 +11,32 @@ struct LinkSettingsSection: View {
 
     var body: some View {
         @Bindable var store = model.settings
-        Section {
-            Toggle("Clean links I copy", isOn: $store.settings.links.cleansClipboard)
-            if store.settings.links.cleansClipboard, let accessNote {
-                LabeledContent {
-                    Button("Open Privacy Settings…", action: openPrivacySettings)
-                } label: {
-                    Text(accessNote)
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
+        Form {
+            Section {
+                Toggle("Clean links I copy", isOn: $store.settings.links.cleansClipboard)
+                if store.settings.links.cleansClipboard, let accessNote {
+                    LabeledContent {
+                        Button("Open Privacy Settings…", action: openPrivacySettings)
+                    } label: {
+                        Text(accessNote)
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                    }
                 }
+                LabeledContent("Never clean") {
+                    TextField("Never clean", text: $exceptionsText, prompt: Text("example.com, intranet.local"))
+                        .labelsHidden()
+                        .multilineTextAlignment(.trailing)
+                }
+                LabeledContent("Also remove") {
+                    TextField("Also remove", text: $extraText, prompt: Text("ref, campaign_*"))
+                        .font(.body.monospaced())
+                        .labelsHidden()
+                        .multilineTextAlignment(.trailing)
+                }
+            } footer: {
+                Text("Removes known tracking parameters and unwraps redirect links on this Mac, without network requests. Signed and sign-in links are left unchanged. Clipboard cleaning replaces a copied link only when something was removed.")
             }
-            LabeledContent("Never clean") {
-                TextField("Never clean", text: $exceptionsText, prompt: Text("example.com, intranet.local"))
-                    .labelsHidden()
-                    .multilineTextAlignment(.trailing)
-            }
-            LabeledContent("Also remove") {
-                TextField("Also remove", text: $extraText, prompt: Text("ref, campaign_*"))
-                    .font(.body.monospaced())
-                    .labelsHidden()
-                    .multilineTextAlignment(.trailing)
-            }
-        } header: {
-            Text("Links")
-        } footer: {
-            Text("Removes known tracking parameters and unwraps redirect links on this Mac, without network requests. Signed and sign-in links are left unchanged. Clipboard cleaning replaces a copied link only when something was removed.")
         }
         .onAppear {
             exceptionsText = store.settings.links.exceptions.joined(separator: ", ")
